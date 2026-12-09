@@ -11,9 +11,15 @@
     content="Rangkai.click | Workspace perencanaan pernikahan terpadu untuk pasangan dan tim WO di Indonesia. Anggaran, kalender fase, tabungan privat, vendor, tamu, dan rundown hari-H dalam satu kendali.">
   <meta property="og:site_name" content="Rangkai.click">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rangkai.click{{ request.path }}">
   <meta property="og:title" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
   <meta property="og:description" content="Rangkai persiapan nikahmu tanpa drama spreadsheet. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan & tim gratis, privasi data terjaga.">
+  <meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Rangkai.click — Workspace Perencanaan Pernikahan Terpadu">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
   {% endblock %}
   <title>{% block title %}Rangkai{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}?v=22">
@@ -186,6 +192,97 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
 
   {% block extra_css %}{% endblock %}
+
+  {% if ga4_measurement_id %}
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id|urlencode }}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '{{ ga4_measurement_id|escapejs }}');
+  </script>
+  {% endif %}
+
+  {% if meta_pixel_id %}
+  <!-- Meta Pixel -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '{{ meta_pixel_id|escapejs }}');
+    fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ meta_pixel_id|urlencode }}&ev=PageView&noscript=1" /></noscript>
+  {% endif %}
+
+  {% if tiktok_pixel_id %}
+  <!-- TikTok Pixel -->
+  <script>
+    !function (w, d, t) {
+      w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"];
+      ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};
+      for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);
+      ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};
+      ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=r;ttq._t=ttq._t||{};ttq._t[e]=+new Date;ttq._o=ttq._o||{};ttq._o[e]=n||{};var i=d.createElement("script");i.type="text/javascript";i.async=!0;i.src=r+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(i,a)};
+      ttq.load('{{ tiktok_pixel_id|escapejs }}');
+      ttq.page();
+    }(window, document, 'ttq');
+  </script>
+  {% endif %}
+
+  <script>
+    window.rangkaiTrack = function(eventName, params) {
+      params = params || {};
+      try {
+        if (typeof window.fbq === 'function') {
+          var fbParams = Object.assign({}, params);
+          var eventId = fbParams.event_id;
+          delete fbParams.event_id;
+          if (eventId) {
+            window.fbq('track', eventName, fbParams, { eventID: eventId });
+          } else {
+            window.fbq('track', eventName, fbParams);
+          }
+        }
+        if (typeof window.gtag === 'function') {
+          var gaMap = {
+            'CompleteRegistration': 'sign_up',
+            'InitiateCheckout': 'begin_checkout',
+            'AddPaymentInfo': 'add_payment_info',
+            'Purchase': 'purchase',
+            'ViewContent': 'view_item'
+          };
+          var gaParams = Object.assign({}, params);
+          if (gaParams.event_id) {
+            gaParams.transaction_id = gaParams.event_id;
+            delete gaParams.event_id;
+          }
+          window.gtag('event', gaMap[eventName] || eventName, gaParams);
+        }
+        if (window.ttq && typeof window.ttq.track === 'function') {
+          var ttMap = {
+            'Purchase': 'CompletePayment',
+            'CompleteRegistration': 'CompleteRegistration',
+            'InitiateCheckout': 'InitiateCheckout',
+            'AddPaymentInfo': 'AddPaymentInfo',
+            'ViewContent': 'ViewContent'
+          };
+          window.ttq.track(ttMap[eventName] || eventName, params);
+        }
+      } catch (e) {}
+    };
+    (function() {
+      var pending = {{ pending_track_events_json|default:"[]"|safe }};
+      if (Array.isArray(pending) && pending.length) {
+        pending.forEach(function(ev) {
+          if (ev && ev.name) window.rangkaiTrack(ev.name, ev.params || {});
+        });
+      }
+    })();
+  </script>
 </head>
 
 <body>

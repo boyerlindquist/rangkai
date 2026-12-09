@@ -193,3 +193,14 @@ SUMOPOD_WEBHOOK_SECRET = os.getenv('SUMOPOD_WEBHOOK_SECRET', '').strip()
 SUMOPOD_FORWARD_WEBHOOK_URL = os.getenv('SUMOPOD_FORWARD_WEBHOOK_URL', '').strip()
 SUMOPOD_EXPIRES_IN_HOURS = int(os.getenv('SUMOPOD_EXPIRES_IN_HOURS', '24'))
 SUMOPOD_TEST_AMOUNT = int(os.getenv('SUMOPOD_TEST_AMOUNT', '0') or '0')
+
+# =============================================================================
+# Marketing Analytics, Ads Pixels & Customer Support (Optional, env-driven)
+# Leave blank to disable; paste IDs into .env whenever ready to run ads.
+# =============================================================================
+META_PIXEL_ID = os.getenv('META_PIXEL_ID', '').strip()
+GA4_MEASUREMENT_ID = os.getenv('GA4_MEASUREMENT_ID', '').strip()
+TIKTOK_PIXEL_ID = os.getenv('TIKTOK_PIXEL_ID', '').strip()
+SUPPORT_WHATSAPP_NUMBER = ''.join(
+    ch for ch in os.getenv('SUPPORT_WHATSAPP_NUMBER', '').strip() if ch.isdigit()
+)

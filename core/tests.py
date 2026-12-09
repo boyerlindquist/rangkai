@@ -1154,3 +1154,119 @@ class InteractiveTutorialTests(TestCase):
         hx_trigger_task = json.loads(r_toggle.headers.get('HX-Trigger', '{}'))
         self.assertEqual(hx_trigger_task.get('tutorialEvent'), {'action': 'task_saved'})
 
+
+class PreLaunchReadinessTests(TestCase):
+    """Tests for OG image, env-driven pixels/WhatsApp CS, email-or-username login, and mobile QRIS guidance."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='pengantin_ready',
+            email='Ready.Couple@Example.com',
+            password='Password123!',
+        )
+        AccountProfile.objects.create(
+            user=self.user,
+            account_type='couple',
+            plan_status='pending',
+        )
+
+    def test_landing_has_og_image_and_conditional_pixels_and_whatsapp(self):
+        with override_settings(
+            META_PIXEL_ID='',
+            GA4_MEASUREMENT_ID='',
+            TIKTOK_PIXEL_ID='',
+            SUPPORT_WHATSAPP_NUMBER='',
+        ):
+            r = self.client.get(reverse('core:landing'))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'property="og:image"')
+            self.assertContains(r, 'og-rangkai.png')
+            self.assertContains(r, 'name="twitter:image"')
+            self.assertNotContains(r, 'fbevents.js')
+            self.assertNotContains(r, 'googletagmanager.com/gtag/js')
+            self.assertNotContains(r, 'analytics.tiktok.com')
+            self.assertNotContains(r, 'Tanya via WhatsApp')
+
+        with override_settings(
+            META_PIXEL_ID='1234567890',
+            GA4_MEASUREMENT_ID='G-TEST12345',
+            TIKTOK_PIXEL_ID='TTPIXEL99',
+            SUPPORT_WHATSAPP_NUMBER='6281234567890',
+        ):
+            r2 = self.client.get(reverse('core:landing'))
+            self.assertEqual(r2.status_code, 200)
+            self.assertContains(r2, "fbq('init', '1234567890')")
+            self.assertContains(r2, 'G-TEST12345')
+            self.assertContains(r2, "ttq.load('TTPIXEL99')")
+            self.assertContains(r2, 'https://wa.me/6281234567890')
+            self.assertContains(r2, 'Tanya via WhatsApp')
+
+    def test_login_supports_email_and_username_and_register_blocks_duplicate_email(self):
+        # Login with case-insensitive email
+        resp_email = self.client.post(reverse('core:login'), {
+            'username': 'ready.couple@example.com',
+            'password': 'Password123!',
+        })
+        self.assertEqual(resp_email.status_code, 302)
+        self.assertTrue(self.client.session.get('_auth_user_id'))
+
+        self.client.logout()
+
+        # Login with standard username still works
+        resp_user = self.client.post(reverse('core:login'), {
+            'username': 'pengantin_ready',
+            'password': 'Password123!',
+        })
+        self.assertEqual(resp_user.status_code, 302)
+        self.assertTrue(self.client.session.get('_auth_user_id'))
+
+        self.client.logout()
+
+        # Duplicate email rejected cleanly on registration
+        resp_dup = self.client.post(reverse('core:register'), {
+            'username': 'another_user',
+            'email': 'ready.couple@example.com',
+            'password': 'Password123!',
+            'password_confirm': 'Password123!',
+        })
+        self.assertEqual(resp_dup.status_code, 200)
+        self.assertContains(resp_dup, 'Email ini sudah terdaftar')
+
+    def test_registration_queues_conversion_event_and_checkout_pay_has_mobile_qris_tip(self):
+        resp_reg = self.client.post(reverse('core:register'), {
+            'username': 'new_ads_buyer',
+            'email': 'new.buyer@example.com',
+            'password': 'Password123!',
+            'password_confirm': 'Password123!',
+        })
+        self.assertEqual(resp_reg.status_code, 302)
+        # Following redirect pops pending_track_events and renders CompleteRegistration
+        resp_onb = self.client.get(reverse('core:onboarding'))
+        self.assertContains(resp_onb, '"name": "CompleteRegistration"')
+
+        # Second load should not re-fire CompleteRegistration
+        resp_onb2 = self.client.get(reverse('core:onboarding'))
+        self.assertContains(resp_onb2, 'var pending = [];')
+        self.assertNotContains(resp_onb2, '"name": "CompleteRegistration"')
+
+        # Pending QRIS checkout_pay renders mobile QRIS tip, AddPaymentInfo, and optional WA CS
+        new_user = User.objects.get(username='new_ads_buyer')
+        order = Order.objects.create(
+            user=new_user,
+            customer_email=new_user.email,
+            plan_type='wedding_owner',
+            amount=99000,
+            payment_method='qris',
+            status='pending',
+            gateway_ref='pay_test_1',
+            payment_link_url='https://checkout.pymnt.app/payment-links/test',
+        )
+        with override_settings(SUPPORT_WHATSAPP_NUMBER='6281234567890'):
+            resp_pay = self.client.get(reverse('core:checkout_pay', kwargs={'order_code': order.order_code}))
+            self.assertEqual(resp_pay.status_code, 200)
+            self.assertContains(resp_pay, 'Buka dari HP yang sama?')
+            self.assertContains(resp_pay, 'Upload dari Galeri')
+            self.assertContains(resp_pay, 'AddPaymentInfo')
+            self.assertContains(resp_pay, 'https://wa.me/6281234567890')
+
+

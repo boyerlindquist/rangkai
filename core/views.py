@@ -461,6 +461,35 @@ def _fulfill_paid_order(order, paid_at=None, fee=None, net_amount=None):
         return locked_order, wedding, True
 
 
+def _queue_track_event(request, event_name, params=None):
+    """Queue a one-shot client-side conversion event (Meta Pixel / GA4 / TikTok) across redirects."""
+    if not hasattr(request, 'session'):
+        return
+    events = list(request.session.get('pending_track_events') or [])
+    events.append({'name': event_name, 'params': params or {}})
+    request.session['pending_track_events'] = events
+
+
+def _queue_purchase_once(request, order):
+    """Queue a Purchase conversion event once per order_code to prevent duplicate firing on reload."""
+    if not hasattr(request, 'session') or not order:
+        return
+    tracked = list(request.session.get('tracked_purchase_orders') or [])
+    if order.order_code in tracked:
+        return
+    tracked.append(order.order_code)
+    request.session['tracked_purchase_orders'] = tracked[-20:]
+    plan_info = PRICING_PLANS.get(order.plan_type, {})
+    _queue_track_event(request, 'Purchase', {
+        'value': int(order.amount),
+        'currency': 'IDR',
+        'content_name': plan_info.get('name', order.plan_type),
+        'content_ids': [order.plan_type],
+        'content_type': 'product',
+        'event_id': order.order_code,
+    })
+
+
 def _sync_order_with_sumopod(order):
     """
     Query Sumopod GET /api/v1/payments/{payment_id} to verify latest payment status.
@@ -604,6 +633,7 @@ def checkout_view(request):
             order.gateway_ref = f'SIM-{timezone.now().strftime("%H%M%S")}'
             order.save(update_fields=['gateway_ref'])
             order, wedding, _ = _fulfill_paid_order(order)
+            _queue_purchase_once(request, order)
             if plan_key == 'wedding_owner' and wedding:
                 request.session['active_wedding_id'] = wedding.pk
                 messages.success(
@@ -667,6 +697,7 @@ def checkout_pay_view(request, order_code):
             login(request, user)
             request.session.pop('pending_order_code', None)
             request.session.pop('unpaid_user_id', None)
+        _queue_purchase_once(request, order)
         if user and order.plan_type == 'wedding_owner':
             membership = WeddingMembership.objects.filter(
                 user=user,
@@ -822,6 +853,7 @@ def register_view(request):
                     plan_status='pending',
                 )
             login(request, user)
+            _queue_track_event(request, 'CompleteRegistration', {'method': 'email'})
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
                 return redirect(next_url)
             messages.success(
@@ -859,6 +891,7 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
+            _queue_track_event(request, 'CompleteRegistration', {'method': 'email'})
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
                 return redirect(next_url)
             profile = get_or_create_profile(user)

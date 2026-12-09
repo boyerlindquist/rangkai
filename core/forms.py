@@ -66,6 +66,8 @@ class RegisterForm(forms.ModelForm):
         email = (self.cleaned_data.get('email') or '').strip().lower()
         if not email:
             raise forms.ValidationError('Email wajib diisi.')
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.')
         return email
 
     def clean(self):
@@ -155,16 +157,44 @@ class WOProjectCreateForm(forms.ModelForm):
 
 
 class LoginForm(AuthenticationForm):
-    """Styled login form."""
-    username = forms.CharField(widget=forms.TextInput(attrs={
-        'placeholder': 'Username',
-        'class': 'wp-input',
-        'autofocus': True,
-    }))
+    """Styled login form supporting authentication via either Username or Email."""
+    username = forms.CharField(
+        label='Username atau Email',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Username atau email@contoh.com',
+            'class': 'wp-input',
+            'autofocus': True,
+            'autocomplete': 'username',
+        }),
+    )
     password = forms.CharField(widget=forms.PasswordInput(attrs={
         'placeholder': 'Password',
         'class': 'wp-input',
+        'autocomplete': 'current-password',
     }))
+
+    def clean(self):
+        from django.contrib.auth import authenticate
+
+        identifier = (self.cleaned_data.get('username') or '').strip()
+        password = self.cleaned_data.get('password')
+
+        if identifier and password:
+            # First try standard username authentication
+            user = authenticate(self.request, username=identifier, password=password)
+            if user is None and '@' in identifier:
+                # Fallback: match user(s) by case-insensitive email
+                candidates = User.objects.filter(email__iexact=identifier).only('username')
+                for candidate in candidates:
+                    user = authenticate(self.request, username=candidate.username, password=password)
+                    if user is not None:
+                        break
+            if user is None:
+                raise self.get_invalid_login_error()
+            self.confirm_login_allowed(user)
+            self.user_cache = user
+
+        return self.cleaned_data
 
 
 class JoinWorkspaceForm(forms.Form):

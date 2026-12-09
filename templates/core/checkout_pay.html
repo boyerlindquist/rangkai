@@ -331,9 +331,9 @@
               ></iframe>
             </div>
             <div class="pay-fallback-bar">
-              <span>QRIS tidak muncul di kotak atas atau ingin membuka layar penuh?</span>
+              <span><strong>Buka dari HP yang sama?</strong> Simpan / screenshot QRIS di atas, lalu unggah dari galeri di menu Scan QRIS m-banking atau e-wallet Anda.</span>
               <a href="{{ order.payment_link_url }}" target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
-                <i data-lucide="external-link"></i> Buka Halaman QRIS
+                <i data-lucide="external-link"></i> Buka Layar Penuh
               </a>
             </div>
             {% else %}
@@ -421,15 +421,40 @@
           </li>
           <li>
             <span class="pay-step-num">2</span>
-            <span>Pilih menu <strong>Scan QRIS</strong> lalu arahkan kamera ke kode QR di sebelah kiri.</span>
+            <span>Pilih <strong>Scan QRIS</strong> lalu arahkan kamera ke kode QR — atau jika membuka dari HP yang sama, <strong>screenshot/simpan QRIS</strong> lalu pilih <strong>Upload dari Galeri</strong>.</span>
           </li>
           <li>
             <span class="pay-step-num">3</span>
             <span>Setelah bayar berhasil, halaman ini otomatis mengaktifkan akun dan membawa Anda masuk ke workspace.</span>
           </li>
         </ul>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:0.78rem;color:var(--muted-foreground);">
+          <span>Butuh bantuan pembayaran?</span>
+          <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            {% if support_whatsapp_number %}
+            <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Rangkai.click%2C%20saya%20butuh%20bantuan%20untuk%20order%20{{ order.order_code|urlencode }}." target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
+              <i data-lucide="message-circle"></i> WhatsApp CS
+            </a>
+            {% endif %}
+            <a href="mailto:support@rangkai.click?subject=Bantuan%20Order%20{{ order.order_code|urlencode }}" style="color:var(--primary);text-decoration:none;font-weight:500;">support@rangkai.click</a>
+          </div>
+        </div>
       </aside>
     </div>
   </main>
 </div>
+{% if order.status == 'pending' %}
+<script>
+  if (typeof window.rangkaiTrack === 'function') {
+    window.rangkaiTrack('AddPaymentInfo', {
+      value: {{ order.amount|stringformat:"d" }},
+      currency: 'IDR',
+      content_name: '{{ plan_info.name|escapejs }}',
+      content_ids: ['{{ order.plan_type|escapejs }}'],
+      content_type: 'product'
+    });
+  }
+</script>
+{% endif %}
 {% endblock %}

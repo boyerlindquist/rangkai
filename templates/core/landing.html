@@ -7,9 +7,14 @@
 <meta property="og:url" content="https://rangkai.click/">
 <meta property="og:title" content="Rangkai.click | Rangkai Persiapan Nikahmu Tanpa Drama Spreadsheet">
 <meta property="og:description" content="Workspace perencanaan pernikahan terpadu untuk pasangan dan tim WO di Indonesia. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan &amp; tim gratis, privasi data terjaga.">
+<meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rangkai.click — Workspace Perencanaan Pernikahan Terpadu">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
 <meta name="twitter:description" content="Mulai Rp 99rb sekali bayar (Early Bird). Menyatukan aliran dana, kalender, catatan, tabungan privat, shortlist vendor, tamu &amp; katering, hingga rundown hari-H.">
+<meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
 {% endblock %}
 {% block title %}Rangkai.click | Workspace Perencanaan Pernikahan Terpadu untuk Pasangan &amp; WO{% endblock %}
 
@@ -2578,9 +2583,16 @@
 
       <div class="lp-faq-help">
         <span><strong>Masih ada pertanyaan</strong> seputar paket, fitur, atau pembayaran QRIS?</span>
-        <a href="mailto:support@rangkai.click" data-slot="button" data-variant="outline" data-size="sm">
-          <i data-lucide="mail"></i> support@rangkai.click
-        </a>
+        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          {% if support_whatsapp_number %}
+          <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Rangkai.click%2C%20saya%20ingin%20tanya%20seputar%20paket%20dan%20fitur%20Rangkai." target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="default" data-size="sm">
+            <i data-lucide="message-circle"></i> Tanya via WhatsApp
+          </a>
+          {% endif %}
+          <a href="mailto:support@rangkai.click" data-slot="button" data-variant="outline" data-size="sm">
+            <i data-lucide="mail"></i> support@rangkai.click
+          </a>
+        </div>
       </div>
     </div>
   </section>

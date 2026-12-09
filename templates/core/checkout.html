@@ -588,4 +588,15 @@
     </div>
   </div>
 </div>
+<script>
+  if (typeof window.rangkaiTrack === 'function') {
+    window.rangkaiTrack('InitiateCheckout', {
+      value: {{ active_plan.price|stringformat:"d" }},
+      currency: 'IDR',
+      content_name: '{{ active_plan.name|escapejs }}',
+      content_ids: ['{{ selected_plan|escapejs }}'],
+      content_type: 'product'
+    });
+  }
+</script>
 {% endblock %}

@@ -1,6 +1,8 @@
 """
 Context processor to inject workspace, role, privacy flags, and switcher data into all templates.
 """
+import json
+from django.conf import settings
 from core.models import Wedding, WeddingMembership
 from core.tutorial import get_tutorial_context
 
@@ -49,6 +51,12 @@ def workspace_context(request):
                 user_weddings = [m.wedding for m in memberships]
                 show_workspace_switcher = True
 
+    pending_track_events = []
+    if not is_htmx and hasattr(request, 'session'):
+        raw_events = request.session.pop('pending_track_events', None)
+        if isinstance(raw_events, list):
+            pending_track_events = raw_events
+
     ctx = {
         'wedding': wedding,
         'wedding_role': role,
@@ -65,6 +73,11 @@ def workspace_context(request):
         'is_finance_locked_for_wo': is_finance_locked_for_wo,
         'user_weddings': user_weddings,
         'show_workspace_switcher': show_workspace_switcher,
+        'meta_pixel_id': getattr(settings, 'META_PIXEL_ID', ''),
+        'ga4_measurement_id': getattr(settings, 'GA4_MEASUREMENT_ID', ''),
+        'tiktok_pixel_id': getattr(settings, 'TIKTOK_PIXEL_ID', ''),
+        'support_whatsapp_number': getattr(settings, 'SUPPORT_WHATSAPP_NUMBER', ''),
+        'pending_track_events_json': json.dumps(pending_track_events),
     }
     if wedding:
         ctx['days_remaining'] = wedding.days_remaining
