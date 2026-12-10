@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load humanize %}
-{% block title %}Berkas & Seserahan — Rangkai{% endblock %}
+{% block title %}Berkas &amp; Seserahan — Rangkai{% endblock %}
 {% block breadcrumb %}Berkas &amp; Seserahan{% endblock %}
 
 {% block header_actions %}
@@ -15,110 +15,118 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas"
+<div class="bento-page"
      x-data="{
        activeTab: sessionStorage.getItem('wp_detail_tab') || 'docs',
        showDocForm: false,
        showSesForm: false,
+       q: '',
        setTab(t) {
          this.activeTab = t;
          sessionStorage.setItem('wp_detail_tab', t);
          this.showDocForm = false;
          this.showSesForm = false;
+         this.q = '';
        }
      }">
-  <div class="page-header fade-in" id="guide-checklists">
-    <div>
-      <h1>Detail Kelengkapan & Logistik</h1>
-      <p class="page-subtitle">Pelacakan komprehensif dokumen resmi KUA/Sipil dan manifest inventaris barang seserahan/hantaran.</p>
-    </div>
-  </div>
 
-  <!-- Summary Metric Strip -->
-  <div class="metric-strip">
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('docs')">
-      <div class="metric-label">
-        <i data-lucide="file-check-2" style="width: 13px; height: 13px;"></i> Kelengkapan Berkas
-      </div>
-      <div class="metric-value" style="color: var(--wp-sage-main);">{{ doc_done_count }} / {{ documents|length }}</div>
-      <div class="metric-sub">dokumen administrasi selesai</div>
+  <!-- Page Header -->
+  <header class="bento-head" id="guide-checklists">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Berkas &amp; Seserahan</h1>
+      <span class="bento-pill-meta tabular-nums">
+        Berkas <strong>{{ doc_done_count }}/{{ documents|length }}</strong> &middot; Seserahan <strong>{{ ses_done_count }}/{{ seserahan|length }}</strong>
+      </span>
     </div>
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('ses')">
-      <div class="metric-label">
-        <i data-lucide="gift" style="width: 13px; height: 13px;"></i> Kesiapan Seserahan
-      </div>
-      <div class="metric-value" style="color: var(--wp-gold-main);">{{ ses_done_count }} / {{ seserahan|length }}</div>
-      <div class="metric-sub">barang hantaran sudah siap</div>
+    <div class="bento-actions">
+      <button x-show="activeTab === 'docs'"
+              type="button"
+              data-slot="button"
+              data-variant="default"
+              data-size="sm"
+              @click="showDocForm = !showDocForm">
+        <i data-lucide="plus"></i>
+        <span>Tambah Dokumen</span>
+      </button>
+      <button x-show="activeTab === 'ses'"
+              x-cloak
+              type="button"
+              data-slot="button"
+              data-variant="default"
+              data-size="sm"
+              @click="showSesForm = !showSesForm">
+        <i data-lucide="plus"></i>
+        <span>Tambah Seserahan</span>
+      </button>
     </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="calculator" style="width: 13px; height: 13px;"></i> Estimasi Seserahan
+  </header>
+
+  <!-- KPI Row (4 Soft Tactile Bento Cards) -->
+  <section class="bento-kpi-grid" aria-label="Ringkasan berkas dan seserahan">
+    <div class="bento-kpi" style="cursor: pointer;" @click="setTab('docs')">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Kelengkapan Berkas</span>
+        <span class="bento-kpi-icon"><i data-lucide="file-check-2"></i></span>
       </div>
-      <div class="metric-value">Rp {{ ses_total_est|intcomma }}</div>
-      <div class="metric-sub">total anggaran seserahan</div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary">{{ doc_done_count }} / {{ documents|length }}</span>
+        <span class="bento-delta {% if documents and doc_done_count == documents|length %}is-up{% else %}is-neutral{% endif %}">KUA / Sipil</span>
+      </div>
+      <div class="bento-kpi-sub">dokumen administrasi selesai</div>
     </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="shopping-bag" style="width: 13px; height: 13px;"></i> Realisasi Seserahan
+
+    <div class="bento-kpi" style="cursor: pointer;" @click="setTab('ses')">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Kesiapan Seserahan</span>
+        <span class="bento-kpi-icon is-warn"><i data-lucide="gift"></i></span>
       </div>
-      <div class="metric-value">Rp {{ ses_total_actual|intcomma }}</div>
-      <div class="metric-sub">
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val" style="color: var(--warning);">{{ ses_done_count }} / {{ seserahan|length }}</span>
+        <span class="bento-delta {% if seserahan and ses_done_count == seserahan|length %}is-up{% else %}is-warn{% endif %}">Hantaran</span>
+      </div>
+      <div class="bento-kpi-sub">barang hantaran sudah siap</div>
+    </div>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Estimasi Seserahan</span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="calculator"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">Rp {{ ses_total_est|intcomma }}</span>
+      </div>
+      <div class="bento-kpi-sub">total anggaran seserahan</div>
+    </div>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Realisasi Seserahan</span>
+        <span class="bento-kpi-icon"><i data-lucide="shopping-bag"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">Rp {{ ses_total_actual|intcomma }}</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
         Selisih:
-        <span style="font-weight: 600; color: {% if ses_variance >= 0 %}var(--wp-sage-main){% else %}var(--wp-terracotta-main){% endif %}">
+        <strong style="color: {% if ses_variance >= 0 %}var(--primary){% else %}var(--destructive){% endif %};">
           {% if ses_variance >= 0 %}+{% endif %}Rp {{ ses_variance|intcomma }}
-        </span>
+        </strong>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Unified Berkas & Seserahan Workspace Card -->
-  <div class="surface-panel">
-    <div class="surface-panel-header" style="flex-wrap: wrap; gap: 10px;">
-      <div class="filter-segmented">
-        <a href="#" @click.prevent="setTab('docs')" :class="{ 'active': activeTab === 'docs' }" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="folder-open" style="width: 13px; height: 13px;"></i>
-          <span>Berkas KUA / Sipil</span>
-          <span class="tabular-nums" style="opacity: 0.75; font-size: 0.72rem;">({{ doc_done_count }}/{{ documents|length }})</span>
-        </a>
-        <a href="#" @click.prevent="setTab('ses')" :class="{ 'active': activeTab === 'ses' }" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="gift" style="width: 13px; height: 13px;"></i>
-          <span>Hantaran & Seserahan</span>
-          <span class="tabular-nums" style="opacity: 0.75; font-size: 0.72rem;">({{ ses_done_count }}/{{ seserahan|length }})</span>
-        </a>
-      </div>
-
-      <div style="display: inline-flex; align-items: center; gap: 5px;">
-        <button x-show="activeTab === 'docs'"
-                type="button"
-                class="btn btn-gold btn-sm"
-                @click="showDocForm = !showDocForm"
-                title="Tambah Dokumen Administrasi Baru"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Dokumen</span>
-        </button>
-        <button x-show="activeTab === 'ses'"
-                x-cloak
-                type="button"
-                class="btn btn-gold btn-sm"
-                @click="showSesForm = !showSesForm"
-                title="Tambah Barang Seserahan Baru"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Seserahan</span>
+    <!-- Collapsible Add Document Card -->
+    <div x-show="showDocForm && activeTab === 'docs'" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <h3>
+          <i data-lucide="file-plus" style="width: 15px; height: 15px; color: var(--primary);"></i>
+          Tambah Dokumen Baru
+        </h3>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showDocForm = false" aria-label="Tutup form dokumen">
+          <i data-lucide="x"></i>
         </button>
       </div>
-    </div>
-
-    <!-- TAB 1: DOKUMEN & BERKAS -->
-    <div x-show="activeTab === 'docs'">
-      <div x-show="showDocForm" x-transition x-cloak style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;">
-            <i data-lucide="file-plus" style="width: 14px; height: 14px; color: var(--wp-sage-main);"></i> Tambah Dokumen Baru
-          </strong>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showDocForm = false"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
-        </div>
+      <div class="cl-drawer-body">
         <form action="{% url 'operations-checklist:add_document' %}" method="post"
               hx-post="{% url 'operations-checklist:add_document' %}"
               hx-target=".main-content"
@@ -128,65 +136,45 @@
           {% csrf_token %}
           <div class="form-row">
             <div class="form-group" style="flex: 2; min-width: 180px; margin-bottom: 0;">
-              <label>Nama Dokumen</label>
+              <label for="{{ doc_form.name.id_for_label }}">Nama Dokumen</label>
               {{ doc_form.name }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
-              <label>Pihak</label>
+              <label for="{{ doc_form.party.id_for_label }}">Pihak</label>
               {{ doc_form.party }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
-              <label>Status</label>
+              <label for="{{ doc_form.status.id_for_label }}">Status</label>
               {{ doc_form.status }}
             </div>
             <div class="form-group" style="flex: 2; min-width: 180px; margin-bottom: 0;">
-              <label>Catatan</label>
+              <label for="{{ doc_form.notes.id_for_label }}">Catatan</label>
               {{ doc_form.notes }}
             </div>
           </div>
-          <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showDocForm = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showDocForm = false">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="check"></i>
+              <span>Simpan Dokumen</span>
+            </button>
           </div>
         </form>
       </div>
-
-      <div class="sheet-table-wrap">
-        {% if documents %}
-        <table class="sheet-table">
-          <thead>
-            <tr>
-              <th style="padding-left: 20px;">Nama Dokumen</th>
-              <th>Pihak</th>
-              <th>Status</th>
-              <th>Catatan</th>
-              <th style="text-align: right; padding-right: 20px;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for doc in documents %}
-              {% include 'operations/partials/doc_row.html' %}
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state" style="padding: 36px; text-align: center;">
-          <div class="empty-icon" style="margin-bottom: 8px;"><i data-lucide="folder-open" style="width: 32px; height: 32px; color: var(--wp-text-muted);"></i></div>
-          <p class="text-secondary" style="font-size: 0.86rem;">Belum ada berkas yang dilacak. Klik <strong>+ Dokumen</strong> di kanan atas.</p>
-        </div>
-        {% endif %}
-      </div>
     </div>
 
-    <!-- TAB 2: SESERAHAN -->
-    <div x-show="activeTab === 'ses'" x-cloak>
-      <div x-show="showSesForm" x-transition x-cloak style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;">
-            <i data-lucide="gift" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i> Tambah Barang Seserahan
-          </strong>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showSesForm = false"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
-        </div>
+    <!-- Collapsible Add Seserahan Card -->
+    <div x-show="showSesForm && activeTab === 'ses'" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <h3>
+          <i data-lucide="gift" style="width: 15px; height: 15px; color: var(--primary);"></i>
+          Tambah Barang Seserahan
+        </h3>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showSesForm = false" aria-label="Tutup form seserahan">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="cl-drawer-body">
         <form action="{% url 'operations-checklist:add_seserahan' %}" method="post"
               hx-post="{% url 'operations-checklist:add_seserahan' %}"
               hx-target=".main-content"
@@ -196,77 +184,155 @@
           {% csrf_token %}
           <div class="form-row">
             <div class="form-group" style="flex: 2; min-width: 150px; margin-bottom: 0;">
-              <label>Nama Barang</label>
+              <label for="{{ ses_form.name.id_for_label }}">Nama Barang</label>
               {{ ses_form.name }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
-              <label>Kategori</label>
+              <label for="{{ ses_form.category.id_for_label }}">Kategori</label>
               {{ ses_form.category }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-              <label>Est. Harga</label>
+              <label for="{{ ses_form.est_price.id_for_label }}">Est. Harga</label>
               {{ ses_form.est_price }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-              <label>Hrg. Aktual</label>
+              <label for="{{ ses_form.actual_price.id_for_label }}">Hrg. Aktual</label>
               {{ ses_form.actual_price }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
-              <label>Status</label>
+              <label for="{{ ses_form.status.id_for_label }}">Status</label>
               {{ ses_form.status }}
             </div>
             <div class="form-group" style="flex: 1; min-width: 110px; margin-bottom: 0;">
-              <label>PIC</label>
+              <label for="{{ ses_form.pic.id_for_label }}">PIC</label>
               {{ ses_form.pic }}
             </div>
           </div>
-          <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showSesForm = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showSesForm = false">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="check"></i>
+              <span>Simpan Seserahan</span>
+            </button>
           </div>
         </form>
       </div>
-
-      <div class="sheet-table-wrap">
-        {% if seserahan %}
-        <table class="sheet-table">
-          <thead>
-            <tr>
-              <th style="padding-left: 20px;">Barang</th>
-              <th>Kategori</th>
-              <th class="num">Budget</th>
-              <th class="num">Aktual</th>
-              <th>Status</th>
-              <th>PIC</th>
-              <th style="text-align: right; padding-right: 20px;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for ses in seserahan %}
-              {% include 'operations/partials/ses_row.html' %}
-            {% endfor %}
-          </tbody>
-          <tfoot>
-            <tr style="background: var(--wp-bg-surface-subtle); font-weight: 700; border-top: 2px solid var(--wp-border-light);">
-              <td colspan="2" style="padding-left: 20px;">Total Manifest Seserahan ({{ seserahan|length }} barang)</td>
-              <td class="num">Rp {{ ses_total_est|intcomma }}</td>
-              <td class="num" style="color: var(--wp-sage-main);">Rp {{ ses_total_actual|intcomma }}</td>
-              <td colspan="3" style="padding-right: 20px;">
-                <span style="font-size: 0.78rem; color: {% if ses_variance >= 0 %}var(--wp-sage-main){% else %}var(--wp-terracotta-main){% endif %};">
-                  {% if ses_variance >= 0 %}Hemat Rp {{ ses_variance|intcomma }}{% else %}Melebihi Estimasi Rp {{ ses_variance|intcomma }}{% endif %}
-                </span>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-        {% else %}
-        <div class="empty-state" style="padding: 36px; text-align: center;">
-          <div class="empty-icon" style="margin-bottom: 8px;"><i data-lucide="gift" style="width: 32px; height: 32px; color: var(--wp-text-muted);"></i></div>
-          <p class="text-secondary" style="font-size: 0.86rem;">Belum ada daftar seserahan. Klik <strong>+ Seserahan</strong> di kanan atas.</p>
-        </div>
-        {% endif %}
-      </div>
     </div>
-  </div>
+
+    <!-- Main Workspace Bento Sheet Card -->
+    <section class="bento-card is-flush">
+      <div class="bento-toolbar">
+        <div class="bento-tabs" role="tablist" aria-label="Pilih daftar kelengkapan">
+          <button type="button"
+                  role="tab"
+                  class="bento-tab"
+                  :class="{ 'is-active': activeTab === 'docs' }"
+                  @click="setTab('docs')">
+            <span>Berkas KUA / Sipil</span>
+            <span class="bento-card-count tabular-nums">{{ doc_done_count }}/{{ documents|length }}</span>
+          </button>
+          <button type="button"
+                  role="tab"
+                  class="bento-tab"
+                  :class="{ 'is-active': activeTab === 'ses' }"
+                  @click="setTab('ses')">
+            <span>Hantaran &amp; Seserahan</span>
+            <span class="bento-card-count tabular-nums">{{ ses_done_count }}/{{ seserahan|length }}</span>
+          </button>
+        </div>
+
+        <div class="cl-search-wrap" style="max-width: 280px;">
+          <i data-lucide="search" class="cl-search-icon"></i>
+          <input type="search"
+                 class="cl-search-input"
+                 x-model="q"
+                 :placeholder="activeTab === 'docs' ? 'Cari dokumen, pihak, atau catatan...' : 'Cari barang, kategori, atau PIC...'"
+                 aria-label="Cari item kelengkapan">
+        </div>
+      </div>
+
+      <!-- TAB 1: DOKUMEN & BERKAS -->
+      <div x-show="activeTab === 'docs'">
+        <div class="bento-table-wrap">
+          {% if documents %}
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th style="padding-left: 20px;">Nama Dokumen</th>
+                <th>Pihak</th>
+                <th>Status</th>
+                <th>Catatan</th>
+                <th style="text-align: right; padding-right: 20px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for doc in documents %}
+                {% include 'operations/partials/doc_row.html' %}
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="cl-empty">
+            <i data-lucide="folder-open" style="width: 32px; height: 32px; color: var(--muted-foreground);"></i>
+            <p class="cl-empty-title">Belum ada berkas yang dilacak</p>
+            <p class="cl-empty-sub">Catat dokumen pengantar RT/RW, N1-N4, surat sehat, atau berkas sipil lainnya.</p>
+            <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showDocForm = true">
+              <i data-lucide="plus"></i>
+              <span>Tambah Dokumen Pertama</span>
+            </button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- TAB 2: SESERAHAN -->
+      <div x-show="activeTab === 'ses'" x-cloak>
+        <div class="bento-table-wrap">
+          {% if seserahan %}
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th style="padding-left: 20px;">Barang</th>
+                <th>Kategori</th>
+                <th class="num">Estimasi</th>
+                <th class="num">Aktual</th>
+                <th>Status</th>
+                <th>PIC</th>
+                <th style="text-align: right; padding-right: 20px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ses in seserahan %}
+                {% include 'operations/partials/ses_row.html' %}
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr style="background: var(--muted); font-weight: 600; border-top: 1px solid var(--border);">
+                <td colspan="2" style="padding-left: 20px;">Total Manifest Seserahan ({{ seserahan|length }} barang)</td>
+                <td class="num tabular-nums">Rp {{ ses_total_est|intcomma }}</td>
+                <td class="num tabular-nums" style="color: var(--primary);">Rp {{ ses_total_actual|intcomma }}</td>
+                <td colspan="3" style="padding-right: 20px;">
+                  <span data-slot="badge" data-variant="{% if ses_variance >= 0 %}success{% else %}destructive{% endif %}" class="tabular-nums">
+                    {% if ses_variance >= 0 %}Hemat Rp {{ ses_variance|intcomma }}{% else %}Melebihi Estimasi Rp {{ ses_variance|intcomma }}{% endif %}
+                  </span>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+          {% else %}
+          <div class="cl-empty">
+            <i data-lucide="gift" style="width: 32px; height: 32px; color: var(--muted-foreground);"></i>
+            <p class="cl-empty-title">Belum ada daftar seserahan</p>
+            <p class="cl-empty-sub">Catat rincian barang hantaran, estimasi harga, realisasi belanja, dan penanggung jawabnya.</p>
+            <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showSesForm = true">
+              <i data-lucide="plus"></i>
+              <span>Tambah Seserahan Pertama</span>
+            </button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
 </div>
 {% endblock %}

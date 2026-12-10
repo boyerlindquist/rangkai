@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Database Tamu & Katering — Rangkai{% endblock %}
+{% block title %}Database Tamu &amp; Katering | Rangkai.click{% endblock %}
 {% block breadcrumb %}Tamu &amp; Katering{% endblock %}
 
 {% block header_actions %}
@@ -16,449 +16,502 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas" x-data="{ showSimulator: sessionStorage.getItem('wp_guest_sim') === 'true' }" x-init="$watch('showSimulator', v => sessionStorage.setItem('wp_guest_sim', v))">
-  <div class="page-header fade-in" id="guide-guests">
-    <div>
-      <h1>Daftar Tamu & Katering</h1>
-      <p class="page-subtitle">Kelola database tamu undangan, alokasi kuota 4-arah, dan simulator kalkulasi porsi katering.</p>
-    </div>
-  </div>
+<div class="bento-page"
+     x-data="{
+       showSimulator: sessionStorage.getItem('wp_guest_sim') === 'true',
+       mode: null,
+       rows: [
+         { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
+         { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
+         { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
+         { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
+         { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' }
+       ],
+       addRow(count = 1) {
+         for (let i = 0; i < count; i++) {
+           this.rows.push({ name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' });
+         }
+       },
+       removeRow(index) {
+         if (this.rows.length > 1) {
+           this.rows.splice(index, 1);
+         } else {
+           this.rows[0] = { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' };
+         }
+       }
+     }"
+     x-init="$watch('showSimulator', v => sessionStorage.setItem('wp_guest_sim', v))">
+  <div class="dash-stack">
 
-  <!-- Guest Metric Strip -->
-  <div class="metric-strip" id="guest-kpi-strip">
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="mail" style="width: 13px; height: 13px;"></i> Total Undangan
+    <!-- 1. Soft Tactile Bento Header -->
+    <header class="bento-head" id="guide-guests">
+      <div class="bento-head-left">
+        <h1 class="bento-title">Tamu &amp; Katering</h1>
+        <span class="bento-pill-meta tabular-nums">
+          <strong>{{ stats.attending|default:"0" }}</strong> hadir &middot; {{ stats.attending_pax|default:"0" }} pax
+        </span>
       </div>
-      <div class="metric-value">{{ stats.total|default:"0" }}</div>
-      <div class="metric-sub">{{ stats.total_pax|default:"0" }} total estimasi pax</div>
-    </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="user-check" style="width: 13px; height: 13px;"></i> Konfirmasi Hadir
-      </div>
-      <div class="metric-value" style="color: var(--wp-sage-main);">{{ stats.attending|default:"0" }}</div>
-      <div class="metric-sub">{{ stats.attending_pax|default:"0" }} pax hadir terkonfirmasi</div>
-    </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="check-circle" style="width: 13px; height: 13px;"></i> Tamu Check-In
-      </div>
-      <div class="metric-value" style="color: var(--wp-gold-main);">{{ stats.checked_in|default:"0" }}</div>
-      <div class="metric-sub">tamu telah hadir di lokasi</div>
-    </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="soup" style="width: 13px; height: 13px;"></i> Buffet Porsi
-      </div>
-      <div class="metric-value">{{ catering.buffet_portions }}</div>
-      <div class="metric-sub">rekomendasi porsi prasmanan</div>
-    </div>
-  </div>
-
-  <!-- Unified Guest Database & Catering Simulator Surface Panel -->
-  <div class="surface-panel" id="guide-guest-db" x-data="{
-    mode: null,
-    rows: [
-      { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
-      { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
-      { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
-      { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' },
-      { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' }
-    ],
-    addRow(count = 1) {
-      for(let i = 0; i < count; i++) {
-        this.rows.push({ name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' });
-      }
-    },
-    removeRow(index) {
-      if(this.rows.length > 1) {
-        this.rows.splice(index, 1);
-      } else {
-        this.rows[0] = { name: '', phone: '', relation_side: 'groom_family', category: 'regular', pax_allocation: 2, rsvp_status: 'pending', notes: '' };
-      }
-    }
-  }">
-    <div class="surface-panel-header" style="flex-wrap: wrap; gap: 10px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <h3 style="margin: 0;"><i data-lucide="clipboard-list" style="color: var(--wp-gold-main);"></i> Database Tamu & Katering</h3>
-        <span class="status-pill">{{ stats.total|default:"0" }} undangan</span>
-      </div>
-
-      <!-- Grouped Compact Icon Action Cluster -->
-      <div style="display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+      <div class="bento-actions">
         <button type="button"
-                class="btn btn-sm"
-                :class="showSimulator ? 'btn-gold' : 'btn-secondary'"
-                @click="showSimulator = !showSimulator"
-                title="Simulator Porsi Katering & Kuota Tamu 4-Arah"
-                style="padding: 4px 10px;">
-          <i data-lucide="utensils" style="width: 14px; height: 14px;"></i>
-          <span>Katering</span>
+                data-slot="button"
+                :data-variant="showSimulator ? 'secondary' : 'outline'"
+                data-size="sm"
+                @click="showSimulator = !showSimulator; $nextTick(() => { if(window.lucide) lucide.createIcons(); })">
+          <i data-lucide="utensils"></i> Simulator Katering
         </button>
         {% if not is_crew %}
-        <a href="{% url 'guests:download_template' %}"
-           class="btn btn-secondary btn-icon btn-sm"
-           aria-label="Unduh Format Template Excel"
-           title="Unduh Format Template Excel">
-          <i data-lucide="download" style="width: 14px; height: 14px;"></i>
-        </a>
         <button type="button"
-                class="btn btn-icon btn-sm"
-                :class="mode === 'import' ? 'btn-gold' : 'btn-secondary'"
-                @click="mode = (mode === 'import' ? null : 'import')"
-                aria-label="Import Tamu dari Excel"
-                title="Import Tamu dari Excel">
-          <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+                data-slot="button"
+                :data-variant="mode === 'import' ? 'secondary' : 'outline'"
+                data-size="sm"
+                @click="mode = (mode === 'import' ? null : 'import'); $nextTick(() => { if(window.lucide) lucide.createIcons(); })">
+          <i data-lucide="upload"></i> Import Excel
         </button>
         <button type="button"
-                class="btn btn-sm"
-                :class="mode === 'spreadsheet' ? 'btn-gold' : 'btn-secondary'"
-                @click="mode = (mode === 'spreadsheet' ? null : 'spreadsheet')"
-                title="Mode Input Cepat (Spreadsheet)"
-                style="padding: 4px 10px;">
-          <i data-lucide="table" style="width: 14px; height: 14px;"></i>
-          <span>Input Cepat</span>
+                data-slot="button"
+                :data-variant="mode === 'spreadsheet' ? 'secondary' : 'outline'"
+                data-size="sm"
+                @click="mode = (mode === 'spreadsheet' ? null : 'spreadsheet'); $nextTick(() => { if(window.lucide) lucide.createIcons(); })">
+          <i data-lucide="table"></i> Input Cepat
         </button>
         <button type="button"
-                class="btn btn-gold btn-sm"
-                @click="mode = (mode === 'single' ? null : 'single')"
-                title="Tambah Tamu Baru"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Tamu</span>
+                data-slot="button"
+                data-variant="default"
+                data-size="sm"
+                @click="mode = (mode === 'single' ? null : 'single'); $nextTick(() => { if(window.lucide) lucide.createIcons(); })">
+          <i data-lucide="plus"></i> Tambah Tamu
         </button>
         {% endif %}
       </div>
+    </header>
+
+    <!-- 2. 4-Column Soft Tactile Bento KPI Strip (Live OOB Target) -->
+    <div class="bento-kpi-grid" id="guest-kpi-strip">
+      <div class="bento-kpi">
+        <div class="bento-kpi-top">
+          <span class="bento-kpi-label">Total Undangan</span>
+          <span class="bento-kpi-icon is-muted"><i data-lucide="mail"></i></span>
+        </div>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums">{{ stats.total|default:"0" }}</span>
+          <span class="bento-delta is-neutral tabular-nums">{{ stats.total_pax|default:"0" }} pax</span>
+        </div>
+        <div class="bento-kpi-sub">total estimasi tamu undangan</div>
+      </div>
+
+      <div class="bento-kpi">
+        <div class="bento-kpi-top">
+          <span class="bento-kpi-label">Konfirmasi Hadir</span>
+          <span class="bento-kpi-icon"><i data-lucide="user-check"></i></span>
+        </div>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val is-primary tabular-nums">{{ stats.attending|default:"0" }}</span>
+          <span class="bento-delta is-up tabular-nums">{{ stats.attending_pax|default:"0" }} pax</span>
+        </div>
+        <div class="bento-kpi-sub">tamu hadir terkonfirmasi</div>
+      </div>
+
+      <div class="bento-kpi">
+        <div class="bento-kpi-top">
+          <span class="bento-kpi-label">Tamu Check-In</span>
+          <span class="bento-kpi-icon"><i data-lucide="check-circle"></i></span>
+        </div>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums">{{ stats.checked_in|default:"0" }}</span>
+        </div>
+        <div class="bento-kpi-sub">tamu telah hadir di lokasi</div>
+      </div>
+
+      <div class="bento-kpi">
+        <div class="bento-kpi-top">
+          <span class="bento-kpi-label">Buffet Porsi</span>
+          <span class="bento-kpi-icon is-warn"><i data-lucide="soup"></i></span>
+        </div>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums">{{ catering.buffet_portions }}</span>
+          <span class="bento-delta is-neutral">porsi</span>
+        </div>
+        <div class="bento-kpi-sub">rekomendasi prasmanan</div>
+      </div>
     </div>
 
-    <!-- Integrated Inline Drawer: Catering Math & Quota Breakdown (Inside the same card) -->
-    <div x-show="showSimulator" x-transition x-cloak class="dashboard-split-grid" style="padding: 16px 20px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline); gap: 18px;">
+    <!-- 3. Collapsible Sibling Cards: Catering Simulator & 4-Way Quota -->
+    <div x-show="showSimulator" x-transition x-cloak class="dashboard-split-grid" style="gap: 16px;">
       <!-- Catering Math Simulator -->
-      <div id="guide-catering" style="background: var(--wp-bg-surface); border: 1px solid var(--wp-hairline); border-radius: var(--wp-radius-sm); padding: 14px 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.86rem; display: inline-flex; align-items: center; gap: 6px;">
-            <i data-lucide="utensils" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i> Simulator Porsi Katering
+      <div id="guide-catering" data-slot="card" class="cl-drawer-card">
+        <div class="cl-drawer-head">
+          <strong style="font-size: 0.9rem; display: inline-flex; align-items: center; gap: 7px;">
+            <i data-lucide="utensils" style="width: 15px; height: 15px; color: var(--primary);"></i>
+            Simulator Porsi Katering
           </strong>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showSimulator = false" aria-label="Tutup">
+            <i data-lucide="x"></i>
+          </button>
         </div>
-        <form hx-post="{% url 'guests:catering_config' %}" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none">
-          {% csrf_token %}
-          <input type="hidden" name="pax_multiplier" value="{{ config.pax_multiplier|stringformat:'s'|default:'2' }}">
-          <input type="hidden" name="stall_portion_per_pax" value="{{ config.stall_portion_per_pax|stringformat:'s'|default:'1.5' }}">
-          <input type="hidden" name="akad_pax" value="{{ config.akad_pax|default:'100' }}">
-          <div x-data="cateringCalc({
-                 totalInvitations: {{ catering.total_invitations|default:'0' }},
-                 paxMultiplier: {{ config.pax_multiplier|stringformat:'s'|default:'2' }},
-                 attendanceRate: {{ config.attendance_rate|stringformat:'s'|default:'85' }},
-                 vipBuffer: {{ config.vip_buffer_rate|stringformat:'s'|default:'10' }},
-                 stallPerPax: {{ config.stall_portion_per_pax|stringformat:'s'|default:'1.5' }},
-                 stallVariety: {{ config.stall_variety_count|default:'4' }},
-                 crewCount: {{ config.crew_count|default:'50' }},
-                 akadPax: {{ config.akad_pax|default:'100' }}
-               })">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-              <span class="text-secondary" style="font-size: 0.73rem; font-weight: 600;">Preset:</span>
-              <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; min-height: 24px; font-size: 0.72rem;" @click="attendanceRate = 90; vipBuffer = 10">Intimate (90%)</button>
-                <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; min-height: 24px; font-size: 0.72rem;" @click="attendanceRate = 85; vipBuffer = 10">Standar (85%)</button>
-                <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; min-height: 24px; font-size: 0.72rem;" @click="attendanceRate = 80; vipBuffer = 15">Besar (80%)</button>
+        <div class="cl-drawer-body">
+          <form hx-post="{% url 'guests:catering_config' %}" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none">
+            {% csrf_token %}
+            <input type="hidden" name="pax_multiplier" value="{{ config.pax_multiplier|stringformat:'s'|default:'2' }}">
+            <input type="hidden" name="stall_portion_per_pax" value="{{ config.stall_portion_per_pax|stringformat:'s'|default:'1.5' }}">
+            <input type="hidden" name="akad_pax" value="{{ config.akad_pax|default:'100' }}">
+            <div x-data="cateringCalc({
+                   totalInvitations: {{ catering.total_invitations|default:'0' }},
+                   paxMultiplier: {{ config.pax_multiplier|stringformat:'s'|default:'2' }},
+                   attendanceRate: {{ config.attendance_rate|stringformat:'s'|default:'85' }},
+                   vipBuffer: {{ config.vip_buffer_rate|stringformat:'s'|default:'10' }},
+                   stallPerPax: {{ config.stall_portion_per_pax|stringformat:'s'|default:'1.5' }},
+                   stallVariety: {{ config.stall_variety_count|default:'4' }},
+                   crewCount: {{ config.crew_count|default:'50' }},
+                   akadPax: {{ config.akad_pax|default:'100' }}
+                 })">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                <span style="font-size: 0.78rem; color: var(--muted-foreground); font-weight: 500;">Preset Kehadiran</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="attendanceRate = 90; vipBuffer = 10">Intimate (90%)</button>
+                  <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="attendanceRate = 85; vipBuffer = 10">Standar (85%)</button>
+                  <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="attendanceRate = 80; vipBuffer = 15">Besar (80%)</button>
+                </div>
               </div>
-            </div>
 
-            <div class="form-row" style="gap: 10px; margin-bottom: 10px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label style="font-size: 0.76rem; font-weight: 600;">Total Undangan</label>
-                <input type="number" class="wp-input tabular-nums" x-model.number="totalInvitations">
+              <div class="form-row" style="gap: 10px; margin-bottom: 10px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label style="font-size: 0.78rem; font-weight: 500;">Total Undangan</label>
+                  <input type="number" class="wp-input tabular-nums" x-model.number="totalInvitations">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label style="font-size: 0.78rem; font-weight: 500;">Est. Hadir (%)</label>
+                  <input type="number" name="attendance_rate" class="wp-input tabular-nums" x-model.number="attendanceRate" step="0.1" min="0" max="100">
+                </div>
               </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label style="font-size: 0.76rem; font-weight: 600;">Est. Hadir (%)</label>
-                <input type="number" name="attendance_rate" class="wp-input tabular-nums" x-model.number="attendanceRate" step="0.1" min="0" max="100">
+              <div class="form-row" style="gap: 10px; margin-bottom: 14px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label style="font-size: 0.78rem; font-weight: 500;">Cadangan VIP (%)</label>
+                  <input type="number" name="vip_buffer_rate" class="wp-input tabular-nums" x-model.number="vipBuffer" step="0.1" min="0">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label style="font-size: 0.78rem; font-weight: 500;">Macam Gubukan</label>
+                  <input type="number" name="stall_variety_count" class="wp-input tabular-nums" x-model.number="stallVariety" min="1" max="20">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label style="font-size: 0.78rem; font-weight: 500;">Panitia / Kru</label>
+                  <input type="number" name="crew_count" class="wp-input tabular-nums" x-model.number="crewCount" min="0">
+                </div>
               </div>
-            </div>
-            <div class="form-row" style="gap: 10px; margin-bottom: 12px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label style="font-size: 0.76rem; font-weight: 600;">Cadangan VIP (%)</label>
-                <input type="number" name="vip_buffer_rate" class="wp-input tabular-nums" x-model.number="vipBuffer" step="0.1" min="0">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label style="font-size: 0.76rem; font-weight: 600;">Macam Gubukan</label>
-                <input type="number" name="stall_variety_count" class="wp-input tabular-nums" x-model.number="stallVariety" min="1" max="20">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label style="font-size: 0.76rem; font-weight: 600;">Panitia / Kru</label>
-                <input type="number" name="crew_count" class="wp-input tabular-nums" x-model.number="crewCount" min="0">
-              </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-              <div style="background: var(--wp-bg-surface-subtle); padding: 8px 10px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-hairline);">
-                <div class="text-secondary" style="font-size: 0.7rem; text-transform: uppercase; font-weight: 600;">Est. Tamu Hadir</div>
-                <div class="tabular-nums" style="font-size: 1.05rem; font-weight: 700;" x-text="estAdultPax + ' pax'"></div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+                <div style="background: var(--background); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+                  <div style="font-size: 0.75rem; color: var(--muted-foreground); font-weight: 500;">Est. Tamu Hadir</div>
+                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; margin-top: 2px;" x-text="estAdultPax + ' pax'"></div>
+                </div>
+                <div style="background: var(--background); padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+                  <div style="font-size: 0.75rem; color: var(--muted-foreground); font-weight: 500;">Total + Cadangan VIP</div>
+                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; margin-top: 2px;" x-text="bufferPax + ' pax'"></div>
+                </div>
+                <div style="background: var(--success-soft); padding: 10px 12px; border-radius: var(--radius-md);">
+                  <div style="font-size: 0.75rem; color: var(--success); font-weight: 600;">Prasmanan (Buffet)</div>
+                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--success); margin-top: 2px;" x-text="buffetPortions + ' porsi'"></div>
+                </div>
+                <div style="background: var(--warning-soft); padding: 10px 12px; border-radius: var(--radius-md);">
+                  <div style="font-size: 0.75rem; color: var(--warning); font-weight: 600;">Total Gubukan</div>
+                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--warning); margin-top: 2px;" x-text="stallTotal + ' porsi'"></div>
+                </div>
               </div>
-              <div style="background: var(--wp-bg-surface-subtle); padding: 8px 10px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-hairline);">
-                <div class="text-secondary" style="font-size: 0.7rem; text-transform: uppercase; font-weight: 600;">Total + VIP</div>
-                <div class="tabular-nums" style="font-size: 1.05rem; font-weight: 700;" x-text="bufferPax + ' pax'"></div>
-              </div>
-              <div style="background: var(--wp-sage-soft); padding: 8px 10px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-sage-border);">
-                <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 600; color: var(--wp-sage-dark);">Prasmanan (Buffet)</div>
-                <div class="tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--wp-sage-dark);" x-text="buffetPortions + ' porsi'"></div>
-              </div>
-              <div style="background: var(--wp-gold-soft); padding: 8px 10px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-gold-border);">
-                <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 600; color: var(--wp-gold-dark);">Total Gubukan</div>
-                <div class="tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--wp-gold-dark);" x-text="stallTotal + ' porsi'"></div>
-              </div>
-            </div>
 
-            <button type="submit" class="btn btn-gold btn-sm" style="width: 100%; justify-content: center;"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Terapkan Kalkulasi</button>
-          </div>
-        </form>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="width: 100%; justify-content: center;">
+                <i data-lucide="check"></i> Terapkan Kalkulasi
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
       <!-- Family Quota Visualizer -->
-      <div id="guide-guest-quota" style="background: var(--wp-bg-surface); border: 1px solid var(--wp-hairline); border-radius: var(--wp-radius-sm); padding: 14px 16px;">
-        <div style="margin-bottom: 12px;">
-          <strong style="font-size: 0.86rem; display: inline-flex; align-items: center; gap: 6px;">
-            <i data-lucide="scale" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i> Kuota Alokasi Tamu 4-Arah
+      <div id="guide-guest-quota" data-slot="card" class="cl-drawer-card">
+        <div class="cl-drawer-head">
+          <strong style="font-size: 0.9rem; display: inline-flex; align-items: center; gap: 7px;">
+            <i data-lucide="scale" style="width: 15px; height: 15px; color: var(--primary);"></i>
+            Kuota Alokasi Tamu 4-Arah
           </strong>
+          <span data-slot="badge" data-variant="secondary" class="font-mono tabular-nums">{{ stats.total|default:"0" }} undangan</span>
         </div>
-        {% if quota_breakdown %}
-        <div style="display: flex; flex-direction: column; gap: 14px;">
-          {% for q in quota_breakdown %}
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--wp-text-main);">
-                {% if q.relation_side == 'groom_family' %}Keluarga Pria
-                {% elif q.relation_side == 'bride_family' %}Keluarga Wanita
-                {% elif q.relation_side == 'groom_friend' %}Teman Pria
-                {% elif q.relation_side == 'bride_friend' %}Teman Wanita
-                {% endif %}
-              </span>
-              <span class="tabular-nums text-muted" style="font-size: 0.76rem;">{{ q.count }} undangan · {{ q.pax }} pax</span>
+        <div class="cl-drawer-body">
+          {% if quota_breakdown %}
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% for q in quota_breakdown %}
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.82rem; font-weight: 600; color: var(--foreground);">
+                  {% if q.relation_side == 'groom_family' %}Keluarga Pria
+                  {% elif q.relation_side == 'bride_family' %}Keluarga Wanita
+                  {% elif q.relation_side == 'groom_friend' %}Teman Pria
+                  {% elif q.relation_side == 'bride_friend' %}Teman Wanita
+                  {% endif %}
+                </span>
+                <span class="font-mono tabular-nums" style="font-size: 0.78rem; color: var(--muted-foreground);">{{ q.count }} undangan &middot; {{ q.pax }} pax</span>
+              </div>
+              <div class="cl-progress-track">
+                <div class="cl-progress-fill" style="width: {% widthratio q.count stats.total 100 %}%;"></div>
+              </div>
             </div>
-            <div class="progress-bar" style="height: 6px;">
-              <div class="progress-fill progress-fill-sage" style="width: {% widthratio q.count stats.total 100 %}%"></div>
-            </div>
+            {% endfor %}
           </div>
-          {% endfor %}
+          {% else %}
+          <div class="cl-empty" data-slot="empty" style="margin: 0;">
+            <div class="cl-empty-icon"><i data-lucide="users" style="width: 18px; height: 18px;"></i></div>
+            <h3>Belum ada data kuota</h3>
+            <p>Tambahkan tamu untuk melihat keseimbangan kuota dari 4 sisi keluarga &amp; teman.</p>
+          </div>
+          {% endif %}
         </div>
-        {% else %}
-        <div style="padding: 24px; text-align: center; color: var(--wp-text-muted); font-size: 0.82rem;">
-          Belum ada data tamu.
-        </div>
-        {% endif %}
       </div>
     </div>
 
-    <!-- PANEL 1: Single Form -->
-    <div x-show="mode === 'single'" x-transition x-cloak style="padding: 20px 24px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-      <h4 style="margin: 0 0 14px 0; font-size: 0.95rem; font-weight: 600;"><i data-lucide="user-plus" style="width: 15px; height: 15px; vertical-align: -2px;"></i> Tambah Tamu Baru</h4>
-      <form method="post" action="{% url 'guests:add' %}"
-            hx-post="{% url 'guests:add' %}"
-            hx-target=".main-content"
-            hx-select=".main-content"
-            hx-swap="outerHTML"
-            @htmx:after-request="if($event.detail.successful) { $el.reset(); mode = null; }">
-        {% csrf_token %}
-        <div class="form-row">
-          {% for field in form %}
-          <div class="form-group">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          </div>
-          {% endfor %}
-        </div>
-        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px;">
-          <button type="button" class="btn btn-ghost btn-sm" @click="mode = null">Batal</button>
-          <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="save"></i> Simpan Tamu</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- PANEL 2: Spreadsheet Quick-Entry Mode -->
-    <div x-show="mode === 'spreadsheet'" x-transition x-cloak style="padding: 20px 24px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-        <div>
-          <h4 style="margin: 0; font-size: 0.95rem; font-weight: 600;">
-            <i data-lucide="table" style="width: 15px; height: 15px; vertical-align: -2px; color: var(--wp-gold-dark);"></i> Mode Spreadsheet (Input Cepat Beruntun)
-          </h4>
-          <p class="text-muted" style="font-size: 0.78rem; margin: 3px 0 0 0;">Ketik nama dan detail tamu langsung di baris bawah. Gunakan <strong>Tab / Enter</strong> untuk berpindah kolom.</p>
-        </div>
-        <div style="display: flex; gap: 6px;">
-          <button type="button" class="btn btn-ghost btn-sm" @click="addRow(5)" style="border: 1px solid var(--wp-hairline);"><i data-lucide="plus" style="width: 14px; height: 14px;"></i> Tambah 5 Baris</button>
-          <button type="button" class="btn btn-ghost btn-sm" @click="mode = null"><i data-lucide="x" style="width: 14px; height: 14px;"></i> Tutup</button>
-        </div>
+    <!-- 4. Collapsible Drawer Cards: Add Single / Spreadsheet / Import -->
+    <div x-show="mode === 'single'" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <strong style="font-size: 0.9rem; display: inline-flex; align-items: center; gap: 7px;">
+          <i data-lucide="user-plus" style="width: 15px; height: 15px; color: var(--primary);"></i> Tambah Tamu Baru
+        </strong>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="mode = null" aria-label="Tutup">
+          <i data-lucide="x"></i>
+        </button>
       </div>
-
-      <form method="post" action="{% url 'guests:bulk_add' %}"
-            hx-post="{% url 'guests:bulk_add' %}"
-            hx-target=".main-content"
-            hx-select=".main-content"
-            hx-swap="outerHTML">
-        {% csrf_token %}
-        <div class="sheet-table-wrap" style="max-height: 400px; overflow-y: auto;">
-          <table class="sheet-table" style="width: 100%;">
-            <thead>
-              <tr>
-                <th style="width: 36px; text-align: center;">#</th>
-                <th style="min-width: 180px;">Nama Tamu *</th>
-                <th style="min-width: 130px;">No. HP / WA</th>
-                <th style="min-width: 130px;">Asal Relasi</th>
-                <th style="min-width: 110px;">Kategori</th>
-                <th style="width: 60px; text-align: center;">Pax</th>
-                <th style="min-width: 110px;">RSVP</th>
-                <th style="min-width: 140px;">Catatan</th>
-                <th style="width: 36px;"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <template x-for="(row, index) in rows" :key="index">
-                <tr>
-                  <td style="text-align: center; color: var(--wp-text-muted); font-size: 0.75rem;" x-text="index + 1"></td>
-                  <td style="padding: 4px 6px;">
-                    <input type="text" name="name[]" x-model="row.name" placeholder="Nama tamu..." class="wp-input" style="padding: 6px 10px; font-size: 0.82rem;" @keydown.enter.prevent="if(index === rows.length - 1) addRow(1)">
-                  </td>
-                  <td style="padding: 4px 6px;">
-                    <input type="text" name="phone[]" x-model="row.phone" placeholder="08xxxxxxxxxx" class="wp-input" style="padding: 6px 10px; font-size: 0.82rem;">
-                  </td>
-                  <td style="padding: 4px 6px;">
-                    <select name="relation_side[]" x-model="row.relation_side" class="wp-input" style="padding: 6px 28px 6px 10px; font-size: 0.82rem;">
-                      <option value="groom_family">Keluarga Pria</option>
-                      <option value="bride_family">Keluarga Wanita</option>
-                      <option value="groom_friend">Teman Pria</option>
-                      <option value="bride_friend">Teman Wanita</option>
-                    </select>
-                  </td>
-                  <td style="padding: 4px 6px;">
-                    <select name="category[]" x-model="row.category" class="wp-input" style="padding: 6px 28px 6px 10px; font-size: 0.82rem;">
-                      <option value="regular">Reguler</option>
-                      <option value="vip">VIP</option>
-                      <option value="vvip">VVIP</option>
-                    </select>
-                  </td>
-                  <td style="padding: 4px 6px; text-align: center;">
-                    <input type="number" name="pax_allocation[]" x-model="row.pax_allocation" min="1" max="20" class="wp-input" style="padding: 6px 4px; font-size: 0.82rem; text-align: center;">
-                  </td>
-                  <td style="padding: 4px 6px;">
-                    <select name="rsvp_status[]" x-model="row.rsvp_status" class="wp-input" style="padding: 6px 28px 6px 10px; font-size: 0.82rem;">
-                      <option value="pending">Pending</option>
-                      <option value="attending">Hadir</option>
-                      <option value="declined">Berhalangan</option>
-                    </select>
-                  </td>
-                  <td style="padding: 4px 6px;">
-                    <input type="text" name="notes[]" x-model="row.notes" placeholder="Catatan..." class="wp-input" style="padding: 6px 10px; font-size: 0.82rem;">
-                  </td>
-                  <td style="padding: 4px 6px; text-align: center;">
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="removeRow(index)" style="color: var(--wp-text-muted);" title="Hapus Baris">
-                      <i data-lucide="x" style="width: 14px; height: 14px;"></i>
-                    </button>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; gap: 8px;">
-          <button type="button" class="btn btn-ghost btn-sm" @click="addRow(1)" style="border: 1px solid var(--wp-hairline);"><i data-lucide="plus" style="width: 14px; height: 14px;"></i> Tambah 1 Baris</button>
-          <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="mode = null">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="save"></i> Simpan Semua Tamu</button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <!-- PANEL 3: Import Excel / CSV -->
-    <div x-show="mode === 'import'" x-transition x-cloak style="padding: 20px 24px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-      <div style="max-width: 560px; margin: 0 auto;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <h4 style="margin: 0; font-size: 0.98rem; font-weight: 600;">
-            <i data-lucide="file-spreadsheet" style="width: 16px; height: 16px; vertical-align: -3px; color: var(--wp-gold-dark);"></i> Import Tamu dari Excel / CSV
-          </h4>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="mode = null" title="Tutup">
-            <i data-lucide="x" style="width: 14px; height: 14px;"></i>
-          </button>
-        </div>
-
-        <p class="text-secondary" style="font-size: 0.82rem; margin-bottom: 14px; line-height: 1.5;">
-          Unggah file spreadsheet kamu (<strong>.xlsx</strong> atau <strong>.csv</strong>). Kolom yang didukung: <em>Nama Tamu, No. HP, Asal Relasi, Kategori, Pax, RSVP, Catatan</em>.
-        </p>
-
-        <form action="{% url 'guests:import' %}" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 12px;">
+      <div class="cl-drawer-body">
+        <form method="post" action="{% url 'guests:add' %}"
+              hx-post="{% url 'guests:add' %}"
+              hx-target=".main-content"
+              hx-select=".main-content"
+              hx-swap="outerHTML"
+              @htmx:after-request="if($event.detail.successful) { $el.reset(); mode = null; }">
           {% csrf_token %}
-          <div>
-            <label style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--wp-text-secondary); margin-bottom: 6px;">Pilih File (.xlsx, .csv)</label>
-            <input type="file" name="file" accept=".xlsx,.csv" required class="wp-input" style="padding: 10px;">
+          <div class="form-row">
+            {% for field in form %}
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+            {% endfor %}
           </div>
-          <div style="display: flex; gap: 8px; justify-content: flex-end;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="mode = null">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="upload"></i> Mulai Import</button>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="mode = null">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="check"></i> Simpan Tamu
+            </button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Scoped Guest Filter & Table Section -->
-    <div id="guest-table-section">
-      <!-- Segmented Filters & Live Search -->
-      <div style="padding: 12px 20px; border-bottom: 1px solid var(--wp-hairline); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <div class="filter-segmented" hx-boost="true" hx-target="#guest-table-section" hx-select="#guest-table-section" hx-swap="outerHTML show:none">
-          <a href="{% url 'guests:list' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="{% if not side_filter and not rsvp_filter %}active{% endif %}">Semua</a>
-          <a href="?side=groom_family{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if side_filter == 'groom_family' %}active{% endif %}">Kel. Pria</a>
-          <a href="?side=bride_family{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if side_filter == 'bride_family' %}active{% endif %}">Kel. Wanita</a>
-          <a href="?side=groom_friend{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if side_filter == 'groom_friend' %}active{% endif %}">Teman Pria</a>
-          <a href="?side=bride_friend{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if side_filter == 'bride_friend' %}active{% endif %}">Teman Wanita</a>
+    <div x-show="mode === 'spreadsheet'" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <div>
+          <strong style="font-size: 0.9rem; display: inline-flex; align-items: center; gap: 7px;">
+            <i data-lucide="table" style="width: 15px; height: 15px; color: var(--primary);"></i> Mode Spreadsheet (Input Cepat)
+          </strong>
+          <p style="font-size: 0.78rem; color: var(--muted-foreground); margin: 2px 0 0;">Ketik banyak nama tamu sekaligus lalu simpan dalam satu klik.</p>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="addRow(5)">
+            <i data-lucide="plus"></i> 5 Baris
+          </button>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="mode = null" aria-label="Tutup">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+      <div class="cl-drawer-body">
+        <form method="post" action="{% url 'guests:bulk_add' %}"
+              hx-post="{% url 'guests:bulk_add' %}"
+              hx-target=".main-content"
+              hx-select=".main-content"
+              hx-swap="outerHTML">
+          {% csrf_token %}
+          <div class="sheet-table-wrap" style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md);">
+            <table class="sheet-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th style="width: 36px; text-align: center;">#</th>
+                  <th style="min-width: 180px;">Nama Tamu *</th>
+                  <th style="min-width: 130px;">No. HP / WA</th>
+                  <th style="min-width: 130px;">Asal Relasi</th>
+                  <th style="min-width: 110px;">Kategori</th>
+                  <th style="width: 64px; text-align: center;">Pax</th>
+                  <th style="min-width: 110px;">RSVP</th>
+                  <th style="min-width: 140px;">Catatan</th>
+                  <th style="width: 36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(row, index) in rows" :key="index">
+                  <tr>
+                    <td class="font-mono tabular-nums" style="text-align: center; color: var(--muted-foreground); font-size: 0.75rem;" x-text="index + 1"></td>
+                    <td style="padding: 4px 6px;">
+                      <input type="text" name="name[]" x-model="row.name" placeholder="Nama tamu..." class="wp-input" @keydown.enter.prevent="if(index === rows.length - 1) addRow(1)">
+                    </td>
+                    <td style="padding: 4px 6px;">
+                      <input type="text" name="phone[]" x-model="row.phone" placeholder="08xxxxxxxxxx" class="wp-input">
+                    </td>
+                    <td style="padding: 4px 6px;">
+                      <select name="relation_side[]" x-model="row.relation_side" class="wp-input">
+                        <option value="groom_family">Keluarga Pria</option>
+                        <option value="bride_family">Keluarga Wanita</option>
+                        <option value="groom_friend">Teman Pria</option>
+                        <option value="bride_friend">Teman Wanita</option>
+                      </select>
+                    </td>
+                    <td style="padding: 4px 6px;">
+                      <select name="category[]" x-model="row.category" class="wp-input">
+                        <option value="regular">Reguler</option>
+                        <option value="vip">VIP</option>
+                        <option value="vvip">VVIP</option>
+                      </select>
+                    </td>
+                    <td style="padding: 4px 6px; text-align: center;">
+                      <input type="number" name="pax_allocation[]" x-model="row.pax_allocation" min="1" max="20" class="wp-input font-mono tabular-nums" style="text-align: center;">
+                    </td>
+                    <td style="padding: 4px 6px;">
+                      <select name="rsvp_status[]" x-model="row.rsvp_status" class="wp-input">
+                        <option value="pending">Pending</option>
+                        <option value="attending">Hadir</option>
+                        <option value="declined">Berhalangan</option>
+                      </select>
+                    </td>
+                    <td style="padding: 4px 6px;">
+                      <input type="text" name="notes[]" x-model="row.notes" placeholder="Catatan..." class="wp-input">
+                    </td>
+                    <td style="padding: 4px 6px; text-align: center;">
+                      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="removeRow(index)" aria-label="Hapus Baris">
+                        <i data-lucide="x"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; gap: 8px;">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="addRow(1)">
+              <i data-lucide="plus"></i> Tambah 1 Baris
+            </button>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="mode = null">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+                <i data-lucide="check"></i> Simpan Semua Tamu
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div x-show="mode === 'import'" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <strong style="font-size: 0.9rem; display: inline-flex; align-items: center; gap: 7px;">
+          <i data-lucide="file-spreadsheet" style="width: 15px; height: 15px; color: var(--primary);"></i> Import Tamu dari Excel / CSV
+        </strong>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="mode = null" aria-label="Tutup">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="cl-drawer-body">
+        <p style="font-size: 0.82rem; color: var(--muted-foreground); margin: 0 0 12px; line-height: 1.5;">
+          Unggah file spreadsheet (<strong>.xlsx</strong> atau <strong>.csv</strong>). Kolom yang didukung: <em>Nama Tamu, No. HP, Asal Relasi, Kategori, Pax, RSVP, Catatan</em>.
+        </p>
+        <form action="{% url 'guests:import' %}" method="post" enctype="multipart/form-data" style="display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;">
+          {% csrf_token %}
+          <div style="flex: 1; min-width: 240px;">
+            <label style="display: block; font-size: 0.78rem; font-weight: 500; color: var(--foreground); margin-bottom: 6px;">Pilih File (.xlsx, .csv)</label>
+            <input type="file" name="file" accept=".xlsx,.csv" required class="wp-input" style="padding: 6px 10px;">
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="mode = null">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="upload"></i> Mulai Import
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 5. Main Guest Database Card -->
+    <section data-slot="card" class="cl-task-sheet" id="guide-guest-db">
+      <div id="guest-table-section">
+        <!-- Unified Search & Segmented Filter Toolbar -->
+        <div class="cl-toolbar">
           <form method="get" action="{% url 'guests:list' %}"
                 hx-get="{% url 'guests:list' %}"
                 hx-target="#guest-table-wrap"
                 hx-select="#guest-table-wrap"
                 hx-swap="outerHTML show:none"
                 hx-trigger="submit, input changed delay:300ms from:input[name='q'], search from:input[name='q']"
-                style="position: relative; min-width: 220px;">
+                class="cl-search-wrap">
             {% if side_filter %}<input type="hidden" name="side" value="{{ side_filter }}">{% endif %}
             {% if rsvp_filter %}<input type="hidden" name="rsvp" value="{{ rsvp_filter }}">{% endif %}
-            <input type="search" name="q" value="{{ search_query }}" class="wp-input" aria-label="Cari nama tamu atau WhatsApp" placeholder="Cari nama tamu / WA..." style="padding: 6px 12px; font-size: 0.8rem; height: 32px;">
+            <i data-lucide="search" class="cl-search-icon"></i>
+            <input type="search" name="q" value="{{ search_query }}" class="cl-search-input" aria-label="Cari nama tamu atau WhatsApp" placeholder="Cari nama tamu / WA...">
           </form>
-          <div class="filter-segmented" hx-boost="true" hx-target="#guest-table-section" hx-select="#guest-table-section" hx-swap="outerHTML show:none">
-            <a href="?rsvp=attending{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if rsvp_filter == 'attending' %}active{% endif %}"><i data-lucide="check"></i> Hadir</a>
-            <a href="?rsvp=pending{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if rsvp_filter == 'pending' %}active{% endif %}"><i data-lucide="clock"></i> Belum Pasti</a>
-            <a href="?rsvp=declined{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if rsvp_filter == 'declined' %}active{% endif %}"><i data-lucide="x"></i> Tidak Hadir</a>
+
+          <div class="cl-toolbar-right">
+            <div class="cl-tabs-list" hx-boost="true" hx-target="#guest-table-section" hx-select="#guest-table-section" hx-swap="outerHTML show:none">
+              <a href="{% url 'guests:list' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="cl-tab-btn {% if not side_filter and not rsvp_filter %}is-active{% endif %}" style="text-decoration:none;">Semua</a>
+              <a href="?side=groom_family{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if side_filter == 'groom_family' %}is-active{% endif %}" style="text-decoration:none;">Kel. Pria</a>
+              <a href="?side=bride_family{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if side_filter == 'bride_family' %}is-active{% endif %}" style="text-decoration:none;">Kel. Wanita</a>
+              <a href="?side=groom_friend{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if side_filter == 'groom_friend' %}is-active{% endif %}" style="text-decoration:none;">Teman Pria</a>
+              <a href="?side=bride_friend{% if rsvp_filter %}&rsvp={{ rsvp_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if side_filter == 'bride_friend' %}is-active{% endif %}" style="text-decoration:none;">Teman Wanita</a>
+            </div>
+
+            <div class="cl-tabs-list" hx-boost="true" hx-target="#guest-table-section" hx-select="#guest-table-section" hx-swap="outerHTML show:none">
+              <a href="?rsvp=attending{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if rsvp_filter == 'attending' %}is-active{% endif %}" style="text-decoration:none;">Hadir</a>
+              <a href="?rsvp=pending{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if rsvp_filter == 'pending' %}is-active{% endif %}" style="text-decoration:none;">Belum Pasti</a>
+              <a href="?rsvp=declined{% if side_filter %}&side={{ side_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="cl-tab-btn {% if rsvp_filter == 'declined' %}is-active{% endif %}" style="text-decoration:none;">Tidak Hadir</a>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div id="guest-table-wrap" class="sheet-table-wrap">
-        {% if guests %}
-        <table class="sheet-table">
-          <thead>
-            <tr>
-              <th style="padding-left: 20px;">Nama Tamu</th>
-              <th>Asal Relasi</th>
-              <th>Kategori</th>
-              <th class="num">Pax</th>
-              <th>Status RSVP</th>
-              <th>Check-In Hari-H</th>
-              <th style="text-align: right; padding-right: 20px;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for guest in guests %}
-            {% include "guests/partials/guest_row.html" %}
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state" style="padding: 48px; text-align: center;">
-          <div class="empty-icon" style="margin-bottom: 8px;"><i data-lucide="users" style="width: 36px; height: 36px; color: var(--wp-text-muted);"></i></div>
-          <p class="text-secondary" style="font-size: 0.88rem;">Belum ada tamu pada filter ini.</p>
+        <div id="guest-table-wrap" class="sheet-table-wrap">
+          {% if guests %}
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th style="padding-left: 20px;">Nama Tamu</th>
+                <th>Asal Relasi</th>
+                <th>Kategori</th>
+                <th class="num">Pax</th>
+                <th>Status RSVP</th>
+                <th>Check-In Hari-H</th>
+                <th style="text-align: right; padding-right: 20px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for guest in guests %}
+              {% include "guests/partials/guest_row.html" %}
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="cl-empty" data-slot="empty">
+            <div class="cl-empty-icon"><i data-lucide="users" style="width: 18px; height: 18px;"></i></div>
+            <h3>Belum ada tamu pada filter ini</h3>
+            <p>Tambahkan tamu secara satuan, pakai Mode Spreadsheet untuk input cepat, atau import langsung dari Excel.</p>
+            {% if not is_crew %}
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px;">
+              <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="mode = 'single'">
+                <i data-lucide="plus"></i> Tambah Tamu
+              </button>
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="mode = 'import'">
+                <i data-lucide="upload"></i> Import Excel
+              </button>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
         </div>
-        {% endif %}
       </div>
-    </div>
+    </section>
+
   </div>
+
   <script>
     (function() {
       var registerCateringCalc = function() {

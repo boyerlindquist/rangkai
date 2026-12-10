@@ -1,97 +1,102 @@
 /* ==========================================================================
-   RANGKAI — Design Tokens (shadcn/ui radix-nova + Imperial Emerald)
-   Pure Zinc Neutral Surfaces + Restrained Imperial Emerald Brand Accent
+   RANGKAI — Design Tokens (Soft Tactile Bento · Emerald Edition)
+   Pure White Sidebar & 20px Pillowy Cards on Soft Mist Tray + Dimensional Emerald
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
   /* ── TYPOGRAPHY ── */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-brand: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-brand: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* ── SHADCN SEMANTIC TOKENS (LIGHT: PURE ZINC NEUTRAL + DEEP FOREST SIDEBAR & EMERALD ACCENTS) ── */
-  --background: #f5f5f7;          /* Pure neutral zinc canvas so white cards pop cleanly */
-  --foreground: #09090b;
+  /* ── LIGHT MODE: SOFT TACTILE BENTO (PURE WHITE CHROME + SOFT MIST TRAY) ── */
+  --background: #f5f7f6;          /* Soft mist recessed content tray so 20px white cards float softly */
+  --foreground: #11181c;          /* Deep ink charcoal */
 
-  --card: #ffffff;                /* Crisp elevated white card surface */
-  --card-foreground: #09090b;
+  --card: #ffffff;                /* Pillowy pure white Bento card surface */
+  --card-foreground: #11181c;
 
   --popover: #ffffff;
-  --popover-foreground: #09090b;
+  --popover-foreground: #11181c;
 
-  /* Primary Brand Accent: Rangkai Imperial Emerald */
-  --primary: #126e51;
-  --primary-hover: #0e5a42;
+  /* Primary Brand Accent: Dimensional Imperial Emerald */
+  --primary: #107a57;
+  --primary-hover: #0c6346;
+  --primary-light: #189a6f;
   --primary-foreground: #ffffff;
-  --primary-soft: rgba(18, 110, 81, 0.09);
-  --primary-border: rgba(18, 110, 81, 0.24);
+  --primary-soft: rgba(16, 122, 87, 0.09);
+  --primary-border: rgba(16, 122, 87, 0.20);
+  --primary-gradient: linear-gradient(180deg, #18956b 0%, #0e6f4f 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(14, 111, 79, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(14, 111, 79, 0.34);
 
-  --secondary: #f4f4f5;
-  --secondary-hover: #e4e4e7;
-  --secondary-foreground: #18181b;
+  --secondary: #f1f4f3;
+  --secondary-hover: #e6ecea;
+  --secondary-foreground: #1a2421;
 
-  --muted: #f1f1f4;
-  --muted-foreground: #6b6b76;
+  --muted: #f3f6f5;
+  --muted-foreground: #687370;
 
-  --accent: #ececf0;
-  --accent-foreground: #18181b;
+  --accent: #edf2f0;
+  --accent-foreground: #11181c;
 
-  /* Semantic Status Colors */
+  /* Semantic Status Colors (Soft Tactile Pastels) */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --destructive-soft: rgba(220, 38, 38, 0.10);
-  --destructive-border: rgba(220, 38, 38, 0.24);
+  --destructive-soft: rgba(220, 38, 38, 0.09);
+  --destructive-border: rgba(220, 38, 38, 0.20);
 
-  --warning: #b45309;
+  --warning: #c26a0a;
   --warning-foreground: #ffffff;
   --warning-soft: rgba(217, 119, 6, 0.11);
-  --warning-border: rgba(217, 119, 6, 0.28);
+  --warning-border: rgba(217, 119, 6, 0.22);
 
-  --success: #126e51;
+  --success: #0e7c56;
   --success-foreground: #ffffff;
-  --success-soft: rgba(18, 110, 81, 0.10);
-  --success-border: rgba(18, 110, 81, 0.24);
+  --success-soft: rgba(16, 122, 87, 0.10);
+  --success-border: rgba(16, 122, 87, 0.22);
 
-  /* Borders, Inputs, Focus Ring */
-  --border: #dfdfe4;
-  --border-subtle: rgba(24, 24, 27, 0.08);
-  --input: #d8d8df;
-  --ring: #126e51;
-  --ring-soft: rgba(18, 110, 81, 0.22);
+  /* Whisper Borders, Inputs, Focus Ring */
+  --border: rgba(17, 24, 28, 0.075);
+  --border-subtle: rgba(17, 24, 28, 0.05);
+  --input: rgba(17, 24, 28, 0.12);
+  --ring: #107a57;
+  --ring-soft: rgba(16, 122, 87, 0.18);
 
-  /* Sidebar Tokens (Signature Deep Imperial Forest Accent Rail) */
-  --sidebar: #0b1e17;
-  --sidebar-foreground: #e6f2ec;
-  --sidebar-muted: #8eada0;
-  --sidebar-primary: #22a076;
+  /* Sidebar Tokens (Pure White Tactile Navigation Rail) */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2b3532;
+  --sidebar-muted: #727e7a;
+  --sidebar-primary: #107a57;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(255, 255, 255, 0.07);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(230, 242, 236, 0.10);
-  --sidebar-ring: #34d399;
+  --sidebar-accent: #f3f6f5;
+  --sidebar-accent-foreground: #11181c;
+  --sidebar-border: rgba(17, 24, 28, 0.07);
+  --sidebar-ring: #107a57;
 
-  /* Radii (radix-nova) */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
+  /* Generous Round & Bulky Tactile Radii */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;              /* Signature pillowy 20px Bento card corners */
   --radius-full: 9999px;
 
   /* Layout Dimensions */
-  --sidebar-width: 16rem;         /* 256px */
-  --sidebar-width-icon: 3.25rem;  /* 52px */
+  --sidebar-width: 15.75rem;      /* 252px */
+  --sidebar-width-icon: 3.5rem;   /* 56px */
   --sidebar-width-mobile: 18rem;  /* 288px */
-  --header-height: 3.25rem;       /* 52px */
-  --inspector-width: 24rem;       /* 384px */
+  --header-height: 3.5rem;        /* 56px — airy top bar matching Shopeers */
+  --inspector-width: 26rem;       /* 416px */
 
-  /* Shadows (subtle, offset + soft blur) */
-  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
-  --shadow-sm: 0 1px 3px rgba(9, 9, 11, 0.06), 0 1px 2px -1px rgba(9, 9, 11, 0.04);
-  --shadow-md: 0 4px 12px -2px rgba(9, 9, 11, 0.08), 0 2px 4px -2px rgba(9, 9, 11, 0.04);
-  --shadow-lg: 0 12px 28px -4px rgba(9, 9, 11, 0.12), 0 4px 8px -4px rgba(9, 9, 11, 0.05);
+  /* Soft Layered Tactile Shadows (Replaces heavy gray wireframe borders) */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.035), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.045);
+  --shadow-md: 0 6px 20px -4px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 40px -6px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --shadow-bento: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 16px -4px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.045);
 
   /* Transitions */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -122,8 +127,8 @@
   --wp-surface-panel: var(--card);
   --wp-surface-elevated: var(--popover);
 
-  --wp-dark-hero: var(--sidebar);
-  --wp-dark-hero-surface: var(--sidebar-accent);
+  --wp-dark-hero: #0b1e17;
+  --wp-dark-hero-surface: rgba(255, 255, 255, 0.07);
   --wp-sidebar-bottom: var(--sidebar);
   --wp-dark-border: var(--sidebar-border);
   --wp-sidebar-border: var(--sidebar-border);
@@ -132,7 +137,7 @@
 
   --wp-sage-main: var(--primary);
   --wp-sage-dark: var(--primary-hover);
-  --wp-sage-light: #1e9e73;
+  --wp-sage-light: #189a6f;
   --wp-sage-soft: var(--primary-soft);
   --wp-sage-border: var(--primary-border);
 
@@ -153,20 +158,20 @@
 
   --wp-text-main: var(--foreground);
   --wp-text-primary: var(--foreground);
-  --wp-text-secondary: #3f3f46;
+  --wp-text-secondary: #495451;
   --wp-text-muted: var(--muted-foreground);
   --wp-text-inverse: #ffffff;
 
   --wp-hairline: var(--border);
   --wp-border-light: var(--border);
-  --wp-border-strong: #d4d4d8;
+  --wp-border-strong: rgba(17, 24, 28, 0.14);
   --wp-border-hover: var(--primary);
 
   --wp-glass-bg: var(--card);
   --wp-glass-bg-hover: var(--card);
   --wp-glass-border: var(--border);
   --wp-glass-border-subtle: var(--border-subtle);
-  --wp-glass-shadow: var(--shadow-xs);
+  --wp-glass-shadow: var(--shadow-bento);
   --wp-glass-shadow-hover: var(--shadow-sm);
 
   --wp-radius-xs: var(--radius-xs);
@@ -176,7 +181,7 @@
   --wp-radius-pill: var(--radius-full);
 
   --wp-shadow-sm: var(--shadow-xs);
-  --wp-shadow-card: var(--shadow-xs);
+  --wp-shadow-card: var(--shadow-bento);
   --wp-shadow-elevated: var(--shadow-md);
   --wp-shadow-hero: var(--shadow-md);
   --wp-shadow-dropdown: var(--shadow-lg);
@@ -184,7 +189,7 @@
 
   --wp-transition-fast: var(--duration-fast) var(--ease-out);
   --wp-transition-normal: var(--duration-normal) var(--ease-out);
-  --wp-transition-smooth: 300ms var(--ease-out);
+  --wp-transition-smooth: 280ms var(--ease-out);
 
   --wp-space-xs: 4px;
   --wp-space-sm: 8px;
@@ -198,86 +203,91 @@
   --wp-sidebar-collapsed: var(--sidebar-width-icon);
   --wp-inspector-width: var(--inspector-width);
 
-  --wp-selection-bg: rgba(18, 110, 81, 0.16);
-  --wp-selection-text: #09090b;
+  --wp-selection-bg: rgba(16, 122, 87, 0.14);
+  --wp-selection-text: #11181c;
   --wp-focus-ring: var(--ring-soft);
 }
 
 /* ==========================================================================
-   DARK MODE — Pure Zinc Tonal Elevation + Deep Forest Sidebar & Emerald Accents
+   DARK MODE — Soft Tactile Obsidian Bento + Luminous Imperial Emerald
    ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #0a0a0d;          /* Pure deep zinc canvas */
-  --foreground: #fafafa;
+  --background: #0d1012;          /* Deep obsidian tray */
+  --foreground: #f2f5f4;
 
-  --card: #16161b;                /* Clear tonal lift above canvas, zero slop */
-  --card-foreground: #fafafa;
+  --card: #15191c;                /* Pillowy elevated obsidian Bento card */
+  --card-foreground: #f2f5f4;
 
-  --popover: #1c1c22;             /* Elevated floating surface */
-  --popover-foreground: #fafafa;
+  --popover: #1b2024;
+  --popover-foreground: #f2f5f4;
 
-  --primary: #22a076;
-  --primary-hover: #2cb487;
-  --primary-foreground: #051b14;
-  --primary-soft: rgba(34, 160, 118, 0.16);
-  --primary-border: rgba(34, 160, 118, 0.34);
+  --primary: #22a87b;
+  --primary-hover: #2bbd8c;
+  --primary-light: #34d399;
+  --primary-foreground: #041b13;
+  --primary-soft: rgba(34, 168, 123, 0.14);
+  --primary-border: rgba(34, 168, 123, 0.28);
+  --primary-gradient: linear-gradient(180deg, #28b989 0%, #198d66 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(16, 122, 87, 0.35);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(34, 168, 123, 0.40);
 
-  --secondary: #202026;
-  --secondary-hover: #2a2a32;
-  --secondary-foreground: #fafafa;
+  --secondary: #1c2226;
+  --secondary-hover: #252c31;
+  --secondary-foreground: #f2f5f4;
 
-  --muted: #1e1e24;
-  --muted-foreground: #a1a1aa;
+  --muted: #191e22;
+  --muted-foreground: #96a29e;
 
-  --accent: #222229;
-  --accent-foreground: #fafafa;
+  --accent: #1f262b;
+  --accent-foreground: #f2f5f4;
 
   --destructive: #f87171;
   --destructive-foreground: #180909;
-  --destructive-soft: rgba(248, 113, 113, 0.16);
-  --destructive-border: rgba(248, 113, 113, 0.32);
+  --destructive-soft: rgba(248, 113, 113, 0.15);
+  --destructive-border: rgba(248, 113, 113, 0.28);
 
   --warning: #fbbf24;
   --warning-foreground: #1c1304;
   --warning-soft: rgba(251, 191, 36, 0.14);
-  --warning-border: rgba(251, 191, 36, 0.30);
+  --warning-border: rgba(251, 191, 36, 0.28);
 
   --success: #34d399;
-  --success-foreground: #051b14;
-  --success-soft: rgba(52, 211, 153, 0.15);
-  --success-border: rgba(52, 211, 153, 0.30);
+  --success-foreground: #041b13;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --success-border: rgba(52, 211, 153, 0.28);
 
-  --border: #2a2a32;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --input: #2e2e37;
-  --ring: #22a076;
-  --ring-soft: rgba(34, 160, 118, 0.30);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #22a87b;
+  --ring-soft: rgba(34, 168, 123, 0.28);
 
-  --sidebar: #111115;
-  --sidebar-foreground: #e4e4e7;
-  --sidebar-muted: #a1a1aa;
-  --sidebar-primary: #22a076;
-  --sidebar-primary-foreground: #051b14;
-  --sidebar-accent: rgba(255, 255, 255, 0.06);
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #24242b;
-  --sidebar-ring: #22a076;
+  --sidebar: #111518;
+  --sidebar-foreground: #e5ecea;
+  --sidebar-muted: #8c9894;
+  --sidebar-primary: #22a87b;
+  --sidebar-primary-foreground: #041b13;
+  --sidebar-accent: rgba(255, 255, 255, 0.055);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-ring: #22a87b;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-md: 0 8px 20px -4px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 16px 36px -4px rgba(0, 0, 0, 0.72);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 16px 40px -4px rgba(0, 0, 0, 0.72);
+  --shadow-bento: 0 2px 12px -2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
   /* Legacy dark aliases */
-  --wp-text-secondary: #d4d4d8;
-  --wp-border-strong: #3f3f46;
+  --wp-text-secondary: #cfd8d5;
+  --wp-border-strong: rgba(255, 255, 255, 0.15);
   --wp-sage-dark: #6ee7b7;
   --wp-sage-light: #a7f3d0;
   --wp-gold-dark: #fde68a;
   --wp-gold-light: #fef3c7;
   --wp-terracotta-dark: #fca5a5;
-  --wp-selection-bg: rgba(34, 160, 118, 0.28);
-  --wp-selection-text: #fafafa;
+  --wp-selection-bg: rgba(34, 168, 123, 0.28);
+  --wp-selection-text: #ffffff;
 }

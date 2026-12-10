@@ -73,8 +73,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 12px;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -83,14 +83,15 @@
   }
 
   .lg-aside a:hover {
-    background: var(--muted);
+    background: var(--card);
     color: var(--foreground);
   }
 
   .lg-aside a.is-active {
-    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    background: var(--card);
+    box-shadow: var(--shadow-xs);
     color: var(--primary);
-    font-weight: 600;
+    font-weight: 650;
   }
 
   .lg-aside a svg {
@@ -100,7 +101,11 @@
   }
 
   .lg-doc {
-    max-width: 70ch;
+    max-width: 74ch;
+    background: var(--card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-bento);
+    padding: 36px 40px;
   }
 
   .lg-doc-header {
@@ -165,10 +170,9 @@
 
   .lg-notice {
     margin-top: 32px;
-    padding: 16px 18px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--card);
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: var(--primary-soft);
     font-size: 0.86rem;
     line-height: 1.6;
     color: var(--muted-foreground);

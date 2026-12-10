@@ -4,18 +4,15 @@
 {% block breadcrumb %}Anggaran &amp; Kas{% endblock %}
 
 {% block header_actions %}
-<span data-slot="badge" data-variant="success" class="tabular-nums">
-  <i data-lucide="piggy-bank"></i>
-  {{ saved_vs_need_pct }}% Terkumpul
-</span>
 <a href="{% url 'finances:savings_tracker' %}"
    hx-get="{% url 'finances:savings_tracker' %}"
    hx-target=".main-content"
    hx-select=".main-content"
    hx-swap="outerHTML show:top"
    hx-push-url="true"
-   data-slot="button" data-variant="outline" data-size="sm">
-  <i data-lucide="trending-up"></i> Tabungan Bersama
+   data-slot="button" data-variant="ghost" data-size="sm">
+  <span>Tabungan Bersama</span>
+  <i data-lucide="arrow-up-right"></i>
 </a>
 {% endblock %}
 
@@ -50,92 +47,445 @@
     flex-shrink: 0;
   }
 </style>
-<div class="workspace-canvas is-wide budget-quiet"
-     x-data="{ showNewCategory: false, showCashBreakdown: false, payerFilter: sessionStorage.getItem('wp_budget_payer_filter') || '' }"
-     x-init="$watch('payerFilter', val => { sessionStorage.setItem('wp_budget_payer_filter', val || ''); window.dispatchEvent(new CustomEvent('budgetPayerFilterChanged', { detail: { payer: val } })); })">
-  <!-- Clean Page Header -->
-  <div class="page-header fade-in" id="guide-budget">
-    <div>
-      <h1>Anggaran & Arus Kas</h1>
-      <p class="page-subtitle">Susun rencana pagu anggaran (Nominal Rp atau %), kelola pemakaian dana dari Tabungan Bersama, dan pantau kesiapan kas secara transparan.</p>
-    </div>
-  </div>
+<script>
+window.__sankeyMeta = {{ sankey_meta_json|safe }};
+window.sankeyStudio = function() {
+  const meta = window.__sankeyMeta || { target_budget: 0, unused_amount: 0, categories: [], items: [] };
+  const serverActiveCatPk = {{ explicit_cat_pk|default:"null" }};
+  let initialCat = null;
+  if (serverActiveCatPk) {
+    initialCat = meta.categories.find(c => c.pk === serverActiveCatPk);
+  }
+  if (!initialCat && meta.categories && meta.categories.length > 0) {
+    initialCat = meta.categories[0];
+  }
+  return {
+    meta: meta,
+    payerFilter: sessionStorage.getItem('wp_budget_payer_filter') || '',
+    mode: serverActiveCatPk ? 'category' : 'sankey',
+    selectedCat: serverActiveCatPk ? (initialCat ? initialCat.pk : null) : null,
+    activeCat: serverActiveCatPk ? initialCat : null,
+    activeItem: null,
+    showCatEdit: false,
+    showCatAddItem: false,
+    targetFormVal: meta.target_budget || 0,
+    catForm: { name: '', nominal: 0, pct: 0 },
+    itemForm: { name: '', category_pk: null, vendor_name: '', actual_cost: 0, paid_amount: 0, allocated_amount: 0, payment_status: 'unpaid', payer: 'joint', due_date: '', notes: '' },
+    newItemCatPk: initialCat ? initialCat.pk : null,
+    unusedTargetCatPk: initialCat ? initialCat.pk : null,
+    unusedTransferAmount: meta.unused_amount || 0,
 
-  <!-- 1. Top Financial Flow Metric Strip (Tabungan -> Kas Terpakai -> Rencana Anggaran -> Kekurangan & Estimasi Waktu) -->
-  <div class="metric-strip" id="guide-budget-summary">
-    <!-- Metric 1: Total Dana Terkumpul (Fetched from Tabungan Bersama) -->
-    <div class="metric-item">
-      <div class="metric-label" style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-        <span style="display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;">
-          <span class="metric-icon-box">
-            <i data-lucide="piggy-bank" style="width: 14px; height: 14px;"></i>
-          </span>
-          Dana Terkumpul
-        </span>
-        <span class="status-pill status-done" style="font-size: 0.75rem; padding: 2px 7px; white-space: nowrap;">{{ saved_vs_need_pct }}%</span>
+    init() {
+      this.$watch('payerFilter', val => {
+        sessionStorage.setItem('wp_budget_payer_filter', val || '');
+        window.dispatchEvent(new CustomEvent('budgetPayerFilterChanged', { detail: { payer: val } }));
+      });
+      if (serverActiveCatPk) {
+        const srvCat = this.meta.categories.find(c => c.pk === serverActiveCatPk);
+        if (srvCat) {
+          this.selectCategoryObj(srvCat, false);
+          return;
+        }
+      }
+      this.mode = 'sankey';
+      this.selectedCat = null;
+      this.activeCat = null;
+      this.$nextTick(() => {
+        setTimeout(() => {
+          if (typeof window.renderBudgetSankey === 'function') {
+            window.renderBudgetSankey();
+          }
+        }, 80);
+      });
+    },
+
+    saveState(stateObj) {
+      try {
+        if (!stateObj) {
+          sessionStorage.removeItem('wp_sankey_studio_state');
+        } else {
+          sessionStorage.setItem('wp_sankey_studio_state', JSON.stringify(stateObj));
+        }
+      } catch (e) {}
+    },
+
+    setHighlightNode(name) {
+      window.__activeSankeyNodeName = name || null;
+      if (typeof window.renderBudgetSankey === 'function') {
+        window.renderBudgetSankey();
+      }
+    },
+
+    formatRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    },
+
+    syncCatPct() {
+      const nom = Number(this.catForm.nominal) || 0;
+      const tb = Number(this.meta.target_budget) || 0;
+      if (tb > 0) {
+        this.catForm.pct = Math.min(100, Math.round((nom / tb) * 10000) / 100);
+      }
+    },
+
+    syncCatNominal() {
+      const pct = Number(this.catForm.pct) || 0;
+      const tb = Number(this.meta.target_budget) || 0;
+      if (tb > 0) {
+        this.catForm.nominal = Math.round((pct / 100) * tb);
+      }
+    },
+
+    openSankey() {
+      this.mode = 'sankey';
+      this.selectedCat = null;
+      this.activeItem = null;
+      this.saveState({ mode: 'sankey' });
+      this.$nextTick(() => {
+        setTimeout(() => {
+          if (typeof window.renderBudgetSankey === 'function') {
+            window.renderBudgetSankey();
+          }
+        }, 50);
+      });
+    },
+
+    openConfigAllocations() {
+      this.mode = 'config_allocations';
+      this.selectedCat = null;
+      this.activeItem = null;
+      this.scrollToDock();
+    },
+
+    openCashBreakdown() {
+      if (this.mode === 'cash_breakdown') {
+        this.openSankey();
+        return;
+      }
+      this.mode = 'cash_breakdown';
+      this.selectedCat = null;
+      this.activeItem = null;
+      this.scrollToDock();
+    },
+
+    backToCategoryOrDefault() {
+      this.openSankey();
+    },
+
+    openTarget(scroll = true) {
+      this.mode = 'target';
+      this.activeItem = null;
+      this.targetFormVal = this.meta.target_budget || 0;
+      this.saveState({ mode: 'target' });
+      this.setHighlightNode(this.meta.source_node);
+      if (scroll) this.scrollToDock();
+    },
+
+    openUnused(scroll = true) {
+      this.mode = 'unused';
+      this.activeItem = null;
+      this.catForm.name = '';
+      this.catForm.nominal = this.meta.unused_amount || 0;
+      this.syncCatPct();
+      this.unusedTransferAmount = this.meta.unused_amount || 0;
+      if (this.meta.categories.length > 0 && !this.unusedTargetCatPk) {
+        this.unusedTargetCatPk = this.meta.categories[0].pk;
+      }
+      this.saveState({ mode: 'unused' });
+      this.setHighlightNode(this.meta.unused_node);
+      if (scroll) this.scrollToDock();
+    },
+
+    openAddCategory() {
+      this.mode = 'add_category';
+      this.activeItem = null;
+      this.catForm.name = '';
+      this.catForm.nominal = this.meta.unused_amount > 0 ? this.meta.unused_amount : 0;
+      this.syncCatPct();
+      this.saveState({ mode: 'add_category' });
+      this.setHighlightNode(null);
+      this.scrollToDock();
+    },
+
+    openAddItem() {
+      this.mode = 'add_item';
+      if (this.activeCat) {
+        this.newItemCatPk = this.activeCat.pk;
+      } else if (this.meta.categories.length > 0) {
+        this.newItemCatPk = this.meta.categories[0].pk;
+      }
+      this.saveState({ mode: 'add_item' });
+      this.scrollToDock();
+    },
+
+    selectCat(pk, scroll = true) {
+      this.selectCategoryByPk(pk, scroll);
+    },
+
+    selectCategoryByPk(pk, scroll = true) {
+      const c = this.meta.categories.find(x => x.pk === pk);
+      if (c) this.selectCategoryObj(c, scroll);
+    },
+
+    selectCategoryObj(c, scroll = true) {
+      this.mode = 'category';
+      this.selectedCat = c.pk;
+      this.activeCat = c;
+      this.activeItem = null;
+      this.showCatEdit = false;
+      this.showCatAddItem = false;
+      this.catForm.name = c.name;
+      this.catForm.nominal = c.allocated_amount;
+      this.catForm.pct = c.allocation_percentage;
+      this.saveState({ mode: 'category', pk: c.pk });
+      sessionStorage.setItem('wp_selected_cat', c.pk);
+      this.setHighlightNode(c.name);
+      if (scroll) this.scrollToDock();
+    },
+
+    selectItemByPk(pk, scroll = true) {
+      const it = this.meta.items.find(x => x.pk === pk);
+      if (it) this.selectItemObj(it, scroll);
+    },
+
+    selectItemObj(it, scroll = true) {
+      this.mode = 'item';
+      this.activeItem = it;
+      this.selectedCat = it.category_pk;
+      this.activeCat = this.meta.categories.find(c => c.pk === it.category_pk) || null;
+      this.itemForm = {
+        name: it.name,
+        category_pk: it.category_pk,
+        vendor_name: it.vendor_name || '',
+        actual_cost: it.actual_cost || 0,
+        paid_amount: it.paid_amount || 0,
+        allocated_amount: it.allocated_amount || 0,
+        payment_status: it.payment_status || 'unpaid',
+        payer: it.payer || 'joint',
+        due_date: it.due_date || '',
+        notes: it.notes || '',
+      };
+      this.saveState({ mode: 'item', pk: it.pk, catPk: it.category_pk });
+      this.setHighlightNode(it.name);
+      if (scroll) this.scrollToDock();
+    },
+
+    onNodeSelected(detail) {
+      if (!detail) return;
+      const col = detail.col;
+      const name = (detail.name || '').trim();
+      if (col === 0) {
+        this.openTarget(true);
+        return;
+      }
+      if (col === 1) {
+        if (name === this.meta.unused_node) {
+          this.openUnused(true);
+          return;
+        }
+        const c = this.meta.categories.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (c) {
+          this.selectCategoryObj(c, true);
+        }
+        return;
+      }
+      if (col === 2) {
+        const it = this.meta.items.find(x => x.name.toLowerCase() === name.toLowerCase() || (x.label && x.label.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLowerCase() === name.toLowerCase()));
+        if (it) {
+          this.selectItemObj(it, true);
+        }
+      }
+    },
+
+    scrollToDock() {
+      if (window.innerWidth > 1024) return;
+      this.$nextTick(() => {
+        const stage = document.getElementById('budget-right-stage');
+        if (stage) {
+          stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    },
+
+    getCsrf() {
+      const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+      return inp ? inp.value : '';
+    },
+
+    submitForm(evt, url) {
+      const form = evt.target;
+      const fd = new FormData(form);
+      const values = {};
+      fd.forEach((v, k) => { values[k] = v; });
+      if (!values.csrfmiddlewaretoken) values.csrfmiddlewaretoken = this.getCsrf();
+      if (typeof htmx !== 'undefined') {
+        htmx.ajax('POST', url, {
+          target: '.main-content',
+          select: '.main-content',
+          swap: 'outerHTML show:none',
+          values: values
+        });
+      } else {
+        form.action = url;
+        form.method = 'POST';
+        form.submit();
+      }
+    },
+
+    postAction(url, extraValues) {
+      const values = Object.assign({ csrfmiddlewaretoken: this.getCsrf() }, extraValues || {});
+      if (typeof htmx !== 'undefined') {
+        htmx.ajax('POST', url, {
+          target: '.main-content',
+          select: '.main-content',
+          swap: 'outerHTML show:none',
+          values: values
+        });
+      }
+    },
+
+    transferUnusedToCategory() {
+      const cat = this.meta.categories.find(c => c.pk === Number(this.unusedTargetCatPk));
+      if (!cat) return;
+      const addAmt = Math.max(0, Number(this.unusedTransferAmount) || 0);
+      if (addAmt <= 0) return;
+      const newNom = (Number(cat.allocated_amount) || 0) + addAmt;
+      const tb = Number(this.meta.target_budget) || 0;
+      const newPct = tb > 0 ? Math.min(100, Math.round((newNom / tb) * 10000) / 100) : cat.allocation_percentage;
+      this.saveState({ mode: 'category', pk: cat.pk });
+      this.postAction(cat.update_url, {
+        name: cat.name,
+        allocated_budget: newNom,
+        allocation_percentage: newPct
+      });
+    },
+
+    deleteResource(url, confirmMsg) {
+      if (confirmMsg && !window.confirm(confirmMsg)) return;
+      if (typeof htmx !== 'undefined') {
+        htmx.ajax('POST', url, {
+          target: '.main-content',
+          select: '.main-content',
+          swap: 'outerHTML show:none',
+          values: { csrfmiddlewaretoken: this.getCsrf() }
+        });
+      }
+    }
+  };
+};
+</script>
+<div class="bento-page budget-quiet"
+     x-data="sankeyStudio()"
+     @sankey-node-selected.window="onNodeSelected($event.detail)"
+     @open-config-allocations.window="openConfigAllocations()"
+     @close-allocations.window="openSankey()">
+
+  <!-- Page Header -->
+  <header class="bento-head" id="guide-budget">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Anggaran &amp; Arus Kas</h1>
+    </div>
+    <div class="bento-actions">
+      <button type="button"
+              data-slot="button"
+              :data-variant="mode === 'cash_breakdown' ? 'secondary' : 'outline'"
+              @click="openCashBreakdown()"
+              title="Rincian Realisasi & Pemakaian Kas Tabungan">
+        <i data-lucide="receipt"></i>
+        <span>Rincian Kas</span>
+      </button>
+      <button type="button"
+              data-slot="button"
+              :data-variant="mode === 'add_category' ? 'secondary' : 'outline'"
+              @click="openAddCategory()"
+              title="Tambah Kategori Anggaran Baru">
+        <i data-lucide="plus"></i>
+        <span>Kategori</span>
+      </button>
+      <button type="button"
+              data-slot="button"
+              data-variant="default"
+              @click="openConfigAllocations()"
+              hx-get="{% url 'finances:config_allocations' %}"
+              hx-target="#allocation-container"
+              hx-swap="innerHTML"
+              title="Susun Massal Pagu Kategori (Rp / %)">
+        <i data-lucide="sliders"></i>
+        <span>Atur Pagu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1. Row 1: 4 Pillowy Soft Tactile Bento KPI Cards -->
+  <section class="bento-kpi-grid" id="guide-budget-summary" aria-label="Ringkasan anggaran dan arus kas">
+    <!-- KPI 1: Dana Terkumpul -->
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Dana Terkumpul</span>
+        <span class="bento-kpi-icon"><i data-lucide="piggy-bank"></i></span>
       </div>
-      <div class="metric-value" style="color: var(--foreground); white-space: nowrap;">Rp {{ total_saved|intcomma }}</div>
-      <div class="metric-sub">
-        Rate tabungan: <strong>Rp {{ monthly_saving_rate|intcomma }}/bln</strong>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary">Rp {{ total_saved|intcomma }}</span>
+        <span class="bento-delta is-up">{{ saved_vs_need_pct }}%</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        Rate <strong>Rp {{ monthly_saving_rate|intcomma }}/bln</strong>
         · <a href="{% url 'finances:savings_tracker' %}"
              hx-get="{% url 'finances:savings_tracker' %}"
              hx-target=".main-content"
              hx-select=".main-content"
              hx-swap="outerHTML show:top"
              hx-push-url="true"
-             style="color: var(--primary); font-weight: 600; text-decoration: none;">Kelola Tabungan</a>
+             style="color: var(--primary); font-weight: 600; text-decoration: none;">Kelola</a>
       </div>
     </div>
 
-    <!-- Metric 2: Pemakaian Dana Terkumpul & Sisa Kas Siap Pakai -->
-    <div class="metric-item">
-      <div class="metric-label" style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-        <span style="display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;">
-          <span class="metric-icon-box">
-            <i data-lucide="wallet" style="width: 14px; height: 14px;"></i>
-          </span>
-          Sisa Kas Siap Pakai
+    <!-- KPI 2: Sisa Kas -->
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Sisa Kas</span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="wallet"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val {% if is_cash_deficit %}is-danger{% endif %}">
+          {% if is_cash_deficit %}-Rp {{ cash_deficit_amount|intcomma }}{% else %}Rp {{ available_cash|intcomma }}{% endif %}
         </span>
-        <span class="status-pill" style="font-size: 0.75rem; padding: 2px 7px; white-space: nowrap;">{{ paid_of_saved_pct }}% Terpakai</span>
+        <span class="bento-delta is-neutral">{{ paid_of_saved_pct }}%</span>
       </div>
-      <div class="metric-value" style="color: {% if is_cash_deficit %}var(--destructive){% else %}var(--foreground){% endif %}; white-space: nowrap;">
-        {% if is_cash_deficit %}-Rp {{ cash_deficit_amount|intcomma }}{% else %}Rp {{ available_cash|intcomma }}{% endif %}
-      </div>
-      <div class="metric-sub">
-        Sudah dibayarkan: <strong>Rp {{ total_paid|intcomma }}</strong> ({{ paid_items|length }} item)
+      <div class="bento-kpi-sub tabular-nums">
+        Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> ({{ paid_items|length }} item)
       </div>
     </div>
 
-    <!-- Metric 3: Target Rencana Anggaran (Editable in-place) vs Kesepakatan -->
-    <div class="metric-item" x-data="{ editingTotalBudget: false }">
-      <div class="metric-label" style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-        <span style="display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;">
-          <span class="metric-icon-box">
-            <i data-lucide="target" style="width: 14px; height: 14px;"></i>
-          </span>
-          Target Total Anggaran
-        </span>
+    <!-- KPI 3: Target Anggaran (Editable in-place) -->
+    <div class="bento-kpi" x-data="{ editingTotalBudget: false }">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Target Anggaran</span>
         <button type="button"
-                class="btn btn-ghost btn-icon btn-sm"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
                 @click="editingTotalBudget = !editingTotalBudget"
-                style="padding: 2px 6px; height: auto; color: var(--muted-foreground); font-size: 0.75rem;"
-                title="Ubah Target Total Anggaran">
-          <i data-lucide="pencil" style="width: 12px; height: 12px;"></i>
+                class="bento-kpi-icon is-muted"
+                style="border: 0;"
+                title="Ubah Target Total Anggaran"
+                aria-label="Ubah Target Total Anggaran">
+          <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
         </button>
       </div>
-      <div x-show="!editingTotalBudget">
-        <div class="metric-value" style="cursor: pointer; white-space: nowrap;" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
-          Rp {{ total_allocated|intcomma }}
+      <div x-show="!editingTotalBudget" style="display: flex; flex-direction: column; gap: 8px;">
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val" style="cursor: pointer;" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
+            Rp {{ total_allocated|intcomma }}
+          </span>
         </div>
-        <div class="metric-sub">
+        <div class="bento-kpi-sub tabular-nums">
           {% if is_over_allocated %}
-            <span style="color: var(--destructive); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
-              <i data-lucide="alert-triangle" style="width: 12px; height: 12px;"></i> Pagu: Rp {{ total_cat_planned|intcomma }} (+{{ over_allocated_pct }}%)
-            </span>
+            <span style="color: var(--destructive); font-weight: 600;">Pagu Rp {{ total_cat_planned|intcomma }} (+{{ over_allocated_pct }}%)</span>
           {% else %}
-            Kesepakatan Vendor: <strong>Rp {{ total_actual|intcomma }}</strong>
+            Deal <strong>Rp {{ total_actual|intcomma }}</strong>
             {% if total_remaining > 0 %}
-              · Belum lunas: <strong>Rp {{ total_remaining|intcomma }}</strong>
+              · Sisa <strong>Rp {{ total_remaining|intcomma }}</strong>
             {% endif %}
           {% endif %}
         </div>
@@ -147,7 +497,7 @@
             hx-select=".main-content"
             hx-swap="outerHTML show:none"
             novalidate
-            style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px;">
+            style="display: flex; flex-direction: column; gap: 8px;">
         {% csrf_token %}
         <input type="number"
                name="total_budget"
@@ -156,49 +506,45 @@
                placeholder="Misal: 100000000"
                min="0"
                step="any"
-               style="padding: 6px 10px; font-size: 0.88rem; font-weight: 600;"
+               style="padding: 7px 11px; font-size: 0.9rem; font-weight: 600;"
                required>
         <div style="display: flex; gap: 6px; justify-content: flex-end;">
-          <button type="button" class="btn btn-secondary btn-sm" @click="editingTotalBudget = false" style="padding: 4px 8px; font-size: 0.75rem;">Batal</button>
-          <button type="submit" class="btn btn-gold btn-sm" style="padding: 4px 10px; font-size: 0.75rem;">Simpan</button>
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingTotalBudget = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
         </div>
       </form>
     </div>
 
-    <!-- Metric 4: Kekurangan Dana & Estimasi Waktu Lunas -->
-    <div class="metric-item">
-      <div class="metric-label" style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-        <span style="display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;">
-          <span class="metric-icon-box">
-            <i data-lucide="calendar-clock" style="width: 14px; height: 14px;"></i>
-          </span>
-          Kekurangan Dana
+    <!-- KPI 4: Kekurangan Dana -->
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Kekurangan Dana</span>
+        <span class="bento-kpi-icon {% if shortfall_from_saved == 0 %}is-muted{% else %}is-warn{% endif %}"><i data-lucide="calendar-clock"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">
+          {% if shortfall_from_saved > 0 %}Rp {{ shortfall_from_saved|intcomma }}{% else %}Rp 0{% endif %}
         </span>
         {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
-          <span class="status-pill status-done" style="font-size: 0.75rem; padding: 2px 7px; white-space: nowrap;">Tercukupi 100%</span>
+          <span class="bento-delta is-up">Aman</span>
         {% elif months_needed > 0 %}
-          <span class="status-pill {% if is_saving_on_track %}{% else %}status-danger{% endif %}" style="font-size: 0.75rem; padding: 2px 7px; white-space: nowrap;">
-            ~{{ months_needed }} bln lagi
-          </span>
+          <span class="bento-delta {% if is_saving_on_track %}is-neutral{% else %}is-down{% endif %}">~{{ months_needed }} bln</span>
         {% endif %}
       </div>
-      <div class="metric-value" style="color: var(--foreground); white-space: nowrap;">
-        {% if shortfall_from_saved > 0 %}Kurang Rp {{ shortfall_from_saved|intcomma }}{% else %}Rp 0 (Aman){% endif %}
-      </div>
-      <div class="metric-sub">
+      <div class="bento-kpi-sub tabular-nums">
         {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
-          Dana tabungan sudah menutup seluruh rencana anggaran.
+          Seluruh rencana anggaran tertutup tabungan.
         {% elif monthly_saving_rate > 0 and months_needed > 0 %}
-          Selesai <strong>{{ estimated_finish_date|date:"M Y" }}</strong> (rate Rp {{ monthly_saving_rate|intcomma }}/bln)
+          Est. lunas <strong>{{ estimated_finish_date|date:"M Y" }}</strong>
           {% if not is_saving_on_track and required_monthly_for_dday %}
             · <span style="color: var(--destructive); font-weight: 600;">Butuh Rp {{ required_monthly_for_dday|intcomma }}/bln</span>
           {% endif %}
         {% else %}
-          Atur kesanggupan nabung/bulan di menu Tabungan
+          Atur setoran/bln di Tabungan Bersama
         {% endif %}
       </div>
     </div>
-  </div>
+  </section>
 
   <style>
     .sankey-tooltip-card {
@@ -236,26 +582,6 @@
     }
     .sankey-link {
       cursor: pointer;
-    }
-    /* Symmetrical equal-height Master-Detail panes on desktop */
-    @media (min-width: 901px) {
-      #guide-budget-sankey .cat-md {
-        height: clamp(540px, 74vh, 760px);
-        min-height: 540px;
-        align-items: stretch;
-      }
-      #guide-budget-sankey .cat-list {
-        height: 100% !important;
-        max-height: 100% !important;
-        overflow-y: auto;
-        min-height: 0;
-      }
-      #guide-budget-sankey #budget-right-stage {
-        height: 100%;
-        max-height: 100%;
-        overflow-y: auto;
-        min-height: 0;
-      }
     }
   </style>
 
@@ -303,555 +629,216 @@
   </div>
   {% endif %}
 
-  <!-- 2.5 & 3. Unified Budget Workspace: Left Category Tabs + Right Sankey Diagram + Bottom Full-Width Detail -->
-  <script>
-  window.__sankeyMeta = {{ sankey_meta_json|safe }};
-  window.sankeyStudio = function() {
-    const meta = window.__sankeyMeta || { target_budget: 0, unused_amount: 0, categories: [], items: [] };
-    const serverActiveCatPk = {{ explicit_cat_pk|default:"null" }};
-    let initialCat = null;
-    if (serverActiveCatPk) {
-      initialCat = meta.categories.find(c => c.pk === serverActiveCatPk);
-    }
-    if (!initialCat && meta.categories && meta.categories.length > 0) {
-      initialCat = meta.categories[0];
-    }
-    return {
-      meta: meta,
-      mode: serverActiveCatPk ? 'category' : 'sankey',
-      selectedCat: serverActiveCatPk ? (initialCat ? initialCat.pk : null) : null,
-      activeCat: serverActiveCatPk ? initialCat : null,
-      activeItem: null,
-      showCatEdit: false,
-      showCatAddItem: false,
-      targetFormVal: meta.target_budget || 0,
-      catForm: { name: '', nominal: 0, pct: 0 },
-      itemForm: { name: '', category_pk: null, vendor_name: '', actual_cost: 0, paid_amount: 0, allocated_amount: 0, payment_status: 'unpaid', payer: 'joint', due_date: '', notes: '' },
-      newItemCatPk: initialCat ? initialCat.pk : null,
-      unusedTargetCatPk: initialCat ? initialCat.pk : null,
-      unusedTransferAmount: meta.unused_amount || 0,
+  <!-- 2.5 & 3. Equal-Height 2-Column Soft Tactile Bento Split: Scrollable Category Rail | Sankey & Drill-Down Stage -->
+  <div class="bento-budget-grid" id="guide-budget-sankey">
 
-      init() {
-        if (serverActiveCatPk) {
-          const srvCat = this.meta.categories.find(c => c.pk === serverActiveCatPk);
-          if (srvCat) {
-            this.selectCategoryObj(srvCat, false);
-            return;
-          }
-        }
-        this.mode = 'sankey';
-        this.selectedCat = null;
-        this.activeCat = null;
-        this.$nextTick(() => {
-          setTimeout(() => {
-            if (typeof window.renderBudgetSankey === 'function') {
-              window.renderBudgetSankey();
-            }
-          }, 80);
-        });
-      },
+    <!-- LEFT 20px BENTO CARD: Scrollable Flat Category List -->
+    <aside class="bento-budget-rail" aria-label="Daftar kategori anggaran">
+      <div class="bento-budget-rail-head">
+        <h2 class="bento-card-title" style="font-size: 0.92rem;">
+          Kategori Pagu
+          <span class="bento-card-count">{{ categories|length }}</span>
+        </h2>
+        <button type="button"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
+                @click="openAddCategory()"
+                title="Tambah Kategori Baru"
+                aria-label="Tambah Kategori Baru">
+          <i data-lucide="plus"></i>
+        </button>
+      </div>
 
-      saveState(stateObj) {
-        try {
-          if (!stateObj) {
-            sessionStorage.removeItem('wp_sankey_studio_state');
-          } else {
-            sessionStorage.setItem('wp_sankey_studio_state', JSON.stringify(stateObj));
-          }
-        } catch (e) {}
-      },
-
-      setHighlightNode(name) {
-        window.__activeSankeyNodeName = name || null;
-        if (typeof window.renderBudgetSankey === 'function') {
-          window.renderBudgetSankey();
-        }
-      },
-
-      formatRp(num) {
-        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
-      },
-
-      syncCatPct() {
-        const nom = Number(this.catForm.nominal) || 0;
-        const tb = Number(this.meta.target_budget) || 0;
-        if (tb > 0) {
-          this.catForm.pct = Math.min(100, Math.round((nom / tb) * 10000) / 100);
-        }
-      },
-
-      syncCatNominal() {
-        const pct = Number(this.catForm.pct) || 0;
-        const tb = Number(this.meta.target_budget) || 0;
-        if (tb > 0) {
-          this.catForm.nominal = Math.round((pct / 100) * tb);
-        }
-      },
-
-      openSankey() {
-        this.mode = 'sankey';
-        this.selectedCat = null;
-        this.activeItem = null;
-        this.saveState({ mode: 'sankey' });
-        this.$nextTick(() => {
-          setTimeout(() => {
-            if (typeof window.renderBudgetSankey === 'function') {
-              window.renderBudgetSankey();
-            }
-          }, 50);
-        });
-      },
-
-      openConfigAllocations() {
-        this.mode = 'config_allocations';
-        this.selectedCat = null;
-        this.activeItem = null;
-        this.scrollToDock();
-      },
-
-      openCashBreakdown() {
-        if (this.mode === 'cash_breakdown') {
-          this.openSankey();
-          return;
-        }
-        this.mode = 'cash_breakdown';
-        this.selectedCat = null;
-        this.activeItem = null;
-        this.scrollToDock();
-      },
-
-      backToCategoryOrDefault() {
-        this.openSankey();
-      },
-
-      openTarget(scroll = true) {
-        this.mode = 'target';
-        this.activeItem = null;
-        this.targetFormVal = this.meta.target_budget || 0;
-        this.saveState({ mode: 'target' });
-        this.setHighlightNode(this.meta.source_node);
-        if (scroll) this.scrollToDock();
-      },
-
-      openUnused(scroll = true) {
-        this.mode = 'unused';
-        this.activeItem = null;
-        this.catForm.name = '';
-        this.catForm.nominal = this.meta.unused_amount || 0;
-        this.syncCatPct();
-        this.unusedTransferAmount = this.meta.unused_amount || 0;
-        if (this.meta.categories.length > 0 && !this.unusedTargetCatPk) {
-          this.unusedTargetCatPk = this.meta.categories[0].pk;
-        }
-        this.saveState({ mode: 'unused' });
-        this.setHighlightNode(this.meta.unused_node);
-        if (scroll) this.scrollToDock();
-      },
-
-      openAddCategory() {
-        this.mode = 'add_category';
-        this.activeItem = null;
-        this.catForm.name = '';
-        this.catForm.nominal = this.meta.unused_amount > 0 ? this.meta.unused_amount : 0;
-        this.syncCatPct();
-        this.saveState({ mode: 'add_category' });
-        this.setHighlightNode(null);
-        this.scrollToDock();
-      },
-
-      openAddItem() {
-        this.mode = 'add_item';
-        if (this.activeCat) {
-          this.newItemCatPk = this.activeCat.pk;
-        } else if (this.meta.categories.length > 0) {
-          this.newItemCatPk = this.meta.categories[0].pk;
-        }
-        this.saveState({ mode: 'add_item' });
-        this.scrollToDock();
-      },
-
-      selectCat(pk, scroll = true) {
-        this.selectCategoryByPk(pk, scroll);
-      },
-
-      selectCategoryByPk(pk, scroll = true) {
-        const c = this.meta.categories.find(x => x.pk === pk);
-        if (c) this.selectCategoryObj(c, scroll);
-      },
-
-      selectCategoryObj(c, scroll = true) {
-        this.mode = 'category';
-        this.selectedCat = c.pk;
-        this.activeCat = c;
-        this.activeItem = null;
-        this.showCatEdit = false;
-        this.showCatAddItem = false;
-        this.catForm.name = c.name;
-        this.catForm.nominal = c.allocated_amount;
-        this.catForm.pct = c.allocation_percentage;
-        this.saveState({ mode: 'category', pk: c.pk });
-        sessionStorage.setItem('wp_selected_cat', c.pk);
-        this.setHighlightNode(c.name);
-        if (scroll) this.scrollToDock();
-      },
-
-      selectItemByPk(pk, scroll = true) {
-        const it = this.meta.items.find(x => x.pk === pk);
-        if (it) this.selectItemObj(it, scroll);
-      },
-
-      selectItemObj(it, scroll = true) {
-        this.mode = 'item';
-        this.activeItem = it;
-        this.selectedCat = it.category_pk;
-        this.activeCat = this.meta.categories.find(c => c.pk === it.category_pk) || null;
-        this.itemForm = {
-          name: it.name,
-          category_pk: it.category_pk,
-          vendor_name: it.vendor_name || '',
-          actual_cost: it.actual_cost || 0,
-          paid_amount: it.paid_amount || 0,
-          allocated_amount: it.allocated_amount || 0,
-          payment_status: it.payment_status || 'unpaid',
-          payer: it.payer || 'joint',
-          due_date: it.due_date || '',
-          notes: it.notes || '',
-        };
-        this.saveState({ mode: 'item', pk: it.pk, catPk: it.category_pk });
-        this.setHighlightNode(it.name);
-        if (scroll) this.scrollToDock();
-      },
-
-      onNodeSelected(detail) {
-        if (!detail) return;
-        const col = detail.col;
-        const name = (detail.name || '').trim();
-        if (col === 0) {
-          this.openTarget(true);
-          return;
-        }
-        if (col === 1) {
-          if (name === this.meta.unused_node) {
-            this.openUnused(true);
-            return;
-          }
-          const c = this.meta.categories.find(x => x.name.toLowerCase() === name.toLowerCase());
-          if (c) {
-            this.selectCategoryObj(c, true);
-          }
-          return;
-        }
-        if (col === 2) {
-          const it = this.meta.items.find(x => x.name.toLowerCase() === name.toLowerCase() || (x.label && x.label.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLowerCase() === name.toLowerCase()));
-          if (it) {
-            this.selectItemObj(it, true);
-          }
-        }
-      },
-
-      scrollToDock() {
-        if (window.innerWidth > 900) return;
-        this.$nextTick(() => {
-          const stage = document.getElementById('budget-right-stage');
-          if (stage) {
-            stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        });
-      },
-
-      getCsrf() {
-        const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
-        return inp ? inp.value : '';
-      },
-
-      submitForm(evt, url) {
-        const form = evt.target;
-        const fd = new FormData(form);
-        const values = {};
-        fd.forEach((v, k) => { values[k] = v; });
-        if (!values.csrfmiddlewaretoken) values.csrfmiddlewaretoken = this.getCsrf();
-        if (typeof htmx !== 'undefined') {
-          htmx.ajax('POST', url, {
-            target: '.main-content',
-            select: '.main-content',
-            swap: 'outerHTML show:none',
-            values: values
-          });
-        } else {
-          form.action = url;
-          form.method = 'POST';
-          form.submit();
-        }
-      },
-
-      postAction(url, extraValues) {
-        const values = Object.assign({ csrfmiddlewaretoken: this.getCsrf() }, extraValues || {});
-        if (typeof htmx !== 'undefined') {
-          htmx.ajax('POST', url, {
-            target: '.main-content',
-            select: '.main-content',
-            swap: 'outerHTML show:none',
-            values: values
-          });
-        }
-      },
-
-      transferUnusedToCategory() {
-        const cat = this.meta.categories.find(c => c.pk === Number(this.unusedTargetCatPk));
-        if (!cat) return;
-        const addAmt = Math.max(0, Number(this.unusedTransferAmount) || 0);
-        if (addAmt <= 0) return;
-        const newNom = (Number(cat.allocated_amount) || 0) + addAmt;
-        const tb = Number(this.meta.target_budget) || 0;
-        const newPct = tb > 0 ? Math.min(100, Math.round((newNom / tb) * 10000) / 100) : cat.allocation_percentage;
-        this.saveState({ mode: 'category', pk: cat.pk });
-        this.postAction(cat.update_url, {
-          name: cat.name,
-          allocated_budget: newNom,
-          allocation_percentage: newPct
-        });
-      },
-
-      deleteResource(url, confirmMsg) {
-        if (confirmMsg && !window.confirm(confirmMsg)) return;
-        if (typeof htmx !== 'undefined') {
-          htmx.ajax('POST', url, {
-            target: '.main-content',
-            select: '.main-content',
-            swap: 'outerHTML show:none',
-            values: { csrfmiddlewaretoken: this.getCsrf() }
-          });
-        }
-      }
-    };
-  };
-  </script>
-
-  <div class="surface-panel"
-       id="guide-budget-sankey"
-       style="margin-bottom: 24px;"
-       x-data="sankeyStudio()"
-       @sankey-node-selected.window="onNodeSelected($event.detail)"
-       @open-config-allocations.window="openConfigAllocations()"
-       @close-allocations.window="openSankey()">
-    <!-- ── UNIFIED HEADER ── -->
-    <div class="surface-panel-header" style="flex-wrap: wrap; gap: 10px;">
-      <div class="reconciliation-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <h3><i data-lucide="git-merge" style="color: var(--wp-gold-main);"></i> Alur Distribusi &amp; Rincian Pagu per Kategori</h3>
-        <span class="status-pill">{{ categories|length }} Kategori</span>
+      <div class="bento-budget-rail-list">
+        <!-- Static Target Source Item -->
+        <button type="button"
+                class="bg-cat-item"
+                :class="{ 'is-active': mode === 'target' }"
+                @click="openTarget()">
+          <span class="bg-cat-item-top">
+            <span class="bg-cat-item-left">
+              <span class="bg-cat-item-icon"><i data-lucide="piggy-bank"></i></span>
+              <span class="bg-cat-item-name">Total Tabungan (Target)</span>
+            </span>
+            <span class="bento-delta is-neutral">Sumber</span>
+          </span>
+          <span class="bg-cat-item-meta">
+            <strong>Rp {{ total_allocated|intcomma }}</strong>
+            <span>Ubah target</span>
+          </span>
+        </button>
 
         {% if unused_budget_amount > 0 %}
         <button type="button"
-                class="status-pill status-warning"
-                @click="openUnused()"
-                style="cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"
-                title="Klik untuk mengalokasikan sisa pagu yang belum terpakai">
-          <span class="dot"></span>
-          Unused: <strong class="tabular-nums">Rp {{ unused_budget_amount|intcomma }}</strong>
+                class="bg-cat-item"
+                :class="{ 'is-active': mode === 'unused' }"
+                @click="openUnused()">
+          <span class="bg-cat-item-top">
+            <span class="bg-cat-item-left">
+              <span class="bg-cat-item-icon"><i data-lucide="sparkles"></i></span>
+              <span class="bg-cat-item-name">Belum Dialokasikan</span>
+            </span>
+            <span class="bento-delta is-warn">Unused</span>
+          </span>
+          <span class="bg-cat-item-meta">
+            <strong>Rp {{ unused_budget_amount|intcomma }}</strong>
+            <span style="color: var(--primary); font-weight: 600;">Alokasikan &rarr;</span>
+          </span>
         </button>
         {% endif %}
 
+        <div class="bg-cat-divider" role="separator"></div>
+
+        <!-- Category Items -->
+        {% for cat in categories %}
+        {% widthratio cat.total_actual cat.allocated_amount 100 as used_pct %}
+        <button type="button"
+                class="bg-cat-item"
+                :class="{ 'is-active': (mode === 'category' || mode === 'item') && selectedCat === {{ cat.pk }} }"
+                :aria-current="selectedCat === {{ cat.pk }} ? 'true' : 'false'"
+                @click="selectCat({{ cat.pk }})">
+          <span class="bg-cat-item-top">
+            <span class="bg-cat-item-left">
+              <span class="bg-cat-item-icon">{{ cat.icon|safe }}</span>
+              <span class="bg-cat-item-name">{{ cat.name }}</span>
+            </span>
+            {% if cat.realization_status == 'overbudget' %}
+              <span class="bento-delta is-down">Over</span>
+            {% elif cat.realization_status == 'near_limit' %}
+              <span class="bento-delta is-warn">{{ cat.cat_used_pct }}%</span>
+            {% elif cat.realization_status == 'used' %}
+              <span class="bento-delta is-up">{{ cat.cat_used_pct }}%</span>
+            {% else %}
+              <span class="bento-delta is-neutral">0%</span>
+            {% endif %}
+          </span>
+          <span class="cl-progress-track is-thin" aria-hidden="true">
+            <span class="cl-progress-fill" style="width: {{ used_pct|default:0 }}%; {% if cat.variance < 0 %}background: var(--destructive);{% endif %}"></span>
+          </span>
+          <span class="bg-cat-item-meta">
+            <span>Rp {{ cat.total_actual|intcomma }} / {{ cat.allocated_amount|floatformat:0|intcomma }}</span>
+            <span class="{% if cat.variance < 0 %}is-over{% endif %}">
+              {% if cat.variance >= 0 %}Sisa {{ cat.variance|floatformat:0|intcomma }}{% else %}Over {{ cat.variance|floatformat:0|intcomma }}{% endif %}
+            </span>
+          </span>
+        </button>
+        {% empty %}
+        <div style="padding: 20px 10px; font-size: 0.8rem; color: var(--muted-foreground);">
+          Belum ada kategori. Klik <strong>+ Kategori</strong> di kanan atas.
+        </div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- RIGHT 20px BENTO CARD: Interactive Sankey Overview OR Contextual Drill-Down -->
+    <section class="bento-budget-stage">
+      <!-- Single Clean Stage Bar -->
+      <div class="bento-budget-stage-bar">
+        <div x-show="mode === 'sankey'" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 class="bento-card-title">Alur Distribusi Anggaran</h2>
+          {% if unused_budget_amount > 0 %}
+          <button type="button"
+                  class="bento-delta is-warn"
+                  @click="openUnused()"
+                  style="cursor: pointer; border: 0;"
+                  title="Klik untuk mengalokasikan sisa pagu yang belum terpakai">
+            Unused Rp {{ unused_budget_amount|intcomma }}
+          </button>
+          {% endif %}
+        </div>
+
+        <div x-show="mode !== 'sankey'" x-cloak style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="openSankey()">
+            <i data-lucide="arrow-left"></i>
+            <span>Kembali ke Diagram Sankey</span>
+          </button>
+          <span class="bento-delta is-neutral"
+                x-text="mode === 'config_allocations' ? 'Atur Pagu Massal' : (mode === 'cash_breakdown' ? 'Rincian Realisasi & Kas' : (mode === 'add_category' ? 'Tambah Kategori Baru' : (mode === 'target' ? 'Target Total Anggaran' : (mode === 'unused' ? 'Alokasi Sisa Pagu' : (activeCat ? activeCat.name : 'Detail Kategori')))))"></span>
+        </div>
+
         <!-- Explicit Dropdown Filter for PJ -->
-        <div class="wp-dropdown"
-             x-data="{
-               open: false,
-               dropUp: false,
-               dropRight: false,
-               init() {
-                 this.$watch('open', val => {
-                   try {
-                     const p = this.$el.closest('.surface-panel-header, .surface-panel');
-                     if (p) {
-                       if (val) p.classList.add('has-open-dropdown');
-                       else p.classList.remove('has-open-dropdown');
-                     }
-                   } catch(e) {}
-                   if (val) {
-                     this.$nextTick(() => {
-                       const r = this.$refs.trigger ? this.$refs.trigger.getBoundingClientRect() : null;
-                       if (r) {
-                         this.dropUp = (window.innerHeight - r.bottom < 190) && (r.top > 160);
-                         this.dropRight = (window.innerWidth - r.left < 210);
+        <div x-show="mode === 'sankey' || mode === 'category' || mode === 'item'"
+             style="display: inline-flex; align-items: center; gap: 8px;">
+          <label style="font-size: 0.76rem; color: var(--muted-foreground); margin: 0; white-space: nowrap;">Filter PJ:</label>
+          <div class="wp-dropdown"
+               x-data="{
+                 open: false,
+                 dropUp: false,
+                 dropRight: false,
+                 init() {
+                   this.$watch('open', val => {
+                     try {
+                       const p = this.$el.closest('.bento-budget-stage-bar, .bento-budget-stage, .cl-toolbar, .cl-task-sheet');
+                       if (p) {
+                         if (val) p.classList.add('has-open-dropdown');
+                         else p.classList.remove('has-open-dropdown');
                        }
-                     });
-                   }
-                 });
-               }
-             }"
-             :class="{ 'is-open': open }"
-             @click.outside="open = false"
-             @keydown.escape.window="open = false"
-             style="display: inline-flex; align-items: center; gap: 6px;">
-          <label style="font-size: 0.76rem; color: var(--wp-text-muted); margin-bottom: 0; white-space: nowrap;">Filter PJ:</label>
-          <div class="wp-dropdown-anchor" style="position: relative;">
-            <button type="button"
-                    x-ref="trigger"
-                    class="wp-dropdown-trigger wp-dropdown-sm"
-                    @click="open = !open"
-                    style="min-width: 155px;">
-              <span x-text="payerFilter ? payerFilter : 'Semua Penanggung Jawab'"></span>
-              <svg class="wp-dropdown-chevron" :class="{ 'is-open': open }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px; min-width: 12px; min-height: 12px; flex-shrink: 0;">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-            <div class="wp-dropdown-panel"
-                 :class="{ 'is-dropup': dropUp, 'is-dropright': dropRight }"
-                 x-show="open"
-                 x-transition.opacity.scale.95
-                 x-cloak
-                 style="min-width: 195px;">
-              <div class="wp-dropdown-item"
-                   :class="{ 'is-selected': !payerFilter }"
-                   @click="payerFilter = ''; open = false; $dispatch('budgetPayerFilterChanged', { payer: '' })">
-                <span>Semua Penanggung Jawab</span>
-                <svg class="wp-dropdown-check" x-show="!payerFilter" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; min-width: 13px; min-height: 13px; flex-shrink: 0;">
-                  <polyline points="20 6 9 17 4 12"></polyline>
+                     } catch(e) {}
+                     if (val) {
+                       this.$nextTick(() => {
+                         const r = this.$refs.trigger ? this.$refs.trigger.getBoundingClientRect() : null;
+                         if (r) {
+                           this.dropUp = (window.innerHeight - r.bottom < 190) && (r.top > 160);
+                           this.dropRight = (window.innerWidth - r.left < 210);
+                         }
+                       });
+                     }
+                   });
+                 }
+               }"
+               :class="{ 'is-open': open }"
+               @click.outside="open = false"
+               @keydown.escape.window="open = false">
+            <div class="wp-dropdown-anchor" style="position: relative;">
+              <button type="button"
+                      x-ref="trigger"
+                      class="wp-dropdown-trigger wp-dropdown-sm"
+                      @click="open = !open"
+                      style="min-width: 165px;">
+                <span x-text="payerFilter ? payerFilter : 'Semua Penanggung Jawab'"></span>
+                <svg class="wp-dropdown-chevron" :class="{ 'is-open': open }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px; min-width: 12px; min-height: 12px; flex-shrink: 0;">
+                  <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
+              </button>
+              <div class="wp-dropdown-panel"
+                   :class="{ 'is-dropup': dropUp, 'is-dropright': dropRight }"
+                   x-show="open"
+                   x-transition.opacity.scale.95
+                   x-cloak
+                   style="min-width: 195px;">
+                <div class="wp-dropdown-item"
+                     :class="{ 'is-selected': !payerFilter }"
+                     @click="payerFilter = ''; open = false; $dispatch('budgetPayerFilterChanged', { payer: '' })">
+                  <span>Semua Penanggung Jawab</span>
+                  <svg class="wp-dropdown-check" x-show="!payerFilter" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; min-width: 13px; min-height: 13px; flex-shrink: 0;">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                {% for payer in payer_breakdown.keys %}
+                <div class="wp-dropdown-item"
+                     :class="{ 'is-selected': payerFilter === '{{ payer }}' }"
+                     @click="payerFilter = '{{ payer }}'; open = false; $dispatch('budgetPayerFilterChanged', { payer: '{{ payer }}' })">
+                  <span>{{ payer }}</span>
+                  <svg class="wp-dropdown-check" x-show="payerFilter === '{{ payer }}'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; min-width: 13px; min-height: 13px; flex-shrink: 0;">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                {% endfor %}
               </div>
-              {% for payer in payer_breakdown.keys %}
-              <div class="wp-dropdown-item"
-                   :class="{ 'is-selected': payerFilter === '{{ payer }}' }"
-                   @click="payerFilter = '{{ payer }}'; open = false; $dispatch('budgetPayerFilterChanged', { payer: '{{ payer }}' })">
-                <span>{{ payer }}</span>
-                <svg class="wp-dropdown-check" x-show="payerFilter === '{{ payer }}'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; min-width: 13px; min-height: 13px; flex-shrink: 0;">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </div>
-              {% endfor %}
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Labeled Compact Action Cluster -->
-      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-        <button type="button"
-                class="btn btn-sm"
-                :class="mode === 'config_allocations' ? 'btn-gold' : 'btn-primary'"
-                @click="openConfigAllocations()"
-                hx-get="{% url 'finances:config_allocations' %}"
-                hx-target="#allocation-container"
-                hx-swap="innerHTML"
-                title="Susun Massal Pagu Kategori (Rp / %)"
-                style="padding: 4px 10px;">
-          <i data-lucide="sliders" style="width: 14px; height: 14px;"></i>
-          <span>Atur Pagu</span>
-        </button>
-        <button type="button"
-                class="btn btn-sm"
-                :class="mode === 'cash_breakdown' ? 'btn-gold' : 'btn-secondary'"
-                @click="openCashBreakdown()"
-                title="Rincian Realisasi & Pemakaian Kas Tabungan"
-                style="padding: 4px 10px;">
-          <i data-lucide="receipt" style="width: 14px; height: 14px;"></i>
-          <span>Rincian Kas</span>
-        </button>
-        <button type="button"
-                class="btn btn-sm"
-                :class="mode === 'add_category' ? 'btn-gold' : 'btn-secondary'"
-                @click="openAddCategory()"
-                title="Tambah Kategori Anggaran Baru"
-                style="padding: 4px 10px;">
-          <i data-lucide="folder-plus" style="width: 14px; height: 14px;"></i>
-          <span>Kategori</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ── TOP SPLIT ROW: LEFT CATEGORY TABS + RIGHT SANKEY DIAGRAM ── -->
-    <div class="cat-md" style="min-height: 360px;">
-      <!-- LEFT COLUMN: Clickable Category Tabs (Master List) -->
-      <aside class="cat-list" aria-label="Daftar kategori anggaran">
-        <!-- Static Target Summary Card -->
-        <button type="button"
-                class="cat-card"
-                :class="{ 'is-active': mode === 'target' }"
-                @click="openTarget()"
-                style="padding: 8px 12px; gap: 4px; border-style: dashed;">
-          <span class="cat-card-top">
-            <span class="cat-card-icon" style="width: 22px; height: 22px;"><i data-lucide="piggy-bank" style="width: 12px; height: 12px;"></i></span>
-            <span class="cat-card-name" style="font-size: 0.82rem;">Total Tabungan (Target)</span>
-            <span class="status-pill cat-card-pill">Sumber</span>
-          </span>
-          <span class="cat-card-meta">
-            <strong class="tabular-nums" style="color: var(--wp-text-main);">Rp {{ total_allocated|intcomma }}</strong>
-            <span class="text-muted" style="font-size: 0.75rem;">Klik untuk ubah</span>
-          </span>
-        </button>
-
-        <!-- Unused Branch Card (Shown when Target > Sum of Categories) -->
-        {% if unused_budget_amount > 0 %}
-        <button type="button"
-                class="cat-card"
-                :class="{ 'is-active': mode === 'unused' }"
-                @click="openUnused()"
-                style="padding: 9px 12px; gap: 4px; border-style: dashed;">
-          <span class="cat-card-top">
-            <span class="cat-card-icon" style="width: 22px; height: 22px;"><i data-lucide="sparkles" style="width: 12px; height: 12px;"></i></span>
-            <span class="cat-card-name" style="font-size: 0.84rem;">Belum Dialokasikan</span>
-            <span class="status-pill cat-card-pill">Sisa Target</span>
-          </span>
-          <span class="cat-card-meta">
-            <strong class="tabular-nums">Rp {{ unused_budget_amount|intcomma }}</strong>
-            <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Alokasikan &rarr;</span>
-          </span>
-        </button>
-        {% endif %}
-
-        <!-- Category Cards -->
-        {% for cat in categories %}
-        {% widthratio cat.total_actual cat.allocated_amount 100 as used_pct %}
-        <button type="button"
-                class="cat-card"
-                :class="{ 'is-active': (mode === 'category' || mode === 'item') && selectedCat === {{ cat.pk }} }"
-                :aria-current="selectedCat === {{ cat.pk }} ? 'true' : 'false'"
-                @click="selectCat({{ cat.pk }})">
-          <span class="cat-card-top">
-            <span class="cat-card-icon">{{ cat.icon|safe }}</span>
-            <span class="cat-card-name">{{ cat.name }}</span>
-            {% if cat.realization_status == 'overbudget' %}
-              <span class="status-pill status-danger cat-card-pill tabular-nums">Overbudget</span>
-            {% elif cat.realization_status == 'near_limit' %}
-              <span class="status-pill status-warning cat-card-pill tabular-nums">{{ cat.cat_used_pct }}% terpakai</span>
-            {% elif cat.realization_status == 'used' %}
-              <span class="status-pill status-done cat-card-pill tabular-nums">{{ cat.cat_used_pct }}% terpakai</span>
-            {% else %}
-              <span class="status-pill cat-card-pill tabular-nums">0% terpakai</span>
-            {% endif %}
-          </span>
-          <span class="cat-card-bar" aria-hidden="true">
-            <span class="cat-card-bar-fill {% if cat.variance < 0 %}is-over{% endif %}" style="width: {{ used_pct|default:0 }}%;"></span>
-          </span>
-          <span class="cat-card-meta">
-            <span class="tabular-nums">Rp {{ cat.total_actual|intcomma }} <span class="text-muted">/ Rp {{ cat.allocated_amount|floatformat:0|intcomma }}</span></span>
-            <span class="tabular-nums cat-card-rest {% if cat.variance < 0 %}is-over{% endif %}">
-              {% if cat.variance >= 0 %}Sisa Rp {{ cat.variance|floatformat:0|intcomma }}{% else %}Over Rp {{ cat.variance|floatformat:0|intcomma }}{% endif %}
-            </span>
-          </span>
-        </button>
-        {% empty %}
-        <div class="cat-list-empty">Belum ada kategori. Klik <strong>+ Kategori</strong> di atas.</div>
-        {% endfor %}
-      </aside>
-
-      <!-- RIGHT COLUMN: Master-Detail Stage (Sankey Overview OR Drill-Down Detail / Atur Pagu / Rincian Kas / Add Category) -->
-      <div id="budget-right-stage" style="min-width: 0; display: flex; flex-direction: column; background: var(--wp-bg-surface);">
-        <!-- Persistent Sticky Back-to-Sankey Bar whenever viewing any drill-down panel -->
-        <div x-show="mode !== 'sankey'" x-cloak
-             style="position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 16px; border-bottom: 1px solid var(--wp-hairline); background: var(--wp-bg-surface-subtle);">
-          <button type="button" class="btn btn-ghost btn-sm" @click="openSankey()" style="padding: 4px 8px; gap: 6px;">
-            <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
-            <span>Kembali ke Diagram Sankey</span>
-          </button>
-          <span class="text-muted" style="font-size: 0.76rem; font-weight: 500;"
-                x-text="mode === 'config_allocations' ? 'Atur Pagu Massal' : (mode === 'cash_breakdown' ? 'Rincian Realisasi & Kas' : (mode === 'add_category' ? 'Tambah Kategori Baru' : (mode === 'target' ? 'Target Total Anggaran' : (mode === 'unused' ? 'Alokasi Sisa Pagu' : (activeCat ? activeCat.name : 'Detail Kategori')))))"></span>
-        </div>
+      <!-- RIGHT STAGE CONTENT -->
+      <div id="budget-right-stage" class="bento-budget-stage-body">
 
         <!-- View 1: 3-Layer Sankey Diagram (Default Overview) -->
         <div class="sankey-outer-wrapper"
              x-show="mode === 'sankey'"
              :style="mode === 'sankey' ? 'display: flex;' : 'display: none;'"
-             style="padding: 14px 18px; position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; flex: 1;">
+             style="padding: 16px 20px; position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; flex: 1;">
         <!-- Mobile scroll hint -->
         <div class="sankey-mobile-hint text-muted" style="display: none; align-items: center; gap: 5px; font-size: 0.75rem; padding: 2px 4px 8px 4px; border-bottom: 1px dashed var(--wp-hairline); margin-bottom: 6px; flex-shrink: 0;">
           <i data-lucide="chevrons-right" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i>
@@ -882,8 +869,8 @@
               Atur Total Tabungan (Target) atau tambahkan kategori untuk memvisualisasikan distribusi dana.
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
-              <button type="button" class="btn btn-gold btn-sm" @click="openTarget()">Atur Target Tabungan</button>
-              <button type="button" class="btn btn-secondary btn-sm" @click="openAddCategory()">+ Tambah Kategori</button>
+              <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openTarget()">Atur Target Tabungan</button>
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="openAddCategory()">+ Tambah Kategori</button>
             </div>
           </div>
         {% endif %}
@@ -938,8 +925,8 @@
               <input type="number" name="total_budget" class="wp-input tabular-nums" x-model.number="targetFormVal" min="0" step="any" required>
             </div>
             <div style="display: flex; gap: 6px;">
-              <button type="submit" class="btn btn-gold btn-sm">Simpan Target</button>
-              <button type="button" class="btn btn-secondary btn-sm" @click="openAddCategory()">+ Tambah Kategori</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Target</button>
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="openAddCategory()">+ Tambah Kategori</button>
             </div>
           </form>
         </div>
@@ -1047,7 +1034,7 @@
               <input type="number" name="allocation_percentage" class="wp-input tabular-nums" x-model.number="catForm.pct" @input="syncCatNominal()" min="0" max="100" step="any">
             </div>
             <div style="display: flex; gap: 6px;">
-              <button type="submit" class="btn btn-gold btn-sm">Simpan Kategori</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Kategori</button>
             </div>
           </form>
         </div>
@@ -1220,8 +1207,8 @@
               </div>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px;">
-              <button type="button" class="btn btn-ghost btn-sm" @click="selectCategoryByPk(activeItem.category_pk)">Batal</button>
-              <button type="submit" class="btn btn-gold btn-sm">Simpan Perubahan Item</button>
+              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectCategoryByPk(activeItem.category_pk)">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Perubahan Item</button>
             </div>
           </form>
         </div>
@@ -1354,8 +1341,8 @@
                     </div>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
-                      <button type="button" class="btn btn-ghost btn-sm" @click.stop="showAddForm = false">Batal</button>
-                      <button type="submit" class="btn btn-gold btn-sm">
+                      <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click.stop="showAddForm = false">Batal</button>
+                      <button type="submit" data-slot="button" data-variant="default" data-size="sm">
                         <i data-lucide="save"></i> Simpan Item
                       </button>
                     </div>
@@ -1369,55 +1356,58 @@
       </section>
         </div><!-- /#guide-categories -->
       </div><!-- /#budget-right-stage -->
-    </div><!-- /.cat-md -->
-  </div><!-- /#guide-budget-sankey -->
+    </section><!-- /.bento-budget-stage -->
+  </div><!-- /#guide-budget-sankey.bento-budget-grid -->
 
-  <!-- 4. Unified Split-Bill & Monthly Cash-Out Panel -->
+  <!-- 4. Asymmetric Soft Tactile Bento Row: Split-Bill Table Card | Rounded Capsule Bar Chart Card -->
   {% if payer_breakdown or cash_out_data %}
-  <div class="surface-panel" id="guide-split-bill">
-    <div class="surface-panel-header">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <h3><i data-lucide="users" style="color: var(--wp-gold-main);"></i> Split-Bill & Proyeksi Arus Kas</h3>
+  <div class="bento-grid-2-1 {% if not payer_breakdown or not cash_out_data %}is-single{% endif %}" id="guide-split-bill">
+    {% if payer_breakdown %}
+    <section class="bento-card is-flush">
+      <div class="bento-card-head">
+        <h2 class="bento-card-title">Split-Bill per Pihak</h2>
+        <template x-if="payerFilter">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="payerFilter = ''" title="Reset Filter PJ">
+            Reset Filter
+          </button>
+        </template>
       </div>
-      <template x-if="payerFilter">
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="payerFilter = ''" title="Reset Filter PJ">
-          <i data-lucide="filter-x" style="width: 14px; height: 14px;"></i>
-        </button>
-      </template>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));">
-      {% if payer_breakdown %}
-      <div class="sheet-table-wrap" style="{% if cash_out_data %}border-right: 1px solid var(--wp-hairline);{% endif %}">
+      <div class="bento-table-wrap">
         <table class="sheet-table">
           <thead>
             <tr>
-              <th style="padding-left: 18px; min-width: 130px;">Pihak Pendukung</th>
-              <th class="num" style="min-width: 110px; white-space: nowrap;">Kesepakatan</th>
-              <th class="num" style="min-width: 100px; white-space: nowrap;">Terbayar</th>
-              <th class="num" style="min-width: 100px; white-space: nowrap;">Sisa</th>
-              <th style="text-align: right; padding-right: 18px; width: 48px;">Filter</th>
+              <th style="padding-left: 22px; min-width: 150px;">Pihak Pendukung</th>
+              <th class="num" style="min-width: 115px; white-space: nowrap;">Kesepakatan</th>
+              <th class="num" style="min-width: 105px; white-space: nowrap;">Terbayar</th>
+              <th class="num" style="min-width: 105px; white-space: nowrap;">Sisa</th>
+              <th style="text-align: right; padding-right: 22px; min-width: 64px; white-space: nowrap;">Filter</th>
             </tr>
           </thead>
           <tbody>
             {% for payer, amounts in payer_breakdown.items %}
-            <tr :style="payerFilter === '{{ payer }}' ? 'background: var(--wp-sage-soft);' : ''">
-              <td style="padding-left: 18px; white-space: nowrap;">
-                <strong>{{ payer }}</strong>
+            <tr :style="payerFilter === '{{ payer }}' ? 'background: var(--primary-soft);' : ''">
+              <td style="padding-left: 22px; white-space: nowrap;">
+                <div style="display: inline-flex; align-items: center; gap: 10px;">
+                  <span class="bento-row-avatar" style="width: 30px; height: 30px; font-size: 0.76rem; border-radius: 9px;">{{ payer|first|upper }}</span>
+                  <strong style="font-weight: 600; color: var(--foreground);">{{ payer }}</strong>
+                </div>
               </td>
               <td class="num tabular-nums" style="white-space: nowrap;">Rp {{ amounts.actual|intcomma }}</td>
               <td class="num tabular-nums" style="white-space: nowrap;">Rp {{ amounts.paid|intcomma }}</td>
               <td class="num tabular-nums" style="white-space: nowrap;">
-                <span class="{% if amounts.actual > amounts.paid %}text-gold{% else %}text-sage{% endif %}" style="font-weight: 600;">
+                <span class="bento-delta {% if amounts.actual > amounts.paid %}is-warn{% else %}is-up{% endif %}">
                   Rp {{ amounts.remaining|intcomma }}
                 </span>
               </td>
-              <td style="text-align: right; padding-right: 18px; white-space: nowrap;">
+              <td style="text-align: right; padding-right: 22px; white-space: nowrap;">
                 <button type="button"
-                        class="btn btn-icon btn-sm"
-                        :class="payerFilter === '{{ payer }}' ? 'btn-gold' : 'btn-ghost'"
+                        data-slot="button"
+                        :data-variant="payerFilter === '{{ payer }}' ? 'default' : 'ghost'"
+                        data-size="icon-sm"
                         @click="payerFilter = (payerFilter === '{{ payer }}' ? '' : '{{ payer }}')"
-                        title="Filter alur pengeluaran untuk {{ payer }}">
-                  <i data-lucide="filter" style="width: 13px; height: 13px;"></i>
+                        title="Filter alur pengeluaran untuk {{ payer }}"
+                        aria-label="Filter {{ payer }}">
+                  <i data-lucide="filter"></i>
                 </button>
               </td>
             </tr>
@@ -1425,26 +1415,28 @@
           </tbody>
         </table>
       </div>
-      {% endif %}
+    </section>
+    {% endif %}
 
-      {% if cash_out_data %}
-      <div style="padding: 16px 20px;" x-data="cashOutChart()" x-init="init()">
-        <div style="font-size: 0.78rem; font-weight: 600; color: var(--wp-text-secondary); margin-bottom: 10px;">Proyeksi Kas Keluar Bulanan</div>
-        <div style="display: flex; align-items: flex-end; gap: 12px; height: 160px; padding-top: 8px;">
-          {% for item in cash_out_data %}
-          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%;">
-            <div class="text-secondary tabular-nums" style="font-size: 0.75rem; font-weight: 600; margin-bottom: 5px;">Rp {{ item.amount|intcomma }}</div>
-            <div style="flex: 1; display: flex; align-items: flex-end; width: 100%;">
-              <div style="width: 100%; background: linear-gradient(180deg, var(--wp-sage-light), var(--wp-sage-main)); border-radius: 4px 4px 0 0; min-height: 4px; transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);"
-                   x-bind:style="'height: ' + getBarHeight({{ item.amount }}) + '%'"></div>
-            </div>
-            <div class="text-secondary" style="font-size: 0.75rem; margin-top: 5px; font-weight: 500;">{{ item.label }}</div>
-          </div>
-          {% endfor %}
-        </div>
+    {% if cash_out_data %}
+    <section class="bento-card" x-data="cashOutChart()" x-init="init()">
+      <div class="bento-card-head">
+        <h2 class="bento-card-title">Proyeksi Kas Keluar</h2>
+        <span class="bento-delta is-neutral">Bulanan</span>
       </div>
-      {% endif %}
-    </div>
+      <div class="bento-capsule-chart">
+        {% for item in cash_out_data %}
+        <div class="bento-capsule-col" :class="{ 'is-peak': {{ item.amount }} >= maxVal && {{ item.amount }} > 0 }">
+          <div class="bento-capsule-track">
+            <span class="bento-capsule-val">Rp {{ item.amount|intcomma }}</span>
+            <div class="bento-capsule-bar" :style="{ height: getBarHeight({{ item.amount }}) + '%' }"></div>
+          </div>
+          <span class="bento-capsule-lbl">{{ item.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -1609,7 +1601,7 @@
       });
 
       const isMobile = window.innerWidth <= 768;
-      const catListEl = document.querySelector('.cat-list');
+      const catListEl = document.querySelector('.bg-cat-nav, .cat-list');
       const outerWrapper = document.querySelector('.sankey-outer-wrapper');
 
       let height;
@@ -1633,9 +1625,10 @@
 
         effectiveW = Math.max(680, Math.round(targetEl.clientWidth || (outerWrapper ? outerWrapper.clientWidth - 36 : 820)));
 
-        // Match left panel height completely, min 540px, so there is zero empty space below
-        const listH = catListEl ? catListEl.offsetHeight : 560;
-        height = Math.max(540, Math.min(780, listH - 28));
+        // Fit exactly inside the right stage card height (zero vertical scroll in Sankey view)
+        const stageEl = document.getElementById('budget-right-stage');
+        const availH = stageEl ? (stageEl.clientHeight - 28) : 540;
+        height = Math.max(460, Math.min(620, availH));
         targetEl.style.height = height + 'px';
         targetEl.style.minHeight = height + 'px';
         targetEl.style.maxHeight = height + 'px';
@@ -1647,10 +1640,10 @@
       const nodeW = 12;
       const drawH = height - headerH - bottomPad;
 
-      // 3 Strict Discrete Columns: Left (0), Center (1), Right (2 stretched)
-      const x0 = 16;
-      const x1 = Math.round(effectiveW * (isMobile ? 0.40 : 0.42));
-      const x2 = Math.round(effectiveW * (isMobile ? 0.76 : 0.78));
+      // 3 Strict Discrete Columns with generous right margin for labels
+      const x0 = 12;
+      const x1 = Math.round(effectiveW * (isMobile ? 0.36 : 0.36));
+      const x2 = Math.round(effectiveW * (isMobile ? 0.68 : 0.69));
 
       function layoutCol(nodes, xCoord) {
         const len = nodes.length;
@@ -1788,11 +1781,11 @@
       const svgW = isMobile ? effectiveW : '100%';
       let svg = '<svg width="' + svgW + '" height="' + height + '" viewBox="0 0 ' + effectiveW + ' ' + height + '" preserveAspectRatio="xMidYMid meet" style="display: block; width: ' + (isMobile ? effectiveW + 'px' : '100%') + '; height: ' + height + 'px; overflow: visible; font-family: inherit;">';
 
-      // Column Headers: 1. Total Tabungan (Target), 2. Kategori & Unused, 3. Rincian Item
+      // Column Headers: 1. Sumber Target, 2. Kategori Pagu, 3. Rincian Item
       svg += '<g style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">' +
-             '<text x="' + x0 + '" y="18" fill="' + headerColor + '">1. Total Tabungan (Target)</text>' +
-             '<text x="' + x1 + '" y="18" fill="' + headerColor + '">2. Kategori &amp; Unused</text>' +
-             '<text x="' + x2 + '" y="18" fill="' + headerColor + '">3. Rincian Item (Klik untuk Edit)</text>' +
+             '<text x="' + x0 + '" y="18" fill="' + headerColor + '">1. Sumber Target</text>' +
+             '<text x="' + x1 + '" y="18" fill="' + headerColor + '">2. Kategori Pagu</text>' +
+             '<text x="' + x2 + '" y="18" fill="' + headerColor + '">3. Rincian Item</text>' +
              '</g>';
 
       // Draw Flat Solid Category-Colored Ribbons (No Gradients)

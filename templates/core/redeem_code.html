@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Klaim Kode Aktivasi | Rangkai.click{% endblock %}
+
+{% block extra_css %}
+<style>
+  .rdm-page {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    padding-bottom: 64px;
+  }
+  .rdm-nav {
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--card);
+  }
+  .rdm-nav-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    height: 60px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .rdm-wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 36px 20px 0;
+  }
+  .rdm-head {
+    margin-bottom: 22px;
+  }
+  .rdm-head h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .rdm-head p {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    color: var(--muted-foreground);
+    line-height: 1.55;
+  }
+  .rdm-card {
+    background: var(--card);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    box-shadow: var(--shadow-bento);
+  }
+  .rdm-code-banner {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--primary-soft);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .rdm-code-banner.is-warn {
+    background: var(--destructive-soft);
+    color: var(--destructive);
+  }
+  .rdm-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .rdm-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 18px 0;
+  }
+  .rdm-help {
+    margin-top: 18px;
+    padding: 16px 20px;
+    border-radius: var(--radius-xl);
+    background: var(--card);
+    box-shadow: var(--shadow-bento);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: var(--muted-foreground);
+  }
+  @media (max-width: 600px) {
+    .rdm-grid-2 { grid-template-columns: 1fr; }
+    .rdm-wrap { padding: 24px 16px 0; }
+    .rdm-card { padding: 18px; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="rdm-page">
+  <header class="rdm-nav">
+    <div class="rdm-nav-inner">
+      <a href="{% url 'core:landing' %}" class="brand-lockup">
+        <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
+        <span class="brand-lockup-text">
+          <span class="brand-lockup-main">Rangkai</span>
+          <span class="brand-lockup-tld">.click</span>
+        </span>
+      </a>
+      <div style="display:flex;align-items:center;gap:8px;">
+        {% if user.is_authenticated %}
+        <span data-slot="badge" data-variant="outline" class="font-mono">@{{ request.user.username }}</span>
+        <a href="{% url 'core:onboarding' %}" data-slot="button" data-variant="ghost" data-size="sm">
+          <i data-lucide="arrow-left"></i> Kembali
+        </a>
+        {% else %}
+        <a href="{% url 'core:login' %}" data-slot="button" data-variant="ghost" data-size="sm">Masuk</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="rdm-wrap">
+    <div class="rdm-head">
+      <span data-slot="badge" data-variant="emerald" style="margin-bottom:8px;">Aktivasi Pembelian Clicky.id / Partner</span>
+      <h1>Klaim Kode Aktivasi Rangkai</h1>
+      <p>Sudah membeli paket Rangkai.click lewat Clicky.id atau admin? Masukkan kode aktivasi Anda untuk langsung mengaktifkan akun dan membuat workspace tanpa perlu bayar lagi.</p>
+    </div>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div data-slot="alert" data-variant="{% if msg.tags == 'error' %}destructive{% else %}default{% endif %}" style="margin-bottom:16px;">
+      <i data-lucide="{% if msg.tags == 'error' %}alert-circle{% else %}info{% endif %}"></i>
+      <div>{{ msg }}</div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if is_guest %}
+    <!-- Guest View: preserve ?code= through Register or Login -->
+    <section class="rdm-card">
+      {% if preview_code %}
+      <div class="rdm-code-banner">
+        <i data-lucide="check-circle-2" style="width:18px;height:18px;color:var(--primary);flex-shrink:0;margin-top:2px;"></i>
+        <div>
+          Kode <strong class="font-mono">{{ preview_code.code }}</strong> valid untuk <strong>{{ preview_plan.name }}</strong> ({{ preview_code.get_channel_display }}).<br/>
+          Silakan daftar akun baru atau masuk terlebih dahulu — kode Anda akan langsung terisi otomatis.
+        </div>
+      </div>
+      {% elif prefill_code %}
+      <div class="rdm-code-banner is-warn">
+        <i data-lucide="alert-circle" style="width:18px;height:18px;flex-shrink:0;margin-top:2px;"></i>
+        <div>Kode <strong class="font-mono">{{ prefill_code }}</strong> tidak ditemukan atau sudah digunakan. Pastikan kode sesuai dengan yang diberikan admin.</div>
+      </div>
+      {% else %}
+      <div class="rdm-code-banner">
+        <i data-lucide="ticket" style="width:18px;height:18px;color:var(--primary);flex-shrink:0;margin-top:2px;"></i>
+        <div>Buat akun Rangkai atau masuk terlebih dahulu untuk menukarkan kode aktivasi (<code>RNK-XXXX-XXXX</code>) Anda.</div>
+      </div>
+      {% endif %}
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+        <a href="{{ register_url }}" data-slot="button" data-variant="default" data-size="lg" style="width:100%;justify-content:center;">
+          <i data-lucide="user-plus"></i> Daftar Akun Baru &amp; Klaim Kode
+        </a>
+        <a href="{{ login_url }}" data-slot="button" data-variant="outline" data-size="lg" style="width:100%;justify-content:center;">
+          <i data-lucide="log-in"></i> Sudah Punya Akun? Masuk
+        </a>
+      </div>
+    </section>
+
+    {% else %}
+    <!-- Authenticated View -->
+    <section class="rdm-card" x-data="{
+      code: '{{ form.code.value|default:prefill_code|default:''|escapejs }}',
+      planType: '{{ preview_code.plan_type|default:'wedding_owner'|escapejs }}',
+      planName: '{{ preview_plan.name|default:''|escapejs }}',
+      channelDisplay: '{% if preview_code %}{{ preview_code.get_channel_display|escapejs }}{% endif %}',
+      statusMsg: '{% if preview_code %}Kode valid untuk {{ preview_plan.name|escapejs }} ({{ preview_code.get_channel_display|escapejs }}).{% endif %}',
+      isError: false,
+      checking: false,
+      timer: null,
+      async checkCode() {
+        const clean = (this.code || '').trim().toUpperCase().replace(/\s+/g, '');
+        this.code = clean;
+        if (clean.length < 8) {
+          this.statusMsg = '';
+          this.isError = false;
+          return;
+        }
+        this.checking = true;
+        try {
+          const resp = await fetch('{% url 'core:redeem_code_preview' %}?code=' + encodeURIComponent(clean), {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+          });
+          const data = await resp.json();
+          if (data.found) {
+            this.planType = data.plan_type || 'wedding_owner';
+            this.planName = data.plan_name || '';
+            this.channelDisplay = data.channel_display || '';
+            this.statusMsg = data.message || '';
+            this.isError = !data.email_matches;
+          } else {
+            this.statusMsg = data.message || '';
+            this.isError = Boolean(data.message);
+          }
+        } catch (e) {
+        } finally {
+          this.checking = false;
+        }
+      },
+      scheduleCheck() {
+        if (this.timer) clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.checkCode(), 350);
+      }
+    }">
+      {% if already_active %}
+      <div class="rdm-code-banner" style="margin-bottom:16px;">
+        <i data-lucide="info" style="width:18px;height:18px;color:var(--primary);flex-shrink:0;margin-top:2px;"></i>
+        <div>
+          Akun <strong>{{ request.user.username }}</strong> saat ini sudah berstatus <strong>Aktif</strong>.
+          {% if not already_wo %}Anda tetap bisa menukarkan kode <strong>Paket WO Manager</strong> jika ingin upgrade.{% endif %}
+          <div style="margin-top:8px;">
+            <a href="{% url 'core:dashboard' %}" data-slot="button" data-variant="outline" data-size="sm">
+              Masuk ke Workspace <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'core:redeem_code' %}" hx-boost="false">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="id_code">Kode Aktivasi</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input
+              type="text"
+              name="code"
+              id="id_code"
+              x-model="code"
+              @input="scheduleCheck()"
+              @blur="checkCode()"
+              placeholder="RNK-XXXX-XXXX"
+              class="wp-input font-mono"
+              style="text-transform:uppercase;letter-spacing:2px;font-size:1.05rem;"
+              autocomplete="off"
+              required
+            />
+            <button type="button" data-slot="button" data-variant="outline" @click="checkCode()" :disabled="checking" style="white-space:nowrap;">
+              <span x-text="checking ? 'Cek...' : 'Cek Kode'"></span>
+            </button>
+          </div>
+          {% if form.code.errors %}
+          <div style="margin-top:6px;font-size:0.8rem;color:var(--destructive);">{{ form.code.errors.0 }}</div>
+          {% endif %}
+          <template x-if="statusMsg">
+            <div class="rdm-code-banner" :class="{ 'is-warn': isError }" style="margin-top:10px;margin-bottom:0;padding:10px 12px;font-size:0.8rem;">
+              <span x-text="statusMsg"></span>
+            </div>
+          </template>
+        </div>
+
+        <div class="rdm-divider"></div>
+
+        <!-- Onboarding fields for Paket Wedding Owner -->
+        <div x-show="planType === 'wedding_owner'">
+          <div style="font-size:0.84rem;font-weight:600;margin-bottom:10px;">Data Awal Workspace Pernikahan</div>
+          <div class="rdm-grid-2">
+            <div class="form-group">
+              <label for="id_groom_name">Nama Pengantin Pria</label>
+              {{ form.groom_name }}
+              {% if form.groom_name.errors %}
+              <div style="margin-top:4px;font-size:0.78rem;color:var(--destructive);">{{ form.groom_name.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="form-group">
+              <label for="id_bride_name">Nama Pengantin Wanita</label>
+              {{ form.bride_name }}
+              {% if form.bride_name.errors %}
+              <div style="margin-top:4px;font-size:0.78rem;color:var(--destructive);">{{ form.bride_name.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:4px;">
+            <label for="id_wedding_date">Perkiraan Tanggal Pernikahan <span style="color:var(--muted-foreground);font-weight:400;">(Opsional, bisa diubah nanti)</span></label>
+            {{ form.wedding_date }}
+          </div>
+        </div>
+
+        <!-- Onboarding fields for Paket WO Manager -->
+        <div x-show="planType === 'wo_manager'" x-cloak>
+          <div style="font-size:0.84rem;font-weight:600;margin-bottom:10px;">Data Awal Portal WO Manager</div>
+          <div class="form-group">
+            <label for="id_organization_name">Nama WO / Brand Organisasi</label>
+            {{ form.organization_name }}
+            {% if form.organization_name.errors %}
+            <div style="margin-top:4px;font-size:0.78rem;color:var(--destructive);">{{ form.organization_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <button type="submit" data-slot="button" data-variant="default" data-size="lg" style="width:100%;justify-content:center;margin-top:14px;">
+          <i data-lucide="check-circle-2"></i> Aktifkan Akun Sekarang
+        </button>
+      </form>
+    </section>
+    {% endif %}
+
+    <div class="rdm-help">
+      <span>Belum punya kode aktivasi atau butuh bantuan klaim?</span>
+      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        {% if support_whatsapp_number %}
+        <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Rangkai.click%2C%20saya%20ingin%20klaim%20kode%20aktivasi%20pembelian%20Clicky.id." target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
+          <i data-lucide="message-circle"></i> WhatsApp Admin
+        </a>
+        {% endif %}
+        <a href="{% url 'core:onboarding' %}" style="color:var(--primary);text-decoration:none;font-weight:500;">Beli langsung via QRIS</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

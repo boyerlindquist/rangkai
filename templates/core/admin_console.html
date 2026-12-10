@@ -10,54 +10,98 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas" x-data="{ tab: '{{ initial_tab|default:"workspaces" }}', actFilter: 'all', showNewAccount: false }">
-  <div class="page-header" style="margin-bottom: 20px;">
-    <div>
-      <h1 class="page-title">Platform Admin Console</h1>
-      <p class="page-subtitle">Akses penuh ke seluruh workspace pernikahan, akun pengguna, kuota WO Manager, dan riwayat order platform.</p>
+<div class="bento-page" x-data="{ tab: '{{ initial_tab|default:"workspaces" }}', actFilter: 'all', codeFilter: 'unused', showNewAccount: false, copiedKey: '' }">
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Platform Admin Console</h1>
+      <span class="bento-pill-meta tabular-nums">
+        <strong>{{ total_weddings }}</strong> workspace &middot; {{ total_users }} akun
+      </span>
     </div>
-  </div>
+    <div class="bento-actions">
+      <a href="/admin/" data-slot="button" data-variant="outline" data-size="sm" hx-boost="false">
+        <i data-lucide="database"></i> Django Admin
+      </a>
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showNewAccount = !showNewAccount; tab = 'users'">
+        <i data-lucide="user-plus"></i> Buat Akun Baru
+      </button>
+    </div>
+  </header>
 
-  <!-- Platform KPIs -->
-  <div class="portal-kpi-grid">
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Total Workspace</span>
-      <span class="portal-kpi-val">{{ total_weddings }}</span>
-    </div>
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Total Akun</span>
-      <span class="portal-kpi-val">{{ total_users }}</span>
-    </div>
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Akun WO Manager</span>
-      <span class="portal-kpi-val">{{ total_wo }}</span>
-    </div>
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Total Order Lunas</span>
-      <span class="portal-kpi-val">Rp {{ total_revenue|floatformat:0|intcomma }}</span>
-    </div>
-  </div>
-
-  <!-- Tabs Bar -->
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
-    <div style="display:inline-flex;gap:6px;padding:4px;border-radius:var(--radius-md);background:var(--muted);border:1px solid var(--border);">
-      <button type="button" data-slot="button" :data-variant="tab === 'workspaces' ? 'default' : 'ghost'" data-size="sm" @click="tab = 'workspaces'">
-        Semua Workspace ({{ total_weddings }})
-      </button>
-      <button type="button" data-slot="button" :data-variant="tab === 'users' ? 'default' : 'ghost'" data-size="sm" @click="tab = 'users'">
-        Akun &amp; Role ({{ total_users }})
-      </button>
-      <button type="button" data-slot="button" :data-variant="tab === 'activation' ? 'default' : 'ghost'" data-size="sm" @click="tab = 'activation'">
-        Aktivasi Akun{% if pending_users_count %} ({{ pending_users_count }} pending){% endif %}
-      </button>
-      <button type="button" data-slot="button" :data-variant="tab === 'orders' ? 'default' : 'ghost'" data-size="sm" @click="tab = 'orders'">
-        Order ({{ orders|length }})
-      </button>
+  <!-- Platform Bento KPIs -->
+  <section class="bento-kpi-grid" aria-label="Ringkasan platform">
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Total Workspace</span>
+        <span class="bento-kpi-icon"><i data-lucide="heart-handshake"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{{ total_weddings }}</span>
+      </div>
+      <div class="bento-kpi-sub">workspace pernikahan aktif</div>
     </div>
 
-    <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showNewAccount = !showNewAccount; tab = 'users'">
-      <i data-lucide="user-plus"></i> Buat Akun Baru
-    </button>
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Total Akun</span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="users"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{{ total_users }}</span>
+        {% if pending_users_count %}
+        <span class="bento-delta is-warn tabular-nums">{{ pending_users_count }} pending</span>
+        {% endif %}
+      </div>
+      <div class="bento-kpi-sub">pengguna terdaftar di sistem</div>
+    </div>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Akun WO Manager</span>
+        <span class="bento-kpi-icon is-warn"><i data-lucide="briefcase"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{{ total_wo }}</span>
+      </div>
+      <div class="bento-kpi-sub">partner wedding organizer</div>
+    </div>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Total Order Lunas</span>
+        <span class="bento-kpi-icon"><i data-lucide="wallet"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary tabular-nums">Rp {{ total_revenue|floatformat:0|intcomma }}</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">{{ orders|length }} transaksi &middot; {{ unused_codes_count }} kode siap</div>
+    </div>
+  </section>
+
+  <!-- Soft Bento Segmented Tabs -->
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div class="bento-tabs" role="tablist" aria-label="Menu Admin Console">
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'workspaces' }" @click="tab = 'workspaces'">
+        <span>Semua Workspace</span>
+        <span class="bento-card-count tabular-nums">{{ total_weddings }}</span>
+      </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'users' }" @click="tab = 'users'">
+        <span>Akun &amp; Role</span>
+        <span class="bento-card-count tabular-nums">{{ total_users }}</span>
+      </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'activation' }" @click="tab = 'activation'">
+        <span>Aktivasi Akun</span>
+        {% if pending_users_count %}<span class="bento-card-count tabular-nums">{{ pending_users_count }}</span>{% endif %}
+      </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'codes' }" @click="tab = 'codes'">
+        <span>Kode Aktivasi</span>
+        <span class="bento-card-count tabular-nums">{{ unused_codes_count }}</span>
+      </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'orders' }" @click="tab = 'orders'">
+        <span>Order</span>
+        <span class="bento-card-count tabular-nums">{{ orders|length }}</span>
+      </button>
+    </div>
   </div>
 
   <!-- Quick Create Account Form -->
@@ -227,14 +271,14 @@
       <div style="font-size:0.84rem;color:var(--muted-foreground);">
         Daftar seluruh akun untuk memantau status aktivasi dan mengaktifkan akun secara manual tanpa pembayaran QRIS.
       </div>
-      <div style="display:inline-flex;gap:4px;padding:3px;border-radius:var(--radius-md);background:var(--muted);border:1px solid var(--border);">
-        <button type="button" data-slot="button" :data-variant="actFilter === 'all' ? 'default' : 'ghost'" data-size="sm" @click="actFilter = 'all'">
-          Semua ({{ total_users }})
+      <div class="bento-tabs">
+        <button type="button" class="bento-tab" :class="{ 'is-active': actFilter === 'all' }" @click="actFilter = 'all'">
+          Semua <span class="bento-card-count tabular-nums">{{ total_users }}</span>
         </button>
-        <button type="button" data-slot="button" :data-variant="actFilter === 'pending' ? 'default' : 'ghost'" data-size="sm" @click="actFilter = 'pending'">
-          Belum Aktif ({{ pending_users_count }})
+        <button type="button" class="bento-tab" :class="{ 'is-active': actFilter === 'pending' }" @click="actFilter = 'pending'">
+          Belum Aktif <span class="bento-card-count tabular-nums">{{ pending_users_count }}</span>
         </button>
-        <button type="button" data-slot="button" :data-variant="actFilter === 'active' ? 'default' : 'ghost'" data-size="sm" @click="actFilter = 'active'">
+        <button type="button" class="bento-tab" :class="{ 'is-active': actFilter === 'active' }" @click="actFilter = 'active'">
           Aktif
         </button>
       </div>
@@ -307,7 +351,224 @@
     </div>
   </div>
 
-  <!-- TAB 4: Orders -->
+  <!-- TAB 4: Activation Codes (Clicky.id / Partner / WA) -->
+  <div x-show="tab === 'codes'" x-cloak hx-boost="false">
+    <!-- Batch Generator Card -->
+    <div data-slot="card" style="margin-bottom:16px;" x-data="{ genPlan: 'wedding_owner', genQty: 10, genAmount: 99000 }">
+      <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 data-slot="card-title">Generate Stok Kode Aktivasi</h2>
+          <p style="margin:3px 0 0;font-size:0.8rem;color:var(--muted-foreground);">Buat stok kode sekali pakai (<code>RNK-XXXX-XXXX</code>) untuk pembeli dari Clicky.id, Lynk.id, atau WhatsApp.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span data-slot="badge" data-variant="emerald">{{ unused_codes_count }} Tersedia</span>
+          <span data-slot="badge" data-variant="outline">{{ redeemed_codes_count }} Sudah Dipakai</span>
+        </div>
+      </div>
+      <div data-slot="card-content">
+        <form method="post" action="{% url 'core:admin_console' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="generate_codes" />
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Paket</label>
+              <select name="plan_type" class="wp-input" x-model="genPlan" @change="genAmount = (genPlan === 'wo_manager' ? 299000 : 99000)">
+                {% for val, label in plan_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Channel</label>
+              <select name="channel" class="wp-input">
+                {% for val, label in code_channel_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Jumlah Kode (1–100)</label>
+              <input type="number" name="quantity" class="wp-input font-mono" min="1" max="100" x-model.number="genQty" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Nominal Tercatat (Rp)</label>
+              <input type="number" name="amount" class="wp-input font-mono" min="0" x-model="genAmount" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;" x-show="genQty == 1" x-cloak>
+              <label>Kunci Email Pembeli (Opsional)</label>
+              <input type="email" name="locked_email" class="wp-input" placeholder="email@pembeli.com" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Catatan / Batch (Opsional)</label>
+              <input type="text" name="note" class="wp-input" placeholder="Misal: Stok Clicky Des 2026" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="sparkles"></i> Generate Kode Aktivasi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div style="font-size:0.82rem;color:var(--muted-foreground);">
+        Klik <strong>Copy Pesan WA</strong> pada kode <em>Belum Dipakai</em> untuk menyalin pesan klaim lengkap dengan link otomatis <code>/redeem/?code=...</code>.
+      </div>
+      <div class="bento-tabs">
+        <button type="button" class="bento-tab" :class="{ 'is-active': codeFilter === 'unused' }" @click="codeFilter = 'unused'">
+          Tersedia <span class="bento-card-count tabular-nums">{{ unused_codes_count }}</span>
+        </button>
+        <button type="button" class="bento-tab" :class="{ 'is-active': codeFilter === 'redeemed' }" @click="codeFilter = 'redeemed'">
+          Terpakai <span class="bento-card-count tabular-nums">{{ redeemed_codes_count }}</span>
+        </button>
+        <button type="button" class="bento-tab" :class="{ 'is-active': codeFilter === 'revoked' }" @click="codeFilter = 'revoked'">
+          Dicabut
+        </button>
+        <button type="button" class="bento-tab" :class="{ 'is-active': codeFilter === 'all' }" @click="codeFilter = 'all'">
+          Semua
+        </button>
+      </div>
+    </div>
+
+    <div class="portal-table-wrap">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th>Kode Aktivasi</th>
+            <th>Paket &amp; Channel</th>
+            <th>Kunci Email / Catatan</th>
+            <th>Status &amp; Pemakai</th>
+            <th style="text-align:right;">Aksi Cepat</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ac in activation_codes %}
+          <tr x-show="codeFilter === 'all' || codeFilter === '{{ ac.status }}'" x-data="{ editing: false }">
+            <td>
+              <strong class="font-mono" style="font-size:0.88rem;letter-spacing:0.5px;">{{ ac.code }}</strong>
+              <div style="font-size:0.74rem;color:var(--muted-foreground);" class="font-mono">Rp {{ ac.amount|floatformat:0|intcomma }} &middot; {{ ac.created_at|date:"d M Y" }}</div>
+            </td>
+            <td>
+              <div style="font-size:0.82rem;font-weight:600;">{{ ac.get_plan_type_display }}</div>
+              <span data-slot="badge" data-variant="outline" style="margin-top:3px;">{{ ac.get_channel_display }}</span>
+            </td>
+            <td style="min-width:190px;">
+              <div x-show="!editing">
+                {% if ac.locked_email %}
+                <div style="font-size:0.78rem;color:var(--foreground);"><i data-lucide="lock" style="width:12px;height:12px;display:inline;vertical-align:-1px;"></i> {{ ac.locked_email }}</div>
+                {% endif %}
+                {% if ac.note %}
+                <div style="font-size:0.76rem;color:var(--muted-foreground);">{{ ac.note }}</div>
+                {% endif %}
+                {% if not ac.locked_email and not ac.note %}
+                <span style="font-size:0.76rem;color:var(--muted-foreground);">Bebas (belum dikunci)</span>
+                {% endif %}
+              </div>
+              {% if ac.status == 'unused' %}
+              <form method="post" action="{% url 'core:admin_console' %}" x-show="editing" x-cloak style="display:flex;flex-direction:column;gap:6px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_code" />
+                <input type="hidden" name="code_id" value="{{ ac.pk }}" />
+                <input type="email" name="locked_email" class="wp-input" style="height:30px;font-size:0.78rem;" value="{{ ac.locked_email }}" placeholder="Kunci email pembeli (opsional)" />
+                <input type="text" name="note" class="wp-input" style="height:30px;font-size:0.78rem;" value="{{ ac.note }}" placeholder="Catatan / Order Clicky #" />
+                <div style="display:flex;gap:6px;">
+                  <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="editing = false">Batal</button>
+                </div>
+              </form>
+              {% endif %}
+            </td>
+            <td>
+              {% if ac.status == 'unused' %}
+              <span data-slot="badge" data-variant="emerald">Belum Dipakai</span>
+              {% elif ac.status == 'redeemed' %}
+              <span data-slot="badge" data-variant="secondary">Sudah Dipakai</span>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);margin-top:3px;">
+                {% if ac.redeemed_by %}<strong>{{ ac.redeemed_by.username }}</strong> ({{ ac.redeemed_by.email }}){% endif %}
+                {% if ac.redeemed_at %}<br/>{{ ac.redeemed_at|date:"d M Y H:i" }}{% endif %}
+                {% if ac.order %}<br/><span class="font-mono">{{ ac.order.order_code }}</span>{% endif %}
+              </div>
+              {% else %}
+              <span data-slot="badge" data-variant="amber">Dicabut</span>
+              {% endif %}
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              {% if ac.status == 'unused' %}
+              <div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                <button
+                  type="button"
+                  data-slot="button"
+                  data-variant="default"
+                  data-size="sm"
+                  @click="
+                    const link = window.location.origin + '/redeem/?code={{ ac.code|escapejs }}';
+                    const step2 = '{{ ac.plan_type }}' === 'wo_manager' ? '2. Isi nama WO & klik Aktifkan Akun' : '2. Isi nama pengantin & klik Aktifkan Akun';
+                    const msg = [
+                      'Halo Kak! Terima kasih sudah membeli {{ ac.get_plan_type_display|escapejs }} Rangkai.click.',
+                      '',
+                      'Kode Aktivasi Anda: *{{ ac.code|escapejs }}*',
+                      '',
+                      'Klik link berikut untuk langsung mengaktifkan akun (kode otomatis terisi):',
+                      link,
+                      '',
+                      '1. Daftar akun baru / Masuk',
+                      step2,
+                      '',
+                      'Kabari ya kalau ada kendala!'
+                    ].join('\n');
+                    navigator.clipboard.writeText(msg);
+                    copiedKey = 'wa-{{ ac.pk }}';
+                    setTimeout(() => { if (copiedKey === 'wa-{{ ac.pk }}') copiedKey = ''; }, 2000);
+                  "
+                >
+                  <i data-lucide="message-circle"></i>
+                  <span x-text="copiedKey === 'wa-{{ ac.pk }}' ? 'Tersalin!' : 'Copy Pesan WA'"></span>
+                </button>
+                <button
+                  type="button"
+                  data-slot="button"
+                  data-variant="outline"
+                  data-size="sm"
+                  @click="
+                    navigator.clipboard.writeText('{{ ac.code|escapejs }}');
+                    copiedKey = 'cd-{{ ac.pk }}';
+                    setTimeout(() => { if (copiedKey === 'cd-{{ ac.pk }}') copiedKey = ''; }, 1800);
+                  "
+                  title="Salin kode saja"
+                >
+                  <span x-text="copiedKey === 'cd-{{ ac.pk }}' ? 'Copied' : 'Kode'"></span>
+                </button>
+                <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="editing = !editing" title="Kunci email / edit catatan">
+                  <i data-lucide="pencil"></i>
+                </button>
+                <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Cabut kode {{ ac.code }}? Kode tidak akan bisa digunakan lagi.');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="revoke_code" />
+                  <input type="hidden" name="code_id" value="{{ ac.pk }}" />
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Cabut kode">
+                    <i data-lucide="ban"></i>
+                  </button>
+                </form>
+              </div>
+              {% else %}
+              <span style="font-size:0.76rem;color:var(--muted-foreground);">-</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--muted-foreground);padding:24px;">Belum ada kode aktivasi. Gunakan form di atas untuk generate stok kode pertama Anda.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: Orders -->
   <div x-show="tab === 'orders'" x-cloak>
     <div class="portal-table-wrap">
       <table class="portal-table">

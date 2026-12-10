@@ -1,95 +1,114 @@
-<!-- Out-of-band live updates for Checklist metrics & phase progress -->
-<div id="checklist-metrics" class="metric-strip" hx-swap-oob="true">
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i> Progres Keseluruhan
+<!-- Out-of-band live updates for Checklist navbar badge, KPI cards & phase progress -->
+<span id="checklist-nav-badge" data-slot="badge" data-variant="success" class="tabular-nums" hx-swap-oob="true">
+  <i data-lucide="check-circle-2"></i>
+  {{ overall_progress }}% Tuntas ({{ done_tasks }}/{{ total_tasks }})
+</span>
+
+<div id="checklist-metrics" class="bento-kpi-grid is-3" hx-swap-oob="true">
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Progres Keseluruhan</span>
+      <span class="bento-kpi-icon"><i data-lucide="check-circle-2"></i></span>
     </div>
-    <div class="metric-value" style="color: var(--wp-sage-main);">{{ overall_progress }}%</div>
-    <div class="metric-sub">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val is-primary metric-value tabular-nums">{{ overall_progress }}%</span>
+      <span class="bento-delta is-up tabular-nums">{{ done_tasks }}/{{ total_tasks }}</span>
+    </div>
+    <div class="cl-progress-track" style="margin-top: 2px;">
+      <div class="cl-progress-fill" style="width: {{ overall_progress }}%;"></div>
+    </div>
+    <div class="bento-kpi-sub metric-sub tabular-nums">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
   </div>
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="compass" style="width: 13px; height: 13px;"></i> Fase Aktif
+
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Fase Saat Ini</span>
+      <span class="bento-kpi-icon"><i data-lucide="compass"></i></span>
     </div>
-    <div class="metric-value" style="font-size: 1.15rem;">{{ current_phase_label|default:"Fase Awal" }}</div>
-    <div class="metric-sub">
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val" style="font-size: 1.25rem; line-height: 1.32;">{{ current_phase_label|default:"Fase Awal" }}</span>
+    </div>
+    <div class="bento-kpi-sub tabular-nums">
       {% if days_remaining is not None %}
-        <span style="font-weight: 600; color: var(--wp-gold-main);">D-{{ days_remaining }} Hari</span>
+        <strong>H-{{ days_remaining }} Hari</strong> menuju Hari-H
       {% else %}
-        Tanggal belum diset
+        Tanggal pernikahan belum diset
       {% endif %}
     </div>
   </div>
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="flag" style="width: 13px; height: 13px;"></i> Fokus Penyelesaian
+
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Fokus Penyelesaian</span>
+      <span class="bento-kpi-icon {% if total_overdue_tasks > 0 %}is-warn{% endif %}"><i data-lucide="flag"></i></span>
     </div>
-    <div class="metric-value" style="{% if total_overdue_tasks > 0 %}color: var(--wp-gold-dark);{% else %}color: var(--wp-sage-main);{% endif %}">
-      {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val {% if total_overdue_tasks > 0 %}{% else %}is-primary{% endif %}" style="font-size: 1.25rem; line-height: 1.32; {% if total_overdue_tasks > 0 %}color: var(--warning);{% endif %}">
+        {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
+      </span>
     </div>
-    <div class="metric-sub">
-      {% if total_overdue_tasks > 0 %}Prioritaskan bersama pasangan{% else %}Jadwal berjalan sesuai rencana{% endif %}
+    <div class="bento-kpi-sub">
+      {% if total_overdue_tasks > 0 %}Prioritaskan tugas yang melewati jadwal{% else %}Jadwal persiapan berjalan sesuai rencana{% endif %}
     </div>
   </div>
 </div>
 
 {% for phase_key, phase_data in grouped_tasks.items %}
-<span id="phase-rail-dot-inner-{{ phase_key }}" hx-swap-oob="true">{% if phase_data.progress == 100 and phase_data.total > 0 %}✓{% else %}{{ phase_data.step_num }}{% endif %}</span>
-
-<div id="phase-rail-card-{{ phase_key }}" class="phase-rail-card" hx-swap-oob="true">
-  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;">
-    <span style="font-weight: 600; font-size: 0.84rem; color: var(--wp-text-main); line-height: 1.3;">
-      {{ phase_data.label }}
-    </span>
-    <span class="tabular-nums"
-          style="font-size: 0.76rem; font-weight: 700; flex-shrink: 0; color: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-text-secondary){% endif %};">
+<div id="phase-rail-card-{{ phase_key }}" style="display:flex;flex-direction:column;gap:5px;width:100%;" hx-swap-oob="true">
+  <div class="cl-phase-btn-top">
+    <div class="cl-phase-btn-left">
+      <span class="cl-phase-step-badge tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
+        <span id="phase-rail-dot-inner-{{ phase_key }}">{% if phase_data.progress == 100 and phase_data.total > 0 %}✓{% else %}{{ phase_data.step_num }}{% endif %}</span>
+      </span>
+      <span class="cl-phase-label">{{ phase_data.label }}</span>
+    </div>
+    <span class="cl-phase-pct tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
       {{ phase_data.progress }}%
     </span>
   </div>
-
-  <div style="height: 4px; width: 100%; background: var(--wp-border-light); border-radius: 999px; overflow: hidden;">
-    <div style="height: 100%; width: {{ phase_data.progress }}%; background: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-gold-main){% endif %}; transition: width 0.3s ease;"></div>
-  </div>
-
-  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-    <span class="text-muted tabular-nums" style="font-size: 0.75rem;">
-      {{ phase_data.done }}/{{ phase_data.total }} selesai
-    </span>
+  <div class="cl-phase-sub">
+    <span class="font-mono tabular-nums">{{ phase_data.range_display }}</span>
     {% if phase_data.is_current %}
-      <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 6px;"><span class="dot"></span> Fase Aktif</span>
+      <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Aktif</span>
     {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-      <span class="status-pill status-warning" style="font-size: 0.75rem; padding: 1px 6px;"><span class="dot"></span> {{ phase_data.overdue_count }} Tertunda</span>
+      <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
     {% elif phase_data.progress == 100 and phase_data.total > 0 %}
-      <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 6px;">Tuntas</span>
+      <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Tuntas</span>
+    {% else %}
+      <span class="tabular-nums">{{ phase_data.done }}/{{ phase_data.total }}</span>
     {% endif %}
   </div>
-</div>
-
-<div id="phase-detail-header-stats-{{ phase_key }}" hx-swap-oob="true">
-  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-    <span class="badge badge-sage tabular-nums" style="font-size: 0.75rem;">Tahap {{ phase_data.step_num }} dari {{ phase_count }}</span>
-    <h2 style="margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--wp-text-main);">
-      {{ phase_data.label }}
-    </h2>
-    {% if phase_data.is_current %}
-      <span class="status-pill status-done"><span class="dot"></span> Fase Aktif Saat Ini</span>
-    {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-      <span class="status-pill status-warning"><span class="dot"></span> {{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
-    {% elif phase_data.progress == 100 and phase_data.total > 0 %}
-      <span class="status-pill status-done"><span class="dot"></span> Semua Tugas Tuntas</span>
-    {% endif %}
-  </div>
-  <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
-    <span class="text-muted tabular-nums" style="font-size: 0.78rem;">
-      <strong>{{ phase_data.done }}</strong> dari <strong>{{ phase_data.total }}</strong> tugas selesai ({{ phase_data.progress }}%)
-    </span>
-    <div style="width: 180px; max-width: 100%; height: 6px; background: var(--wp-border-light); border-radius: 999px; overflow: hidden;">
-      <div style="height: 100%; width: {{ phase_data.progress }}%; background: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-gold-main){% endif %}; transition: width 0.3s ease;"></div>
+  <div class="cl-phase-bar-wrap">
+    <div class="cl-progress-track is-thin">
+      <div class="cl-progress-fill" style="width: {{ phase_data.progress }}%;"></div>
     </div>
   </div>
 </div>
 
-<span id="all-phase-header-stats-{{ phase_key }}" class="text-muted tabular-nums" style="font-size: 0.76rem;" hx-swap-oob="true">{{ phase_data.done }}/{{ phase_data.total }} selesai ({{ phase_data.progress }}%)</span>
+<div id="phase-detail-header-stats-{{ phase_key }}" style="min-width:0;flex:1;" hx-swap-oob="true">
+  <div class="cl-sheet-title-row">
+    <h2 class="cl-sheet-title">{{ phase_data.label }}</h2>
+    <span data-slot="badge" data-variant="emerald" class="tabular-nums">Tahap {{ phase_data.step_num }}/{{ phase_count }}</span>
+    <span data-slot="badge" data-variant="outline" class="font-mono tabular-nums">{{ phase_data.range_display }}</span>
+    {% if phase_data.is_current %}
+      <span data-slot="badge" data-variant="emerald">Fase Aktif</span>
+    {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
+      <span data-slot="badge" data-variant="amber">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
+    {% elif phase_data.progress == 100 and phase_data.total > 0 %}
+      <span data-slot="badge" data-variant="emerald">Tuntas</span>
+    {% endif %}
+  </div>
+  <div class="cl-sheet-progress-row">
+    <div class="cl-progress-track" style="width:160px;flex-shrink:0;">
+      <div class="cl-progress-fill" style="width: {{ phase_data.progress }}%;"></div>
+    </div>
+    <span class="cl-sheet-progress-text tabular-nums">
+      <strong style="color:var(--foreground);">{{ phase_data.done }}</strong> / {{ phase_data.total }} selesai ({{ phase_data.progress }}%)
+    </span>
+  </div>
+</div>
+
+<span id="all-phase-header-stats-{{ phase_key }}" class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--muted-foreground);" hx-swap-oob="true">{{ phase_data.done }}/{{ phase_data.total }} ({{ phase_data.progress }}%)</span>
 {% endfor %}
 
 {% if oob_guide_update %}
@@ -99,34 +118,31 @@
 {% if oob_phase_list_key %}
   {% for phase_key, phase_data in grouped_tasks.items %}
     {% if phase_key == oob_phase_list_key or phase_key == oob_second_phase_list_key %}
-    <div id="phase-tasks-{{ phase_key }}" hx-swap-oob="true">
+    <div id="phase-tasks-{{ phase_key }}" class="cl-task-list" hx-swap-oob="true">
       {% for task in phase_data.tasks %}
         {% include 'operations/partials/task_item.html' with task=task %}
       {% empty %}
-      <div style="padding: 28px 20px; text-align: center; color: var(--wp-text-muted); border: 1px dashed var(--wp-border-strong); border-radius: var(--wp-radius-sm); background: var(--wp-bg-surface-subtle);">
-        <i data-lucide="lightbulb" style="width: 24px; height: 24px; margin-bottom: 6px; color: var(--wp-gold-main);"></i>
-        <p style="margin: 0 0 6px; font-size: 0.88rem; font-weight: 600; color: var(--wp-text-main);">
-          Fase <strong>{{ phase_data.label }}</strong> masih kosong (0 tugas)
-        </p>
-        <p style="margin: 0 0 12px; font-size: 0.78rem;">
-          Tambahkan tugas manual atau pilih rekomendasi dari <strong>Panduan & Ide Tugas Penting</strong> agar tidak ada persiapan yang terlewat.
-        </p>
-        <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-gold btn-sm" @click="openAddTask('{{ phase_key }}')">
-            <i data-lucide="plus"></i> Tambah Tugas Manual
+      <div class="cl-empty" data-slot="empty">
+        <div class="cl-empty-icon"><i data-lucide="clipboard-list" style="width:18px;height:18px;"></i></div>
+        <h3>Fase {{ phase_data.label }} masih kosong</h3>
+        <p>Tambahkan tugas baru secara manual atau ambil inspirasi dari Katalog Ide Tugas Penting.</p>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddTask('{{ phase_key }}')">
+            <i data-lucide="plus"></i> Tambah Tugas
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" @click="showGuide = true; $nextTick(() => document.getElementById('smart-guide-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))">
-            <i data-lucide="book-open"></i> Buka Panduan Tugas Penting
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                  @click="showGuide = true; $nextTick(() => { if(window.lucide) lucide.createIcons(); document.getElementById('smart-guide-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); })">
+            <i data-lucide="lightbulb"></i> Buka Ide Tugas
           </button>
         </div>
       </div>
       {% endfor %}
     </div>
-    <div id="all-phase-tasks-{{ phase_key }}" hx-swap-oob="true">
+    <div id="all-phase-tasks-{{ phase_key }}" class="cl-task-list" hx-swap-oob="true">
       {% for task in phase_data.tasks %}
         {% include 'operations/partials/task_item.html' with task=task %}
       {% empty %}
-        <p class="text-muted" style="font-size: 0.8rem; margin: 6px 0;">Tidak ada tugas di fase ini.</p>
+        <div style="padding:14px 20px;font-size:0.8rem;color:var(--muted-foreground);">Tidak ada tugas di fase ini.</div>
       {% endfor %}
     </div>
     {% endif %}

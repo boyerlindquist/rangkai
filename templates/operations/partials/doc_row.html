@@ -1,6 +1,10 @@
-<tr id="doc-{{ doc.pk }}">
-  <td style="padding-left: 20px; font-weight: 500;">{{ doc.name }}</td>
-  <td><span class="status-pill">{{ doc.get_party_display }}</span></td>
+<tr id="doc-{{ doc.pk }}"
+    data-search="{{ doc.name|lower }} {{ doc.get_party_display|lower }} {{ doc.notes|default:''|lower }}"
+    x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
+  <td style="padding-left: 20px; font-weight: 500; color: var(--foreground);">{{ doc.name }}</td>
+  <td>
+    <span data-slot="badge" data-variant="secondary">{{ doc.get_party_display }}</span>
+  </td>
   <td style="white-space: nowrap;">
     <form style="margin: 0; display: inline-block;">
       {% csrf_token %}
@@ -10,9 +14,9 @@
              postUrl: '{% url 'operations-checklist:toggle_document' doc.pk %}',
              paramName: 'status',
              options: [
-               { value: 'none', label: 'Belum Ada', pillClass: 'status-danger', dot: 'var(--wp-terracotta-main)' },
+               { value: 'none', label: 'Belum Ada', pillClass: 'status-danger', dot: 'var(--destructive)' },
                { value: 'process', label: 'Sedang Diurus', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'done', label: 'Lengkap', pillClass: 'status-done', dot: 'var(--wp-sage-main)' }
+               { value: 'done', label: 'Lengkap', pillClass: 'status-done', dot: 'var(--primary)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -56,28 +60,34 @@
       </div>
     </form>
   </td>
-  <td class="text-secondary" style="font-size: 0.82rem;">{{ doc.notes|default:"—" }}</td>
+  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ doc.notes|default:"—" }}</td>
   <td style="text-align: right; padding-right: 20px;">
-    <div style="display: inline-flex; gap: 4px;">
+    <div style="display: inline-flex; gap: 2px;">
       <button type="button"
-              class="btn btn-ghost btn-icon btn-sm"
-              style="color: var(--wp-gold-main);"
+              data-slot="button"
+              data-variant="ghost"
+              data-size="icon-sm"
+              style="color: var(--muted-foreground);"
               hx-get="{% url 'operations-checklist:update_document' doc.pk %}"
               hx-target="#doc-{{ doc.pk }}"
               hx-swap="outerHTML"
-              title="Edit Dokumen">
-        <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+              title="Edit Dokumen"
+              aria-label="Edit Dokumen">
+        <i data-lucide="pencil"></i>
       </button>
       <button type="button"
-              class="btn btn-ghost btn-icon btn-sm"
-              style="color: var(--wp-text-muted);"
+              data-slot="button"
+              data-variant="ghost"
+              data-size="icon-sm"
+              class="cl-action-danger"
               hx-post="{% url 'operations-checklist:delete_document' doc.pk %}"
               hx-confirm="Hapus dokumen '{{ doc.name }}'?"
               hx-target=".main-content"
               hx-select=".main-content"
               hx-swap="outerHTML show:none"
-              title="Hapus Dokumen">
-        <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+              title="Hapus Dokumen"
+              aria-label="Hapus Dokumen">
+        <i data-lucide="trash-2"></i>
       </button>
     </div>
   </td>

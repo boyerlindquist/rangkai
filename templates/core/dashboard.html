@@ -4,15 +4,8 @@
 {% block breadcrumb %}Ringkasan{% endblock %}
 
 {% block header_actions %}
-{% if days_remaining is not None %}
-<span data-slot="badge" data-variant="success" class="tabular-nums">
-  <i data-lucide="calendar-heart"></i>
-  H-{{ days_remaining }} Hari
-</span>
-{% endif %}
 <div data-slot="dropdown-menu" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
   <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="open = !open" :aria-expanded="open">
-    <i data-lucide="zap"></i>
     <span>Pintasan</span>
     <i data-lucide="chevron-down" style="width: 13px; height: 13px; opacity: 0.7;"></i>
   </button>
@@ -38,362 +31,418 @@
     </a>
     {% endif %}
     <a href="{% url 'operations-checklist:checklist' %}" data-slot="dropdown-menu-item" @click="open = false">
-      <i data-lucide="check-square"></i> Timeline &amp; Tugas
+      <i data-lucide="check-square"></i> Daftar Tugas
     </a>
     <a href="{% url 'operations-hub:operations_hub' %}" data-slot="dropdown-menu-item" @click="open = false">
-      <i data-lucide="settings-2"></i> Logistik Hari-H
+      <i data-lucide="clock"></i> Rundown &amp; Hari-H
     </a>
   </div>
 </div>
 {% endblock %}
 
 {% block content %}
-<div class="ui-page-container">
-  <div class="dash-stack">
-    <!-- Page Heading -->
-    <div class="dash-page-head" id="guide-overview">
-      <div>
-        <h1 class="dash-page-title">Ringkasan Persiapan</h1>
-        <p class="dash-page-subtitle">
-          {% if is_couple %}
-          Pantau langkah prioritas, keseimbangan anggaran, dan kesiapan hari bahagia Anda dengan tenang.
-          {% else %}
-          Pantau progres persiapan, daftar tamu, dan koordinasi operasional pernikahan <strong>{{ wedding }}</strong>.
-          {% endif %}
-        </p>
+<div class="bento-page">
+
+  <!-- Page Header -->
+  <header class="bento-head" id="guide-overview">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Ringkasan</h1>
+      {% if wedding %}
+      <span class="bento-pill-meta">
+        <span>{{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}</span>
+        {% if wedding.wedding_date %}
+        <span>·</span>
+        <span>{{ wedding.wedding_date|date:"d M Y" }}</span>
+        {% endif %}
+        {% if days_remaining is not None %}
+        <span>·</span>
+        <strong>H-{{ days_remaining }}</strong>
+        {% endif %}
+      </span>
+      {% endif %}
+    </div>
+    <div class="bento-actions" id="guide-quick-actions" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
+      <a href="{% url 'operations-checklist:checklist' %}" data-slot="button" data-variant="outline">
+        <i data-lucide="check-square"></i>
+        <span>Daftar Tugas</span>
+      </a>
+      {% if can_access_finance %}
+      <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="default">
+        <i data-lucide="wallet"></i>
+        <span>Kelola Anggaran</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if tutorial_ctx and tutorial_ctx.status == 'not_started' %}
+  <!-- Soft Tactile Tutorial Banner Card -->
+  <div id="wp-tutorial-welcome-card" class="bento-banner">
+    <div style="min-width: 0; flex: 1;">
+      <div style="font-size: 0.94rem; font-weight: 650; color: var(--foreground);">Baru mulai di Rangkai? Coba tur praktik 3 menit</div>
+      <div style="font-size: 0.8rem; color: var(--muted-foreground); margin-top: 3px; line-height: 1.45;">
+        Isi data asli atau pakai data contoh sekali klik untuk melihat bagaimana semua modul saling terhubung otomatis.
       </div>
-      <div class="dash-head-actions" id="guide-quick-actions" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
-        <a href="{% url 'operations-checklist:checklist' %}" data-slot="button" data-variant="outline" data-size="sm">
-          <i data-lucide="check-square"></i> Timeline &amp; Tugas
-        </a>
-        {% if can_access_finance %}
-        <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="default" data-size="sm">
-          <i data-lucide="wallet"></i> Kelola Anggaran
-        </a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button type="button" data-slot="button" data-variant="default" data-size="sm"
+              onclick="window.RangkaiTutorial && window.RangkaiTutorial.start()">
+        <i data-lucide="play-circle"></i> Mulai Tur Praktik
+      </button>
+      <button type="button" data-slot="button" data-variant="ghost" data-size="sm"
+              onclick="window.RangkaiTutorial && window.RangkaiTutorial.dismiss()">
+        Nanti saja
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Row 1: 4 Pillowy Soft Tactile KPI Bento Cards -->
+  <section class="bento-kpi-grid {% if not can_access_finance %}is-3{% endif %}" id="guide-dday" aria-label="Ringkasan metrik utama">
+    <!-- KPI 1: Hitung Mundur -->
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Hitung Mundur</span>
+        <span class="bento-kpi-icon"><i data-lucide="calendar-heart"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary">
+          {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}—{% endif %}
+        </span>
+        {% if days_remaining is not None %}
+        <span class="bento-delta is-up">H-{{ days_remaining }}</span>
         {% endif %}
       </div>
+      {% if current_phase %}
+      <a href="{% url 'calendar' %}"
+         hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+         class="bento-kpi-sub"
+         style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--foreground); font-weight: 550;"
+         title="Lihat posisi fase di Kalender ({{ current_phase.range_display }})">
+        <span style="width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; background: {% if current_phase.color == 'blue' %}#2563eb{% elif current_phase.color == 'violet' %}#7c3aed{% elif current_phase.color == 'amber' %}#d97706{% elif current_phase.color == 'rose' %}#e11d48{% elif current_phase.color == 'teal' %}#0d9488{% elif current_phase.color == 'slate' %}#475569{% else %}var(--primary){% endif %};"></span>
+        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_phase.label }}</span>
+      </a>
+      {% else %}
+      <div class="bento-kpi-sub">
+        {% if days_remaining is not None %}menuju hari pernikahan{% else %}Atur tanggal di Pengaturan{% endif %}
+      </div>
+      {% endif %}
     </div>
 
-    {% if tutorial_ctx and tutorial_ctx.status == 'not_started' %}
-    <!-- First-Run Interactive Guided Tutorial Welcome Banner -->
-    <div id="wp-tutorial-welcome-card" data-slot="card" style="padding: 16px 20px; border-color: var(--primary-border); background: color-mix(in srgb, var(--primary) 6%, var(--card));">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;">
-        <div style="min-width: 0; flex: 1;">
-          <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <span data-slot="badge" data-variant="emerald">Tur Praktik · 3 Menit</span>
-          </div>
-          <div style="font-size:0.95rem;font-weight:650;color:var(--foreground);">Baru pertama kali di Rangkai? Coba isi data &amp; lihat efeknya langsung!</div>
-          <div style="font-size:0.81rem;color:var(--muted-foreground);margin-top:3px;line-height:1.5;">
-            Kamu bisa langsung isi data asli <strong>atau</strong> pakai data contoh (bisa dihapus otomatis di akhir tur) untuk melihat bagaimana
-            {% if can_access_savings %}Tabungan, Anggaran, Vendor, Tamu, dan Tugas{% elif can_access_vendors %}Vendor, Tamu, dan Tugas{% else %}Tamu dan Tugas{% endif %}
-            saling terhubung otomatis.
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;align-self:center;">
-          <button type="button" data-slot="button" data-variant="default" data-size="sm"
-                  onclick="window.RangkaiTutorial && window.RangkaiTutorial.start()">
-            <i data-lucide="play-circle"></i> Mulai Tur Praktik
-          </button>
-          <button type="button" data-slot="button" data-variant="ghost" data-size="sm"
-                  onclick="window.RangkaiTutorial && window.RangkaiTutorial.dismiss()">
-            Nanti saja
-          </button>
-        </div>
+    {% if can_access_finance %}
+    <!-- KPI 2: Sisa Anggaran -->
+    <div class="bento-kpi" id="guide-budget-rem">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Sisa Ruang Anggaran</span>
+        <span class="bento-kpi-icon"><i data-lucide="wallet"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">Rp {{ budget_remaining|intcomma }}</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> / Rp {{ total_actual|intcomma }}
       </div>
     </div>
     {% endif %}
 
-    <!-- KPI Metric Grid -->
-    <div class="dash-kpi-grid {% if not can_access_finance %}is-crew{% endif %}" id="guide-dday">
-      <!-- Hitung Mundur -->
-      <div data-slot="card" data-size="sm">
-        <div data-slot="card-header">
-          <div data-slot="card-title">Hitung Mundur</div>
-          <div data-slot="card-action">
-            <span class="dash-kpi-icon"><i data-lucide="calendar-heart"></i></span>
-          </div>
-        </div>
-        <div data-slot="card-content">
-          <div class="dash-kpi-value is-primary">
-            {% if days_remaining is not None %}{{ days_remaining }} <span class="dash-kpi-unit">Hari</span>{% else %}-{% endif %}
-          </div>
-          {% if current_phase %}
-          <a href="{% url 'calendar' %}"
+    <!-- KPI 3: Konfirmasi Tamu -->
+    <div class="bento-kpi" id="guide-rsvp">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Konfirmasi Tamu</span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="users"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">{{ guest_stats.attending|default:"0" }}</span>
+        <span class="bento-delta is-up">{{ guest_stats.attending_pax|default:"0" }} pax</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        dari {{ guest_stats.total_guests|default:"0" }} undangan terdaftar
+      </div>
+    </div>
+
+    <!-- KPI 4: Kesiapan Tugas -->
+    <div class="bento-kpi" id="guide-task-prog">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Kesiapan Tugas</span>
+        <span class="bento-kpi-icon"><i data-lucide="check-circle-2"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val">{{ task_progress }}%</span>
+        <span class="bento-delta is-neutral">{{ task_stats.done }}/{{ task_stats.total }}</span>
+      </div>
+      <div class="bento-kpi-sub">langkah persiapan telah tuntas</div>
+    </div>
+  </section>
+
+  <!-- Row 2: Asymmetric 2:1 Soft Tactile Bento Workspace -->
+  <div class="bento-grid-2-1">
+
+    <!-- LEFT COLUMN (2/3): Hero Financial Flow + Spacious Task Focus -->
+    <div class="bento-col">
+      {% if can_access_finance %}
+      <section class="bento-card" id="guide-sankey">
+        <div class="bento-card-head">
+          <h2 class="bento-card-title">Distribusi Budget Aktual</h2>
+          <a href="{% url 'finances:dashboard' %}"
              hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
-             class="dash-kpi-sub"
-             style="display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--foreground);font-weight:500;margin-top:4px;"
-             title="Lihat posisi fase di Kalender ({{ current_phase.range_display }})">
-            <span style="width:3px;height:14px;border-radius:9999px;flex-shrink:0;background:{% if current_phase.color == 'blue' %}#2563eb{% elif current_phase.color == 'violet' %}#7c3aed{% elif current_phase.color == 'amber' %}#d97706{% elif current_phase.color == 'rose' %}#e11d48{% elif current_phase.color == 'teal' %}#0d9488{% elif current_phase.color == 'slate' %}#475569{% else %}var(--primary){% endif %};"></span>
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ current_phase.label }}</span>
+             data-slot="button" data-variant="ghost" data-size="sm">
+            Buka Anggaran <i data-lucide="arrow-up-right"></i>
           </a>
-          {% else %}
-          <div class="dash-kpi-sub">
-            {% if days_remaining is not None %}menuju hari pernikahan{% else %}Atur tanggal di Pengaturan{% endif %}
-          </div>
-          {% endif %}
         </div>
-      </div>
 
-      <!-- Sisa Ruang Anggaran (Finance-permitted roles only) -->
-      {% if can_access_finance %}
-      <div data-slot="card" data-size="sm" id="guide-budget-rem">
-        <div data-slot="card-header">
-          <div data-slot="card-title">Sisa Ruang Anggaran</div>
-          <div data-slot="card-action">
-            <span class="dash-kpi-icon"><i data-lucide="wallet"></i></span>
+        <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;">
+          <span class="bento-kpi-val" style="font-size: 1.8rem;">Rp {{ total_actual|intcomma }}</span>
+          <span class="bento-delta is-up">Terbayar Rp {{ total_paid|intcomma }}</span>
+        </div>
+
+        {% if sankey_data_json and sankey_data_json != '[]' %}
+        <div style="width: 100%; padding-top: 4px;">
+          <div id="sankey_chart" style="width: 100%; height: 260px;"></div>
+        </div>
+        {% else %}
+        <div class="arch-empty" style="padding: 36px 16px;">
+          <p class="arch-empty-title">Belum ada data pengeluaran aktual</p>
+          <p class="arch-empty-desc">Catat item di Anggaran &amp; Kas untuk memvisualisasikan distribusi dana pernikahan.</p>
+        </div>
+        {% endif %}
+
+        <!-- 3-Segment Tactile Breakdown Bar -->
+        <div class="bento-seg-wrap">
+          <div class="bento-seg-item">
+            <span class="bento-seg-val">Rp {{ total_paid|intcomma }}</span>
+            <span class="bento-seg-label">Sudah Dibayarkan</span>
+            <div class="bento-seg-bar"><span style="width: 100%; background: var(--primary);"></span></div>
+          </div>
+          <div class="bento-seg-item">
+            <span class="bento-seg-val">Rp {{ budget_remaining|intcomma }}</span>
+            <span class="bento-seg-label">Sisa Ruang Anggaran</span>
+            <div class="bento-seg-bar"><span style="width: 72%; background: #22b588;"></span></div>
+          </div>
+          <div class="bento-seg-item">
+            <span class="bento-seg-val">{{ booked_vendors|length }} Vendor</span>
+            <span class="bento-seg-label">Sudah Berstatus Booked</span>
+            <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: #e69d2c;"></span></div>
           </div>
         </div>
-        <div data-slot="card-content">
-          <div class="dash-kpi-value">Rp {{ budget_remaining|intcomma }}</div>
-          <div class="dash-kpi-sub tabular-nums">Terbayar Rp {{ total_paid|intcomma }} dari Rp {{ total_actual|intcomma }}</div>
-        </div>
-      </div>
+      </section>
       {% endif %}
 
-      <!-- Konfirmasi Tamu -->
-      <div data-slot="card" data-size="sm" id="guide-rsvp">
-        <div data-slot="card-header">
-          <div data-slot="card-title">Konfirmasi Tamu</div>
-          <div data-slot="card-action">
-            <span class="dash-kpi-icon"><i data-lucide="users"></i></span>
-          </div>
+      <!-- Spacious Task Focus Card -->
+      <section class="bento-card" id="guide-active-tasks">
+        <div class="bento-card-head">
+          <h2 class="bento-card-title">
+            Fokus Persiapan
+            {% if active_tasks %}<span class="bento-card-count">{{ active_tasks|length }}</span>{% endif %}
+          </h2>
+          <a href="{% url 'operations-checklist:checklist' %}"
+             hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+             data-slot="button" data-variant="ghost" data-size="sm">
+            Lihat Semua <i data-lucide="arrow-up-right"></i>
+          </a>
         </div>
-        <div data-slot="card-content">
-          <div class="dash-kpi-value">{{ guest_stats.attending|default:"0" }}</div>
-          <div class="dash-kpi-sub tabular-nums">dari {{ guest_stats.total|default:"0" }} undangan ({{ guest_stats.attending_pax|default:"0" }} pax)</div>
-        </div>
-      </div>
 
-      <!-- Kesiapan Tugas -->
-      <div data-slot="card" data-size="sm" id="guide-task-prog">
-        <div data-slot="card-header">
-          <div data-slot="card-title">Kesiapan Tugas</div>
-          <div data-slot="card-action">
-            <span class="dash-kpi-icon"><i data-lucide="check-circle-2"></i></span>
+        {% if active_tasks %}
+        <div class="bento-list">
+          {% for task in active_tasks %}
+          <div class="bento-row">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+              <button type="button"
+                      data-slot="checkbox"
+                      data-state="{% if task.status == 'in_progress' %}indeterminate{% else %}unchecked{% endif %}"
+                      onclick="this.setAttribute('data-state','checked'); this.innerHTML='<svg viewBox=\'0 0 24 24\' width=\'13\' height=\'13\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'20 6 9 17 4 12\'></polyline></svg>'; var row=this.closest('.bento-row'); if(row){ row.style.opacity='0.45'; var t=row.querySelector('.arch-row-title'); if(t) t.style.textDecoration='line-through'; }"
+                      hx-post="{% url 'operations-checklist:toggle_task' task.pk %}?from=dashboard"
+                      hx-target=".main-content"
+                      hx-select=".main-content"
+                      hx-swap="outerHTML show:none"
+                      title="Tandai tugas selesai"
+                      aria-label="Tandai selesai: {{ task.title }}">
+                {% if task.status == 'in_progress' %}<i data-lucide="clock"></i>{% endif %}
+              </button>
+              <span class="arch-row-title" style="font-weight: 550;">{{ task.title }}</span>
+            </div>
+            <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;">
+              {% if task.is_critical %}
+              <span class="bento-delta is-warn">Prioritas</span>
+              {% endif %}
+              <span style="font-size: 0.77rem; color: var(--muted-foreground);">
+                {% if task.assignee == 'groom' %}Pria{% elif task.assignee == 'bride' %}Wanita{% elif task.assignee == 'family' %}WO / Kel.{% else %}Berdua{% endif %}
+              </span>
+            </div>
           </div>
+          {% endfor %}
         </div>
-        <div data-slot="card-content">
-          <div class="dash-kpi-value">{{ task_progress }}%</div>
-          <div data-slot="progress" style="margin-top: 8px;" aria-label="Progres kesiapan tugas {{ task_progress }} persen">
-            <div data-slot="progress-indicator" style="width: {{ task_progress }}%;"></div>
-          </div>
-          <div class="dash-kpi-sub tabular-nums">{{ task_stats.done }} dari {{ task_stats.total }} langkah tuntas</div>
+        {% else %}
+        <div class="arch-empty">
+          <p class="arch-empty-title">Semua tugas aktif sudah tuntas</p>
+          <p class="arch-empty-desc">Seluruh langkah pada fase persiapan saat ini telah diselesaikan.</p>
         </div>
-      </div>
+        {% endif %}
+      </section>
     </div>
 
-    <!-- Actionable Split Grid: Pembayaran & Fokus Tugas -->
-    <div class="dash-split-grid {% if not can_access_finance %}is-single{% endif %}">
-      {% if can_access_finance %}
-      <section data-slot="card" data-flush="true" id="guide-attention">
-        <div data-slot="card-header" class="has-border">
-          <div>
-            <div data-slot="card-title">Jadwal Pembayaran Perlu Tindak Lanjut</div>
-            <div data-slot="card-description">Termin vendor yang mendekati atau melewati jatuh tempo.</div>
-          </div>
-          <div data-slot="card-action">
-            <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="ghost" data-size="sm">
-              Buka Kas <i data-lucide="arrow-up-right"></i>
-            </a>
-          </div>
+    <!-- RIGHT COLUMN (1/3): Radial Arc Gauge + Due Payments + Booked Vendors -->
+    <div class="bento-col">
+
+      <!-- Widget 1: 24-Segment Radial Readiness Arc Gauge (Shopeers Signature!) -->
+      <section class="bento-card"
+               x-data="{
+                 pct: {{ task_progress|default:0 }},
+                 init() {
+                   const svg = this.$refs.gaugeSvg;
+                   if (!svg) return;
+                   svg.innerHTML = '';
+                   const total = 24;
+                   const activeCount = Math.round((this.pct / 100) * total);
+                   const ns = 'http://www.w3.org/2000/svg';
+                   const cx = 110, cy = 104, r1 = 74, r2 = 96;
+                   for (let i = 0; i < total; i++) {
+                     const angle = -180 + (i / (total - 1)) * 180;
+                     const rad = (angle * Math.PI) / 180;
+                     const line = document.createElementNS(ns, 'line');
+                     line.setAttribute('x1', (cx + r1 * Math.cos(rad)).toFixed(2));
+                     line.setAttribute('y1', (cy + r1 * Math.sin(rad)).toFixed(2));
+                     line.setAttribute('x2', (cx + r2 * Math.cos(rad)).toFixed(2));
+                     line.setAttribute('y2', (cy + r2 * Math.sin(rad)).toFixed(2));
+                     const active = i < activeCount;
+                     line.setAttribute('stroke', active ? 'var(--primary)' : 'var(--secondary-hover)');
+                     if (active) line.setAttribute('stroke-opacity', (0.55 + (i / total) * 0.45).toFixed(2));
+                     line.setAttribute('stroke-width', '6.5');
+                     line.setAttribute('stroke-linecap', 'round');
+                     svg.appendChild(line);
+                   }
+                 }
+               }">
+        <div class="bento-card-head">
+          <h2 class="bento-card-title">Kesiapan Pernikahan</h2>
         </div>
 
-        <div class="dash-scroll-body">
-          {% if overdue_items %}
-          <div class="dash-list">
-            {% for item in overdue_items %}
-            <div class="dash-row">
-              <div class="dash-row-main">
-                <div class="dash-row-text">
-                  <div class="dash-row-title">{{ item.name }}</div>
-                  <div class="dash-row-meta">
-                    <span data-slot="badge" data-variant="warning" class="tabular-nums">Jatuh Tempo: {{ item.due_date }}</span>
-                    <span class="tabular-nums">Sisa Rp {{ item.remaining|intcomma }}</span>
-                  </div>
+        <div class="bento-gauge-box">
+          <div class="bento-gauge-svg-wrap">
+            <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 220 116" role="img" aria-label="Progres kesiapan {{ task_progress }} persen"></svg>
+            <div class="bento-gauge-center">
+              <span class="bento-gauge-pct">{{ task_progress }}%</span>
+              <span class="bento-gauge-sub">{{ task_stats.done }} dari {{ task_stats.total }} langkah</span>
+            </div>
+          </div>
+          <a href="{% url 'operations-checklist:checklist' %}"
+             hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+             data-slot="button" data-variant="outline" data-size="sm"
+             style="border-radius: 9999px; margin-top: 4px;">
+            Lihat Rincian Tugas
+          </a>
+        </div>
+      </section>
+
+      {% if can_access_finance %}
+      <!-- Widget 2: Jadwal Pembayaran Mendatang -->
+      <section class="bento-card" id="guide-attention">
+        <div class="bento-card-head">
+          <h2 class="bento-card-title">
+            Jadwal Pembayaran
+            {% if overdue_items %}<span class="bento-card-count">{{ overdue_items|length }}</span>{% endif %}
+          </h2>
+          <a href="{% url 'finances:dashboard' %}"
+             hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+             data-slot="button" data-variant="ghost" data-size="sm">
+            Kas <i data-lucide="arrow-up-right"></i>
+          </a>
+        </div>
+
+        {% if overdue_items %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          {% for item in overdue_items %}
+          <div class="bento-row-tile">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+              <div style="min-width: 0;">
+                <div style="font-size: 0.86rem; font-weight: 650; color: var(--foreground);">{{ item.name }}</div>
+                <div class="tabular-nums" style="font-size: 0.76rem; color: var(--warning); font-weight: 600; margin-top: 3px;">
+                  Jatuh tempo {{ item.due_date }}
                 </div>
               </div>
-              <div class="dash-row-end">
-                <button type="button"
-                        data-slot="button"
-                        data-variant="outline"
-                        data-size="sm"
-                        hx-post="{% url 'finances:toggle_status' item.pk %}?settle=1&from=dashboard"
-                        hx-confirm="Tandai '{{ item.name }}' lunas penuh (sisa termin Rp {{ item.remaining|intcomma }})?"
-                        hx-target=".main-content"
-                        hx-select=".main-content"
-                        hx-swap="outerHTML show:none">
-                  <i data-lucide="check"></i> Tandai Lunas
-                </button>
-              </div>
+              <span class="arch-amount" style="white-space: nowrap;">Rp {{ item.remaining|intcomma }}</span>
             </div>
-            {% endfor %}
+            <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+              <button type="button"
+                      data-slot="button"
+                      data-variant="outline"
+                      data-size="sm"
+                      hx-post="{% url 'finances:toggle_status' item.pk %}?settle=1&from=dashboard"
+                      hx-confirm="Tandai '{{ item.name }}' lunas penuh (sisa termin Rp {{ item.remaining|intcomma }})?"
+                      hx-target=".main-content"
+                      hx-select=".main-content"
+                      hx-swap="outerHTML show:none">
+                <i data-lucide="check"></i> Tandai Lunas
+              </button>
+            </div>
           </div>
-          {% else %}
-          <div data-slot="empty">
-            <div data-slot="empty-icon"><i data-lucide="check-circle-2"></i></div>
-            <div data-slot="empty-title">Semua jadwal pembayaran terkendali</div>
-            <p data-slot="empty-description">Tidak ada tagihan mendesak atau jatuh tempo yang tertunda saat ini.</p>
-          </div>
-          {% endif %}
+          {% endfor %}
         </div>
+        {% else %}
+        <div class="arch-empty" style="padding: 24px 12px;">
+          <p class="arch-empty-title">Semua tagihan terkendali</p>
+          <p class="arch-empty-desc">Tidak ada termin vendor mendesak saat ini.</p>
+        </div>
+        {% endif %}
       </section>
       {% endif %}
 
-      <section data-slot="card" data-flush="true" id="guide-active-tasks">
-        <div data-slot="card-header" class="has-border">
-          <div>
-            <div data-slot="card-title">Fokus Persiapan Saat Ini</div>
-            <div data-slot="card-description">Klik kotak centang untuk langsung menandai tugas selesai.</div>
-          </div>
-          <div data-slot="card-action">
-            <a href="{% url 'operations-checklist:checklist' %}" data-slot="button" data-variant="ghost" data-size="sm">
-              Lihat Semua <i data-lucide="arrow-up-right"></i>
-            </a>
-          </div>
+      <!-- Widget 3: Vendor Terpilih -->
+      <section class="bento-card" id="guide-vendors">
+        <div class="bento-card-head">
+          <h2 class="bento-card-title">
+            Vendor Terpilih
+            {% if booked_vendors %}<span class="bento-card-count">{{ booked_vendors|length }}</span>{% endif %}
+          </h2>
+          <a href="{% url 'vendors:compare' %}"
+             hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+             data-slot="button" data-variant="ghost" data-size="sm">
+            Kelola <i data-lucide="arrow-up-right"></i>
+          </a>
         </div>
 
-        <div class="dash-scroll-body">
-          {% if active_tasks %}
-          <div class="dash-list">
-            {% for task in active_tasks %}
-            <div class="dash-row">
-              <div class="dash-row-main">
-                <button type="button"
-                        data-slot="checkbox"
-                        data-state="{% if task.status == 'in_progress' %}indeterminate{% else %}unchecked{% endif %}"
-                        onclick="this.setAttribute('data-state','checked'); this.innerHTML='<svg viewBox=\'0 0 24 24\' width=\'13\' height=\'13\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'20 6 9 17 4 12\'></polyline></svg>'; var row=this.closest('.dash-row'); if(row){ row.style.opacity='0.5'; var t=row.querySelector('.dash-row-title'); if(t) t.style.textDecoration='line-through'; }"
-                        hx-post="{% url 'operations-checklist:toggle_task' task.pk %}?from=dashboard"
-                        hx-target=".main-content"
-                        hx-select=".main-content"
-                        hx-swap="outerHTML show:none"
-                        title="Klik untuk menandai tugas ini Selesai"
-                        aria-label="Tandai selesai: {{ task.title }}">
-                  {% if task.status == 'in_progress' %}<i data-lucide="clock"></i>{% endif %}
-                </button>
-                <div class="dash-row-text">
-                  <div class="dash-row-title">{{ task.title }}</div>
-                </div>
-              </div>
-              <div class="dash-row-end" style="gap: 5px;">
-                {% if task.is_critical %}
-                <button type="button" data-slot="icon-badge" data-variant="warning" data-tooltip="Prioritas Utama" data-tooltip-align="right" aria-label="Prioritas Utama">
-                  <i data-lucide="flame"></i>
-                </button>
-                {% endif %}
-                <button type="button" data-slot="icon-badge"
-                        {% if task.assignee == 'groom' %}data-variant="groom"{% elif task.assignee == 'bride' %}data-variant="bride"{% endif %}
-                        data-tooltip="PJ: {% if task.assignee == 'groom' %}Pria (Groom){% elif task.assignee == 'bride' %}Wanita (Bride){% else %}{{ task.get_assignee_display }}{% endif %}"
-                        data-tooltip-align="right"
-                        aria-label="PJ: {{ task.get_assignee_display }}">
-                  {% if task.assignee == 'groom' %}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
-                  {% elif task.assignee == 'bride' %}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>
-                  {% elif task.assignee == 'family' %}<i data-lucide="briefcase"></i>
-                  {% else %}<i data-lucide="users"></i>{% endif %}
-                </button>
+        {% if booked_vendors %}
+        <div class="bento-list">
+          {% for vendor in booked_vendors %}
+          <div class="bento-row" style="padding: 10px 8px;">
+            <div style="display: flex; align-items: center; gap: 11px; min-width: 0;">
+              <span class="bento-row-avatar">{{ vendor.name|first|upper }}</span>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.85rem; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ vendor.name }}</div>
+                <div style="font-size: 0.75rem; color: var(--muted-foreground);">{{ vendor.get_category_display }}</div>
               </div>
             </div>
-            {% endfor %}
+            <span class="arch-amount" style="white-space: nowrap;">Rp {{ vendor.price_estimate|intcomma }}</span>
           </div>
-          {% else %}
-          <div data-slot="empty">
-            <div data-slot="empty-icon"><i data-lucide="sparkles"></i></div>
-            <div data-slot="empty-title">Semua tugas aktif sudah tuntas</div>
-            <p data-slot="empty-description">Seluruh langkah pada fase persiapan saat ini telah diselesaikan dengan baik.</p>
-          </div>
-          {% endif %}
+          {% endfor %}
         </div>
-      </section>
-    </div>
-
-    <!-- Summary Split Grid: Vendor Terpilih & Visualisasi Alur Budget -->
-    <div class="dash-split-grid {% if not can_access_finance %}is-single{% endif %}">
-      <section data-slot="card" data-flush="true" id="guide-vendors">
-        <div data-slot="card-header" class="has-border">
-          <div>
-            <div data-slot="card-title">Vendor Terpilih</div>
-            <div data-slot="card-description">Daftar vendor yang sudah berstatus Booked beserta estimasi nilainya.</div>
-          </div>
-          <div data-slot="card-action">
-            <a href="{% url 'vendors:compare' %}" data-slot="button" data-variant="ghost" data-size="sm">
-              Kelola <i data-lucide="arrow-up-right"></i>
-            </a>
-          </div>
+        {% else %}
+        <div class="arch-empty" style="padding: 24px 12px;">
+          <p class="arch-empty-title">Belum ada vendor Booked</p>
+          <p class="arch-empty-desc">Bandingkan kandidat di Direktori Vendor lalu tandai Booked.</p>
         </div>
-
-        <div class="dash-scroll-body">
-          {% if booked_vendors %}
-          <div class="dash-list">
-            {% for vendor in booked_vendors %}
-            <div class="dash-row">
-              <div class="dash-row-text">
-                <div class="dash-row-title">{{ vendor.name }}</div>
-                <div class="dash-row-meta">{{ vendor.get_category_display }}</div>
-              </div>
-              <div class="dash-row-end">
-                <span class="dash-amount">Rp {{ vendor.price_estimate|intcomma }}</span>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-          {% else %}
-          <div data-slot="empty">
-            <div data-slot="empty-icon"><i data-lucide="store"></i></div>
-            <div data-slot="empty-title">Belum ada vendor terpilih</div>
-            <p data-slot="empty-description">Bandingkan kandidat vendor dan ubah status menjadi Booked agar tampil di ringkasan ini.</p>
-          </div>
-          {% endif %}
-        </div>
+        {% endif %}
       </section>
 
-      {% if can_access_finance %}
-      <section data-slot="card" data-flush="true" id="guide-sankey">
-        <div data-slot="card-header" class="has-border">
-          <div>
-            <div data-slot="card-title">Visualisasi Alur Budget</div>
-            <div data-slot="card-description">Distribusi pengeluaran aktual per kategori anggaran.</div>
-          </div>
-          <div data-slot="card-action">
-            <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="ghost" data-size="sm">
-              Kelola <i data-lucide="arrow-up-right"></i>
-            </a>
-          </div>
-        </div>
-
-        <div class="dash-sankey-wrap">
-          {% if sankey_data_json and sankey_data_json != '[]' %}
-          <div id="sankey_chart" style="width: 100%; height: 340px;"></div>
-          {% else %}
-          <div data-slot="empty" style="min-height: 300px;">
-            <div data-slot="empty-icon"><i data-lucide="git-merge"></i></div>
-            <div data-slot="empty-title">Belum ada data pengeluaran aktual</div>
-            <p data-slot="empty-description">Catat transaksi pada modul Anggaran &amp; Kas untuk memvisualisasikan alur budget Anda.</p>
-          </div>
-          {% endif %}
-        </div>
-      </section>
-      {% endif %}
     </div>
-
-    {% if wedding and not is_crew %}
-    <!-- Role-Bound Collaboration Shortcut Strip -->
-    <div class="dash-invite-bar" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
-      <div class="dash-invite-info">
-        <span class="dash-invite-icon"><i data-lucide="user-plus"></i></span>
-        <div style="min-width: 0;">
-          <div style="font-size: 0.875rem; font-weight: 600; color: var(--foreground);">Undang Pasangan, WO, atau Crew Operasional</div>
-          <div style="font-size: 0.78rem; color: var(--muted-foreground);">Buat link undangan sesuai peran (Co-Owner, WO Manager, atau Crew) agar batas akses tetap aman dan privat.</div>
-        </div>
-      </div>
-      <div class="dash-invite-actions">
-        <a href="{% url 'core:settings' %}" data-slot="button" data-variant="outline" data-size="sm">
-          <i data-lucide="link"></i> Kelola Undangan di Pengaturan
-        </a>
-      </div>
-    </div>
-    {% endif %}
   </div>
+
+  {% if wedding and not is_crew %}
+  <!-- Quiet Collaboration Soft Bento Strip -->
+  <div class="bento-card" style="flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px;"
+       hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
+    <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+      <span class="bento-kpi-icon"><i data-lucide="user-plus"></i></span>
+      <div style="min-width: 0;">
+        <div style="font-size: 0.88rem; font-weight: 650; color: var(--foreground);">Kolaborasi Workspace</div>
+        <div style="font-size: 0.78rem; color: var(--muted-foreground);">Undang pasangan, WO Manager, atau Crew dengan batas akses peran yang aman.</div>
+      </div>
+    </div>
+    <a href="{% url 'core:settings' %}" data-slot="button" data-variant="outline" data-size="sm">
+      <i data-lucide="link"></i> Kelola Undangan
+    </a>
+  </div>
+  {% endif %}
+
 </div>
 
 {% if sankey_data_json and sankey_data_json != '[]' %}
@@ -409,7 +458,7 @@
       function draw() {
         if (!document.getElementById('sankey_chart')) return;
         var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var labelColor = isDark ? '#FAFAFA' : '#09090B';
+        var labelColor = isDark ? '#F2F5F4' : '#11181C';
 
         var data = new google.visualization.DataTable();
         data.addColumn('string', 'Dari');
@@ -418,19 +467,19 @@
         data.addRows(chartData);
 
         var colors = isDark
-          ? ['#22A076', '#14B8A6', '#38BDF8', '#34D399', '#64748B', '#0EA5E9', '#94A3B8', '#10B981']
-          : ['#126E51', '#0F766E', '#0284C7', '#1E9E73', '#475569', '#0D9488', '#334155', '#64748B'];
+          ? ['#22A87B', '#14B8A6', '#34D399', '#64748B', '#528E7B', '#71717A', '#10B981', '#94A3B8']
+          : ['#107A57', '#189A6F', '#22B588', '#4A7C6A', '#64748B', '#94A3B8', '#0E6F4F', '#788882'];
 
         var options = {
           width: '100%',
-          height: 340,
+          height: 260,
           sankey: {
             node: {
               colors: colors,
-              nodePadding: 16,
-              width: 10,
+              nodePadding: 14,
+              width: 8,
               label: {
-                fontName: 'Inter',
+                fontName: 'Plus Jakarta Sans',
                 fontSize: 12,
                 color: labelColor,
                 bold: false
@@ -438,7 +487,7 @@
             },
             link: {
               colorMode: 'target',
-              fillOpacity: isDark ? 0.30 : 0.22,
+              fillOpacity: isDark ? 0.28 : 0.18,
               colors: colors
             }
           }

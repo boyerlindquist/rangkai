@@ -1,5 +1,5 @@
 <tr id="edit-guest-{{ guest.pk }}" class="fade-in">
-  <td colspan="7" style="padding: 12px 20px; background: var(--wp-bg-surface-subtle);">
+  <td colspan="7" style="padding: 14px 20px; background: color-mix(in srgb, var(--primary) 5%, var(--card));">
     <form hx-post="{% url 'guests:update' guest.pk %}"
           hx-target=".main-content"
           hx-select=".main-content"
@@ -8,41 +8,42 @@
           class="rg-stack" style="display: grid; grid-template-columns: 1.5fr 1.1fr 1fr 0.9fr 0.6fr 0.9fr 1.2fr auto; gap: 8px; align-items: flex-end;">
       {% csrf_token %}
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">Nama Tamu</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">Nama Tamu</label>
         {{ form.name }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">No Telp / WA</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">No Telp / WA</label>
         {{ form.phone }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">Relasi</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">Relasi</label>
         {{ form.relation_side }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">Kategori</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">Kategori</label>
         {{ form.category }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">Pax</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">Pax</label>
         {{ form.pax_allocation }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">RSVP</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">RSVP</label>
         {{ form.rsvp_status }}
       </div>
       <div>
-        <label style="display: block; font-size: 0.75rem; color: var(--wp-text-secondary); margin-bottom: 3px; font-weight: 600;">Catatan</label>
+        <label style="display: block; font-size: 0.75rem; color: var(--muted-foreground); margin-bottom: 4px; font-weight: 500;">Catatan</label>
         {{ form.notes }}
       </div>
-      <div style="display: flex; gap: 6px; padding-bottom: 2px;">
-        <button type="button" class="btn btn-secondary btn-sm"
+      <div style="display: flex; gap: 6px; padding-bottom: 1px;">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm"
                 hx-get="{% url 'guests:update' guest.pk %}?cancel=1"
                 hx-target="closest tr"
                 hx-select="unset"
-                hx-swap="outerHTML"
-                title="Batal">Batal</button>
-        <button type="submit" class="btn btn-gold btn-sm" title="Simpan Perubahan"><i data-lucide="save" style="width: 14px; height: 14px;"></i> Simpan</button>
+                hx-swap="outerHTML">Batal</button>
+        <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+          <i data-lucide="check"></i> Simpan
+        </button>
       </div>
     </form>
   </td>

@@ -13,7 +13,7 @@
   }
 
   .co-nav {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-subtle);
     background: var(--card);
   }
 
@@ -72,36 +72,37 @@
 
   .co-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: var(--shadow-xs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    padding: 26px;
+    box-shadow: var(--shadow-bento);
   }
 
   .co-plan-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 22px;
   }
 
   .co-plan-tab {
     text-align: left;
-    padding: 14px 15px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1.5px solid transparent;
+    background: var(--muted);
     color: var(--foreground);
     cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    transition: border-color 140ms ease, background 140ms ease;
+    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
   }
 
   .co-plan-tab.is-active {
     border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+    box-shadow: var(--shadow-sm);
   }
 
   .co-plan-tab strong {
@@ -161,10 +162,10 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 13px;
-    border-radius: 9px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1.5px solid transparent;
+    background: var(--muted);
     cursor: pointer;
     font-size: 0.84rem;
     font-weight: 500;
@@ -173,7 +174,7 @@
 
   .co-pay-opt.is-active {
     border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
   }
 
   .co-pay-opt input {
@@ -252,9 +253,9 @@
     width: 100%;
     max-width: 440px;
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 24px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-2xl);
+    padding: 28px;
     box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
@@ -290,6 +291,9 @@
     .co-form-grid, .co-pay-list, .co-plan-tabs { grid-template-columns: 1fr; }
     .co-wrap { padding: 20px 16px 0; }
     .co-card { padding: 18px; }
+    .co-nav-inner { padding: 0 14px; gap: 8px; }
+    .co-nav-user { display: none; }
+    .co-pay-opt { flex-wrap: wrap; }
   }
 </style>
 {% endblock %}
@@ -362,8 +366,8 @@
           <span class="brand-lockup-tld">.click</span>
         </span>
       </a>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span data-slot="badge" data-variant="outline" class="font-mono">@{{ request.user.username }}</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span data-slot="badge" data-variant="outline" class="font-mono co-nav-user">@{{ request.user.username }}</span>
         <a href="{% url 'core:onboarding' %}" data-slot="button" data-variant="ghost" data-size="sm">
           <i data-lucide="arrow-left"></i> Kembali
         </a>

@@ -210,6 +210,58 @@ class JoinWorkspaceForm(forms.Form):
     )
 
 
+class RedeemCodeForm(forms.Form):
+    """Redeem a single-use purchase activation code (e.g. from Clicky.id / WhatsApp)."""
+    code = forms.CharField(
+        label='Kode Aktivasi',
+        max_length=24,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'RNK-XXXX-XXXX',
+            'class': 'wp-input font-mono',
+            'style': 'text-transform: uppercase; letter-spacing: 2px; font-size: 1.05rem;',
+            'autocomplete': 'off',
+        }),
+    )
+    groom_name = forms.CharField(
+        label='Nama Pengantin Pria',
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Contoh: Dimas',
+            'class': 'wp-input',
+        }),
+    )
+    bride_name = forms.CharField(
+        label='Nama Pengantin Wanita',
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Contoh: Nadya',
+            'class': 'wp-input',
+        }),
+    )
+    wedding_date = forms.DateField(
+        label='Perkiraan Tanggal Pernikahan (Opsional)',
+        required=False,
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'class': 'wp-input',
+        }, format='%Y-%m-%d'),
+    )
+    organization_name = forms.CharField(
+        label='Nama WO / Brand Organisasi',
+        max_length=120,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Contoh: Surya Wedding Organizer',
+            'class': 'wp-input',
+        }),
+    )
+
+    def clean_code(self):
+        return (self.cleaned_data.get('code') or '').strip().upper().replace(' ', '')
+
+
 class WeddingSettingsForm(forms.ModelForm):
     """Edit wedding workspace settings (hides budget fields when WO lacks finance access)."""
     class Meta:

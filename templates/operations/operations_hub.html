@@ -1,137 +1,192 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Rundown &amp; Hari-H | Rangkai.click{% endblock %}
+{% block title %}Rundown &amp; Hari-H — Rangkai{% endblock %}
 {% block breadcrumb %}Rundown &amp; Hari-H{% endblock %}
 
-{% block header_actions %}
-<span data-slot="badge" data-variant="{% if sanity_warnings %}warning{% else %}success{% endif %}" class="tabular-nums">
-  <i data-lucide="clock"></i>
-  {{ rundown|length }} Sesi Rundown
-</span>
-{% endblock %}
+{% block header_actions %}{% endblock %}
 
 {% block content %}
-<div class="workspace-canvas"
+<div class="bento-page"
      x-data="{
        activeTab: sessionStorage.getItem('wp_ops_tab') || 'rundown',
        showRundownForm: false,
        showAssetForm: false,
        showFabricForm: false,
+       q: '',
        setTab(t) {
          this.activeTab = t;
          sessionStorage.setItem('wp_ops_tab', t);
          this.showRundownForm = false;
          this.showAssetForm = false;
          this.showFabricForm = false;
+         this.q = '';
        }
      }">
+
   <!-- Page Header -->
-  <div class="page-header fade-in" id="guide-operations">
-    <div>
-      <h1>Logistik & Operasional Hari-H</h1>
-      <p class="page-subtitle">Susun rundown menit-ke-menit, pantau penanggung jawab aset krusial, dan hitung kebutuhan kain seragam keluarga.</p>
-    </div>
-  </div>
-
-  <!-- Top Operational Metric Strip (Clickable to switch tabs) -->
-  <div class="metric-strip">
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('rundown')">
-      <div class="metric-label">
-        <i data-lucide="clock" style="width: 13px; height: 13px;"></i> Agenda Rundown
-      </div>
-      <div class="metric-value">{{ rundown|length }} <span style="font-size: 0.9rem; font-weight: 500;">Sesi</span></div>
-      <div class="metric-sub">
+  <header class="bento-head" id="guide-operations">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Rundown &amp; Hari-H</h1>
+      <span class="bento-pill-meta">
         {% if sanity_warnings %}
-          <span style="color: var(--wp-terracotta-main); font-weight: 600;">{{ sanity_warnings|length }} peringatan jadwal</span>
+          <span style="color: var(--destructive); font-weight: 600;">{{ sanity_warnings|length }} peringatan jadwal</span>
         {% else %}
-          Jadwal aman & proporsional
+          <span>{{ rundown|length }} sesi</span>
+          <span>·</span>
+          <strong>Jadwal aman</strong>
         {% endif %}
-      </div>
+      </span>
     </div>
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('assets')">
-      <div class="metric-label">
-        <i data-lucide="shield-alert" style="width: 13px; height: 13px;"></i> Aset Kritis
-      </div>
-      <div class="metric-value" style="color: var(--wp-gold-main);">{{ critical_assets|length }} <span style="font-size: 0.9rem; font-weight: 500;">Barang</span></div>
-      <div class="metric-sub">cincin, mahar, buku nikah, dll.</div>
+    <div class="bento-actions">
+      <button x-show="activeTab === 'rundown'"
+              type="button"
+              data-slot="button"
+              data-variant="default"
+              @click="showRundownForm = !showRundownForm">
+        <i data-lucide="plus"></i>
+        <span>Tambah Agenda</span>
+      </button>
+      <button x-show="activeTab === 'assets'"
+              x-cloak
+              type="button"
+              data-slot="button"
+              data-variant="default"
+              @click="showAssetForm = !showAssetForm">
+        <i data-lucide="plus"></i>
+        <span>Tambah Aset</span>
+      </button>
+      <button x-show="activeTab === 'fabric'"
+              x-cloak
+              type="button"
+              data-slot="button"
+              data-variant="default"
+              @click="showFabricForm = !showFabricForm">
+        <i data-lucide="plus"></i>
+        <span>Tambah Penerima</span>
+      </button>
     </div>
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('assets')">
-      <div class="metric-label">
-        <i data-lucide="package" style="width: 13px; height: 13px;"></i> Perlengkapan Acara
-      </div>
-      <div class="metric-value">{{ equipment_assets|length }} <span style="font-size: 0.9rem; font-weight: 500;">Barang</span></div>
-      <div class="metric-sub">properti, suvenir & logistik</div>
-    </div>
-    <div class="metric-item" style="cursor: pointer;" @click="setTab('fabric')">
-      <div class="metric-label">
-        <i data-lucide="scissors" style="width: 13px; height: 13px;"></i> Seragam Keluarga
-      </div>
-      <div class="metric-value" style="color: var(--wp-sage-main);">{{ fabric_entries|length }} <span style="font-size: 0.9rem; font-weight: 500;">Penerima</span></div>
-      <div class="metric-sub">terhitung di kalkulator kain</div>
-    </div>
-  </div>
+  </header>
 
-  <!-- Unified Operations Hub Workspace Card (Rundown | Aset & Barang | Kalkulator Kain) -->
-  <div class="surface-panel">
-    <div class="surface-panel-header" style="flex-wrap: wrap; gap: 10px;">
-      <div class="filter-segmented">
-        <a href="#" @click.prevent="setTab('rundown')" :class="{ 'active': activeTab === 'rundown' }" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="clock" style="width: 13px; height: 13px;"></i>
+  <!-- Main 20px Soft Tactile Bento Workspace Card -->
+  <section class="bento-card is-flush">
+    <!-- Pillowy Segmented Tab Toolbar + Search -->
+    <div class="bento-toolbar">
+      <div class="bento-tabs" role="tablist" aria-label="Pilih modul hari-H">
+        <button type="button"
+                role="tab"
+                class="bento-tab"
+                :class="{ 'is-active': activeTab === 'rundown' }"
+                @click="setTab('rundown')">
           <span>Rundown Hari-H</span>
-          <span class="tabular-nums" style="opacity: 0.75; font-size: 0.72rem;">({{ rundown|length }})</span>
-        </a>
-        <a href="#" @click.prevent="setTab('assets')" :class="{ 'active': activeTab === 'assets' }" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="package-check" style="width: 13px; height: 13px;"></i>
-          <span>Aset & Perlengkapan</span>
-          <span class="tabular-nums" style="opacity: 0.75; font-size: 0.72rem;">({{ critical_assets|length|add:equipment_assets|length }})</span>
-        </a>
-        <a href="#" @click.prevent="setTab('fabric')" :class="{ 'active': activeTab === 'fabric' }" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="scissors" style="width: 13px; height: 13px;"></i>
+          <span class="bento-card-count">{{ rundown|length }}</span>
+        </button>
+        <button type="button"
+                role="tab"
+                class="bento-tab"
+                :class="{ 'is-active': activeTab === 'assets' }"
+                @click="setTab('assets')">
+          <span>Aset &amp; Perlengkapan</span>
+          <span class="bento-card-count">{% with eq_len=equipment_assets|length %}{{ critical_assets|length|add:eq_len }}{% endwith %}</span>
+        </button>
+        <button type="button"
+                role="tab"
+                class="bento-tab"
+                :class="{ 'is-active': activeTab === 'fabric' }"
+                @click="setTab('fabric')">
           <span>Kain Seragam</span>
-          <span class="tabular-nums" style="opacity: 0.75; font-size: 0.72rem;">({{ fabric_entries|length }})</span>
-        </a>
+          <span class="bento-card-count">{{ fabric_entries|length }}</span>
+        </button>
       </div>
 
-      <!-- Contextual Add Button Cluster -->
-      <div style="display: inline-flex; align-items: center; gap: 5px;">
-        <button x-show="activeTab === 'rundown'"
-                type="button"
-                class="btn btn-gold btn-sm"
-                @click="showRundownForm = !showRundownForm"
-                title="Tambah Sesi Agenda Rundown"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Agenda</span>
-        </button>
-        <button x-show="activeTab === 'assets'"
-                x-cloak
-                type="button"
-                class="btn btn-gold btn-sm"
-                @click="showAssetForm = !showAssetForm"
-                title="Tambah Aset atau Perlengkapan"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Aset</span>
-        </button>
-        <button x-show="activeTab === 'fabric'"
-                x-cloak
-                type="button"
-                class="btn btn-gold btn-sm"
-                @click="showFabricForm = !showFabricForm"
-                title="Tambah Penerima Seragam"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Penerima</span>
-        </button>
+      <div class="cl-search-wrap" style="max-width: 250px;">
+        <i data-lucide="search" class="cl-search-icon"></i>
+        <input type="search"
+               class="cl-search-input"
+               x-model="q"
+               :placeholder="activeTab === 'rundown' ? 'Cari agenda atau PIC...' : (activeTab === 'assets' ? 'Cari aset atau PIC...' : 'Cari penerima...')"
+               aria-label="Cari data operasional">
       </div>
     </div>
 
-    <!-- TAB 1: D-DAY RUNDOWN -->
-    <div x-show="activeTab === 'rundown'" id="guide-rundown">
+    <!-- Collapsible Inline Form Drawers -->
+    <div x-show="showRundownForm && activeTab === 'rundown'" x-transition x-cloak class="arch-drawer">
+      <div class="arch-drawer-head">
+        <h3>Tambah Sesi Rundown</h3>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showRundownForm = false" aria-label="Tutup form rundown">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" action="{% url 'operations-hub:add_rundown' %}">
+        {% csrf_token %}
+        <div class="form-row">
+          {% for field in rundown_form %}
+          <div class="form-group" style="margin-bottom: 0; {% if field.name == 'notes' %}grid-column: 1 / -1;{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showRundownForm = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Agenda</button>
+        </div>
+      </form>
+    </div>
+
+    <div x-show="showAssetForm && activeTab === 'assets'" x-transition x-cloak class="arch-drawer">
+      <div class="arch-drawer-head">
+        <h3>Daftarkan Aset atau Perlengkapan</h3>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showAssetForm = false" aria-label="Tutup form aset">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" action="{% url 'operations-hub:add_asset' %}">
+        {% csrf_token %}
+        <div class="form-row">
+          {% for field in asset_form %}
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showAssetForm = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Aset</button>
+        </div>
+      </form>
+    </div>
+
+    <div x-show="showFabricForm && activeTab === 'fabric'" x-transition x-cloak class="arch-drawer">
+      <div class="arch-drawer-head">
+        <h3>Tambah Penerima Kain Seragam</h3>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showFabricForm = false" aria-label="Tutup form seragam">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" action="{% url 'operations-hub:add_fabric' %}">
+        {% csrf_token %}
+        <div class="form-row">
+          {% for field in fabric_form %}
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showFabricForm = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Penerima</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- TAB 1: VERTICAL TIMELINE SCHEDULE (D-DAY RUN SHEET) -->
+    <div x-show="activeTab === 'rundown'" id="guide-rundown" style="padding: 10px 24px 20px;">
       {% if sanity_warnings %}
-      <div style="padding: 10px 18px; background: var(--wp-terracotta-soft); border-bottom: 1px solid var(--wp-terracotta-border); display: flex; flex-direction: column; gap: 6px;">
+      <div style="padding: 12px 16px; margin: 8px 0 12px; border-radius: 12px; background: var(--destructive-soft); display: flex; flex-direction: column; gap: 5px;">
         {% for warning in sanity_warnings %}
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--wp-terracotta-dark); font-weight: 500;">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--destructive); font-weight: 550;">
           <span>{{ warning.icon|safe }}</span>
           <span>{{ warning.message }}</span>
         </div>
@@ -139,162 +194,142 @@
       </div>
       {% endif %}
 
-      <div x-show="showRundownForm" x-transition x-cloak style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.84rem;">Tambah Sesi Rundown Baru</strong>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showRundownForm = false"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
-        </div>
-        <form method="post" action="{% url 'operations-hub:add_rundown' %}">
-          {% csrf_token %}
-          <div class="form-row">
-            {% for field in rundown_form %}
-            <div class="form-group" style="margin-bottom: 0; {% if field.name == 'notes' %}grid-column: 1 / -1;{% endif %}">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
+      {% if rundown %}
+      <div class="arch-timeline">
+        {% for event in rundown %}
+        <div x-data="{ editingEvent: false }"
+             data-search="{{ event.activity|lower }} {{ event.location|default:''|lower }} {{ event.pic|default:''|lower }} {{ event.notes|default:''|lower }}"
+             x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
+          <div class="arch-tl-item" style="border-radius: 14px; padding: 16px 12px;" x-show="!editingEvent">
+            <div class="arch-tl-time">
+              <span class="arch-tl-clock">{{ event.start_time|time:"H:i" }} – {{ event.end_time|time:"H:i" }}</span>
+              <span class="bento-delta {% if event.duration_minutes < 30 %}is-warn{% else %}is-neutral{% endif %}" style="width: fit-content; margin-top: 2px;">{{ event.duration_minutes }} menit</span>
             </div>
-            {% endfor %}
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showRundownForm = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
-          </div>
-        </form>
-      </div>
 
-      <div class="sheet-table-wrap">
-        {% if rundown %}
-        <table class="sheet-table">
-          <thead>
-            <tr>
-              <th style="padding-left: 20px;">Waktu</th>
-              <th>Durasi</th>
-              <th>Agenda Kegiatan</th>
-              <th>Lokasi</th>
-              <th>PIC Teknis</th>
-              <th style="text-align: right; padding-right: 20px;">Aksi</th>
-            </tr>
-          </thead>
-          {% for event in rundown %}
-          <tbody x-data="{ editingEvent: false }">
-            <tr x-show="!editingEvent">
-              <td class="tabular-nums" style="padding-left: 20px; white-space: nowrap; font-weight: 600;">
-                {{ event.start_time|time:"H:i" }} — {{ event.end_time|time:"H:i" }}
-              </td>
-              <td>
-                <span class="status-pill {% if event.duration_minutes < 30 %}status-warning{% else %}status-done{% endif %}">
-                  {{ event.duration_minutes }} menit
+            <div class="arch-tl-rail" aria-hidden="true">
+              <span class="arch-tl-dot"></span>
+            </div>
+
+            <div class="arch-tl-body">
+              <div class="arch-tl-title">{{ event.activity }}</div>
+              <div class="arch-tl-meta">
+                {% if event.location %}
+                <span>
+                  <i data-lucide="map-pin" style="width: 13px; height: 13px;"></i>
+                  {{ event.location }}
                 </span>
-              </td>
-              <td>
-                <strong>{{ event.activity }}</strong>
-                {% if event.notes %}
-                <div class="text-secondary" style="font-size: 0.76rem; margin-top: 2px;">{{ event.notes }}</div>
                 {% endif %}
-              </td>
-              <td class="text-secondary">{{ event.location|default:"—" }}</td>
-              <td><span class="status-pill">{{ event.pic|default:"—" }}</span></td>
-              <td style="text-align: right; padding-right: 20px;">
-                <div style="display: inline-flex; gap: 4px;">
-                  <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="editingEvent = true" style="color: var(--wp-gold-main);" title="Edit Agenda">
-                    <i data-lucide="pencil" style="width: 14px; height: 14px;"></i>
-                  </button>
-                  <button type="button"
-                          class="btn btn-ghost btn-icon btn-sm"
-                          hx-post="{% url 'operations-hub:delete_rundown' event.pk %}"
-                          hx-confirm="Hapus agenda '{{ event.activity }}'?"
-                          hx-target=".main-content"
-                          hx-select=".main-content"
-                          hx-swap="outerHTML show:none"
-                          style="color: var(--wp-text-muted);"
-                          title="Hapus Agenda">
-                    <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr x-show="editingEvent" x-cloak style="background: var(--wp-bg-surface-subtle);">
-              <td colspan="6" style="padding: 12px 20px;">
-                <form method="post" action="{% url 'operations-hub:update_rundown' event.pk %}" class="rg-stack" style="display: grid; grid-template-columns: 110px 110px 2fr 1fr 1fr 1.5fr auto; gap: 10px; align-items: center;">
-                  {% csrf_token %}
-                  <input type="time" name="start_time" class="wp-input" value="{{ event.start_time|time:'H:i' }}" aria-label="Waktu mulai" required>
-                  <input type="time" name="end_time" class="wp-input" value="{{ event.end_time|time:'H:i' }}" aria-label="Waktu selesai" required>
-                  <input type="text" name="activity" class="wp-input" value="{{ event.activity }}" placeholder="Nama agenda" aria-label="Nama agenda" required>
-                  <input type="text" name="location" class="wp-input" value="{{ event.location }}" placeholder="Lokasi" aria-label="Lokasi">
-                  <input type="text" name="pic" class="wp-input" value="{{ event.pic }}" placeholder="PIC Teknis" aria-label="PIC Teknis">
-                  <input type="text" name="notes" class="wp-input" value="{{ event.notes }}" placeholder="Catatan / cue" aria-label="Catatan">
-                  <div style="display: flex; gap: 6px;">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="editingEvent = false">Batal</button>
-                    <button type="submit" class="btn btn-gold btn-sm">Simpan</button>
-                  </div>
-                </form>
-              </td>
-            </tr>
-          </tbody>
-          {% endfor %}
-        </table>
-        {% else %}
-        <div class="empty-state" style="padding: 36px; text-align: center;">
-          <div class="empty-icon" style="margin-bottom: 8px;"><i data-lucide="clipboard-list" style="width: 32px; height: 32px; color: var(--wp-text-muted);"></i></div>
-          <p class="text-secondary" style="font-size: 0.86rem;">Belum ada sesi rundown. Klik <strong>+ Agenda</strong> di kanan atas.</p>
+                {% if event.pic %}
+                <span>
+                  PIC: <strong>{{ event.pic }}</strong>
+                </span>
+                {% endif %}
+              </div>
+              {% if event.notes %}
+              <div class="arch-tl-notes">{{ event.notes }}</div>
+              {% endif %}
+            </div>
+
+            <div class="arch-tl-actions">
+              <button type="button"
+                      data-slot="button"
+                      data-variant="ghost"
+                      data-size="icon-sm"
+                      style="color: var(--muted-foreground);"
+                      @click="editingEvent = true"
+                      title="Edit Agenda"
+                      aria-label="Edit Agenda">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button type="button"
+                      data-slot="button"
+                      data-variant="ghost"
+                      data-size="icon-sm"
+                      class="cl-action-danger"
+                      hx-post="{% url 'operations-hub:delete_rundown' event.pk %}"
+                      hx-confirm="Hapus agenda '{{ event.activity }}'?"
+                      hx-target=".main-content"
+                      hx-select=".main-content"
+                      hx-swap="outerHTML show:none"
+                      title="Hapus Agenda"
+                      aria-label="Hapus Agenda">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </div>
+
+          <div x-show="editingEvent" x-cloak class="arch-drawer" style="border-radius: 14px; margin: 6px 0;">
+            <form method="post" action="{% url 'operations-hub:update_rundown' event.pk %}" class="rg-stack" style="display: grid; grid-template-columns: 110px 110px 2fr 1fr 1fr 1.5fr auto; gap: 10px; align-items: center;">
+              {% csrf_token %}
+              <input type="time" name="start_time" class="wp-input" value="{{ event.start_time|time:'H:i' }}" aria-label="Waktu mulai" required>
+              <input type="time" name="end_time" class="wp-input" value="{{ event.end_time|time:'H:i' }}" aria-label="Waktu selesai" required>
+              <input type="text" name="activity" class="wp-input" value="{{ event.activity }}" placeholder="Nama agenda" aria-label="Nama agenda" required>
+              <input type="text" name="location" class="wp-input" value="{{ event.location }}" placeholder="Lokasi" aria-label="Lokasi">
+              <input type="text" name="pic" class="wp-input" value="{{ event.pic }}" placeholder="PIC Teknis" aria-label="PIC Teknis">
+              <input type="text" name="notes" class="wp-input" value="{{ event.notes }}" placeholder="Catatan / cue" aria-label="Catatan">
+              <div style="display: flex; gap: 6px;">
+                <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingEvent = false">Batal</button>
+                <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
+              </div>
+            </form>
+          </div>
         </div>
-        {% endif %}
+        {% endfor %}
       </div>
+      {% else %}
+      <div class="arch-empty" style="padding: 56px 16px;">
+        <p class="arch-empty-title">Belum ada sesi rundown</p>
+        <p class="arch-empty-desc">Susun urutan acara mulai dari makeup, akad nikah, hingga resepsi beserta lokasi dan PIC-nya.</p>
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" style="margin-top: 8px;" @click="showRundownForm = true">
+          <i data-lucide="plus"></i>
+          <span>Tambah Agenda Pertama</span>
+        </button>
+      </div>
+      {% endif %}
     </div>
 
     <!-- TAB 2: ASSET CUSTODIAN HUB -->
-    <div x-show="activeTab === 'assets'" x-cloak id="guide-assets">
-      <div x-show="showAssetForm" x-transition x-cloak style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.84rem;">Daftarkan Aset atau Perlengkapan Baru</strong>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showAssetForm = false"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
-        </div>
-        <form method="post" action="{% url 'operations-hub:add_asset' %}">
-          {% csrf_token %}
-          <div class="form-row">
-            {% for field in asset_form %}
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-            </div>
-            {% endfor %}
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showAssetForm = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="surface-panel-body dashboard-split-grid" style="gap: 20px;">
-        <div>
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--wp-hairline);">
-            <span style="font-weight: 700; font-size: 0.85rem; color: var(--wp-text-main); display: flex; align-items: center; gap: 6px;">
-              <i data-lucide="shield-alert" style="width: 14px; height: 14px; color: var(--wp-terracotta-main);"></i> Aset Kritis (Cincin, Mahar, Dokumen)
-            </span>
-            <span class="status-pill">{{ critical_assets|length }}</span>
+    <div x-show="activeTab === 'assets'" x-cloak id="guide-assets" style="padding: 6px 24px 12px;">
+      <div class="arch-split" style="border-bottom: 0;">
+        <div class="arch-pane">
+          <div class="arch-section-head">
+            <h2 class="bento-card-title" style="font-size: 0.9rem;">
+              Aset Kritis
+              <span class="bento-card-count">{{ critical_assets|length }}</span>
+            </h2>
+            <span style="font-size: 0.75rem; color: var(--muted-foreground);">Cincin, mahar, buku nikah</span>
           </div>
           {% if critical_assets %}
-            {% for asset in critical_assets %}
-              {% include "operations/partials/asset_item.html" with asset=asset %}
-            {% endfor %}
+            <div class="bento-list" style="margin-top: 8px;">
+              {% for asset in critical_assets %}
+                {% include "operations/partials/asset_item.html" with asset=asset %}
+              {% endfor %}
+            </div>
           {% else %}
-            <p class="text-muted" style="font-size: 0.82rem;">Belum ada aset kritis yang terdaftar.</p>
+            <div class="arch-empty">
+              <p class="arch-empty-desc">Belum ada aset kritis terdaftar.</p>
+            </div>
           {% endif %}
         </div>
 
-        <div>
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--wp-hairline);">
-            <span style="font-weight: 700; font-size: 0.85rem; color: var(--wp-text-main); display: flex; align-items: center; gap: 6px;">
-              <i data-lucide="package" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i> Perlengkapan & Logistik Pendukung
-            </span>
-            <span class="status-pill">{{ equipment_assets|length }}</span>
+        <div class="arch-pane">
+          <div class="arch-section-head">
+            <h2 class="bento-card-title" style="font-size: 0.9rem;">
+              Perlengkapan &amp; Logistik
+              <span class="bento-card-count">{{ equipment_assets|length }}</span>
+            </h2>
+            <span style="font-size: 0.75rem; color: var(--muted-foreground);">Souvenir, properti, baju ganti</span>
           </div>
           {% if equipment_assets %}
-            {% for asset in equipment_assets %}
-              {% include "operations/partials/asset_item.html" with asset=asset %}
-            {% endfor %}
+            <div class="bento-list" style="margin-top: 8px;">
+              {% for asset in equipment_assets %}
+                {% include "operations/partials/asset_item.html" with asset=asset %}
+              {% endfor %}
+            </div>
           {% else %}
-            <p class="text-muted" style="font-size: 0.82rem;">Belum ada perlengkapan pendukung yang terdaftar.</p>
+            <div class="arch-empty">
+              <p class="arch-empty-desc">Belum ada perlengkapan pendukung terdaftar.</p>
+            </div>
           {% endif %}
         </div>
       </div>
@@ -302,74 +337,66 @@
 
     <!-- TAB 3: FABRIC YARDAGE CALCULATOR -->
     <div x-show="activeTab === 'fabric'" x-cloak id="guide-attire">
-      <div x-show="showFabricForm" x-transition x-cloak style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <strong style="font-size: 0.84rem;">Tambah Penerima Kain Seragam</strong>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showFabricForm = false"><i data-lucide="x" style="width: 14px; height: 14px;"></i></button>
-        </div>
-        <form method="post" action="{% url 'operations-hub:add_fabric' %}">
-          {% csrf_token %}
-          <div class="form-row">
-            {% for field in fabric_form %}
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-            </div>
-            {% endfor %}
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showFabricForm = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="sheet-table-wrap">
-        {% if fabric_entries %}
+      {% if fabric_entries %}
+      <div class="bento-table-wrap">
         <table class="sheet-table">
           <thead>
             <tr>
-              <th style="padding-left: 20px;">Penerima Seragam</th>
+              <th style="padding-left: 24px;">Penerima Seragam</th>
               <th>Gender</th>
               <th>Model Busana</th>
               <th>Ukuran</th>
-              <th>Estimasi Kebutuhan Kain</th>
-              <th style="text-align: right; padding-right: 20px;">Aksi</th>
+              <th>Kebutuhan Kain</th>
+              <th style="text-align: right; padding-right: 24px;">Aksi</th>
             </tr>
           </thead>
           {% for entry in fabric_entries %}
-          <tbody x-data="{ editingFabric: false }">
+          <tbody x-data="{ editingFabric: false }"
+                 data-search="{{ entry.recipient_name|lower }} {{ entry.get_gender_display|lower }} {{ entry.get_garment_type_display|lower }} {{ entry.get_size_category_display|lower }}"
+                 x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
             <tr x-show="!editingFabric">
-              <td style="padding-left: 20px;"><strong>{{ entry.recipient_name }}</strong></td>
-              <td>{{ entry.get_gender_display }}</td>
+              <td style="padding-left: 24px; font-weight: 600; color: var(--foreground);">{{ entry.recipient_name }}</td>
+              <td style="color: var(--muted-foreground);">{{ entry.get_gender_display }}</td>
               <td>{{ entry.get_garment_type_display }}</td>
-              <td><span class="status-pill">{{ entry.get_size_category_display }}</span></td>
+              <td style="color: var(--muted-foreground);">{{ entry.get_size_category_display }}</td>
               <td>
-                {% for fabric, meters in entry.yardage.items %}
-                <span class="status-pill status-done" style="margin: 1px;">{{ fabric }}: {{ meters }}m</span>
-                {% endfor %}
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  {% for fabric, meters in entry.yardage.items %}
+                  <span class="bento-delta is-up">{{ fabric }}: {{ meters }}m</span>
+                  {% endfor %}
+                </div>
               </td>
-              <td style="text-align: right; padding-right: 20px;">
-                <div style="display: inline-flex; gap: 4px;">
-                  <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="editingFabric = true" style="color: var(--wp-gold-main);" title="Edit Penerima">
-                    <i data-lucide="pencil" style="width: 14px; height: 14px;"></i>
+              <td style="text-align: right; padding-right: 24px;">
+                <div style="display: inline-flex; gap: 2px;">
+                  <button type="button"
+                          data-slot="button"
+                          data-variant="ghost"
+                          data-size="icon-sm"
+                          style="color: var(--muted-foreground);"
+                          @click="editingFabric = true"
+                          title="Edit Penerima"
+                          aria-label="Edit Penerima">
+                    <i data-lucide="pencil"></i>
                   </button>
                   <button type="button"
-                          class="btn btn-ghost btn-icon btn-sm"
+                          data-slot="button"
+                          data-variant="ghost"
+                          data-size="icon-sm"
+                          class="cl-action-danger"
                           hx-post="{% url 'operations-hub:delete_fabric' entry.pk %}"
                           hx-confirm="Hapus penerima '{{ entry.recipient_name }}'?"
                           hx-target=".main-content"
                           hx-select=".main-content"
                           hx-swap="outerHTML show:none"
-                          style="color: var(--wp-text-muted);"
-                          title="Hapus Penerima">
-                    <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                          title="Hapus Penerima"
+                          aria-label="Hapus Penerima">
+                    <i data-lucide="trash-2"></i>
                   </button>
                 </div>
               </td>
             </tr>
-            <tr x-show="editingFabric" x-cloak style="background: var(--wp-bg-surface-subtle);">
-              <td colspan="6" style="padding: 12px 20px;">
+            <tr x-show="editingFabric" x-cloak style="background: var(--muted);">
+              <td colspan="6" style="padding: 12px 24px;">
                 <form method="post" action="{% url 'operations-hub:update_fabric' entry.pk %}" class="rg-stack" style="display: grid; grid-template-columns: 2fr 1fr 1.5fr 1fr auto; gap: 10px; align-items: center;">
                   {% csrf_token %}
                   <input type="text" name="recipient_name" class="wp-input" value="{{ entry.recipient_name }}" required>
@@ -389,8 +416,8 @@
                     {% endfor %}
                   </select>
                   <div style="display: flex; gap: 6px;">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="editingFabric = false">Batal</button>
-                    <button type="submit" class="btn btn-gold btn-sm">Simpan</button>
+                    <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingFabric = false">Batal</button>
+                    <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
                   </div>
                 </form>
               </td>
@@ -399,25 +426,32 @@
           {% endfor %}
           {% if fabric_totals %}
           <tfoot>
-            <tr style="background: var(--wp-bg-surface-subtle); font-weight: 700; border-top: 2px solid var(--wp-border-light);">
-              <td colspan="4" style="padding-left: 20px;">Total Akumulasi Kebutuhan Kain ({{ fabric_entries|length }} penerima)</td>
-              <td colspan="2" style="padding-right: 20px;">
-                {% for fabric, total in fabric_totals.items %}
-                <span class="status-pill status-done" style="margin: 2px; font-weight: 700;">{{ fabric }}: {{ total|floatformat:2 }} meter</span>
-                {% endfor %}
+            <tr style="background: var(--muted); font-weight: 600;">
+              <td colspan="4" style="padding: 14px 24px;">Total Akumulasi ({{ fabric_entries|length }} penerima)</td>
+              <td colspan="2" style="padding: 14px 24px;">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  {% for fabric, total in fabric_totals.items %}
+                  <span class="bento-delta is-up">{{ fabric }}: {{ total|floatformat:2 }} m</span>
+                  {% endfor %}
+                </div>
               </td>
             </tr>
           </tfoot>
           {% endif %}
         </table>
-        {% else %}
-        <div class="empty-state" style="padding: 36px; text-align: center;">
-          <div class="empty-icon" style="margin-bottom: 8px;"><i data-lucide="scissors" style="width: 32px; height: 32px; color: var(--wp-text-muted);"></i></div>
-          <p class="text-secondary" style="font-size: 0.86rem;">Belum ada penerima seragam. Klik <strong>+ Penerima</strong> di kanan atas.</p>
-        </div>
-        {% endif %}
       </div>
+      {% else %}
+      <div class="arch-empty" style="padding: 56px 16px;">
+        <p class="arch-empty-title">Belum ada penerima seragam</p>
+        <p class="arch-empty-desc">Tambahkan daftar keluarga dan bridesmaid agar kebutuhan kain terhitung otomatis.</p>
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" style="margin-top: 8px;" @click="showFabricForm = true">
+          <i data-lucide="plus"></i>
+          <span>Tambah Penerima Pertama</span>
+        </button>
+      </div>
+      {% endif %}
     </div>
-  </div>
+  </section>
+
 </div>
 {% endblock %}

@@ -11,16 +11,20 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas guide-page" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}' }">
+<div class="bento-page guide-page" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}' }">
   <!-- Page Header -->
-  <div class="page-header">
-    <div>
-      <h1>Panduan Lengkap Rangkai.click</h1>
-      <p class="page-subtitle">
-        Panduan praktis menguasai setiap modul, alur kolaborasi berbasis peran, dan kontrol privasi antara Pengantin, WO Manager, serta Crew Operasional.
-      </p>
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Panduan Lengkap Rangkai.click</h1>
+      <span class="bento-pill-meta">Panduan Peran &amp; Modul</span>
     </div>
-  </div>
+    <div class="bento-actions">
+      <button type="button" data-slot="button" data-variant="default" data-size="sm"
+              onclick="window.RangkaiTutorial ? window.RangkaiTutorial.restart() : startComprehensiveTour()">
+        <i data-lucide="play-circle"></i> Mulai Tur Praktik
+      </button>
+    </div>
+  </header>
 
   <!-- Quick Jump Bar -->
   <nav class="guide-jump" aria-label="Navigasi cepat panduan">
@@ -43,17 +47,17 @@
         <div data-slot="card-title">Panduan Berdasarkan Peran &amp; Matriks Hak Akses</div>
         <div data-slot="card-description">Pilih peranmu untuk memahami alur kerja harian, cara mengundang tim, dan batas privasi data di Rangkai.click.</div>
       </div>
-      <div class="filter-segmented" role="tablist" aria-label="Pilih panduan peran">
-        <button type="button" role="tab" :class="{ 'active': roleTab === 'owner' }" @click="roleTab = 'owner'">
+      <div class="bento-tabs" role="tablist" aria-label="Pilih panduan peran">
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': roleTab === 'owner' }" @click="roleTab = 'owner'">
           Pengantin (Owner / Co-Owner)
         </button>
-        <button type="button" role="tab" :class="{ 'active': roleTab === 'wo_manager' }" @click="roleTab = 'wo_manager'">
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': roleTab === 'wo_manager' }" @click="roleTab = 'wo_manager'">
           WO Manager
         </button>
-        <button type="button" role="tab" :class="{ 'active': roleTab === 'crew' }" @click="roleTab = 'crew'">
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': roleTab === 'crew' }" @click="roleTab = 'crew'">
           Crew Operasional
         </button>
-        <button type="button" role="tab" :class="{ 'active': roleTab === 'matrix' }" @click="roleTab = 'matrix'">
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': roleTab === 'matrix' }" @click="roleTab = 'matrix'">
           Matriks Hak Akses
         </button>
       </div>

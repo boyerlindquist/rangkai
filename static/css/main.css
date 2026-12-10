@@ -685,14 +685,14 @@ th.num {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
-  background: #EFF2F0;
-  color: #3D5249;
-  border: 1px solid #D8E0DC;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 1px solid transparent;
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1.35;
@@ -704,50 +704,50 @@ th.num {
 
 .status-pill.status-done,
 .status-pill.status-success {
-  background: #E7F2EC;
-  color: #114B36;
-  border-color: #C2DEC9;
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
 }
 
 .status-pill.status-warning,
 .status-pill.status-progress {
-  background: #F4EFE6;
-  color: #6B4D21;
-  border-color: #E0D3BC;
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: transparent;
 }
 
 .status-pill.status-danger,
 .status-pill.status-overdue {
-  background: #F8EAE7;
-  color: #842E1E;
-  border-color: #E6C3BC;
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .status-pill {
-  background: rgba(255, 255, 255, 0.06);
-  color: #C2D6CD;
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .status-pill.status-done,
 [data-theme="dark"] .status-pill.status-success {
-  background: rgba(28, 128, 93, 0.22);
-  color: #BCEAD5;
-  border-color: rgba(110, 231, 183, 0.24);
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .status-pill.status-warning,
 [data-theme="dark"] .status-pill.status-progress {
-  background: rgba(180, 140, 75, 0.20);
-  color: #F2DEC1;
-  border-color: rgba(226, 200, 155, 0.24);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .status-pill.status-danger,
 [data-theme="dark"] .status-pill.status-overdue {
-  background: rgba(194, 84, 61, 0.22);
-  color: #FAD0C8;
-  border-color: rgba(240, 132, 110, 0.28);
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  border-color: transparent;
 }
 
 /* ── SEGMENTED FILTER CONTROL ── */
@@ -992,9 +992,9 @@ th.num {
 
 .card-header .badge,
 .card-header .badge-muted {
-  background: var(--wp-sage-soft);
-  color: var(--wp-sage-dark);
-  border: 1px solid var(--wp-sage-border);
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid transparent;
 }
 
 .card-body {
@@ -1837,32 +1837,33 @@ textarea.wp-input {
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 4px;
+  gap: 5px;
+  height: 1.45rem;
+  padding: 0 9px;
+  border-radius: 9999px;
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
-  line-height: 1.3;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .badge-gold {
-  background: #F4EFE6;
-  color: #6B4D21;
-  border: 1px solid #E0D3BC;
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid transparent;
 }
 
 .badge-sage {
-  background: #E7F2EC;
-  color: #114B36;
-  border: 1px solid #C2DEC9;
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid transparent;
 }
 
 .badge-terracotta {
-  background: #F8EAE7;
-  color: #842E1E;
-  border: 1px solid #E6C3BC;
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  border: 1px solid transparent;
 }
 
 .badge-dark {
@@ -1871,33 +1872,33 @@ textarea.wp-input {
 }
 
 .badge-muted {
-  background: #EFF2F0;
-  color: #465950;
-  border: 1px solid #DCE3DF;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 1px solid transparent;
 }
 
 [data-theme="dark"] .badge-gold {
-  background: rgba(180, 140, 75, 0.20);
-  color: #F2DEC1;
-  border-color: rgba(226, 200, 155, 0.24);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .badge-sage {
-  background: rgba(28, 128, 93, 0.22);
-  color: #BCEAD5;
-  border-color: rgba(110, 231, 183, 0.24);
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .badge-terracotta {
-  background: rgba(194, 84, 61, 0.22);
-  color: #FAD0C8;
-  border-color: rgba(240, 132, 110, 0.28);
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  border-color: transparent;
 }
 
 [data-theme="dark"] .badge-muted {
-  background: rgba(255, 255, 255, 0.06);
-  color: #C2D6CD;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 1px solid transparent;
 }
 
 /* Bold Vendor Status Badges */

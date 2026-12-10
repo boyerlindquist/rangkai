@@ -1,9 +1,11 @@
 {% load humanize %}
-<tr id="ses-{{ ses.pk }}">
-  <td style="padding-left: 20px; font-weight: 500;">{{ ses.name }}</td>
-  <td class="text-secondary" style="font-size: 0.82rem;">{{ ses.category|default:"—" }}</td>
-  <td class="num">Rp {{ ses.est_price|intcomma }}</td>
-  <td class="num" style="font-weight: 600;">Rp {{ ses.actual_price|intcomma }}</td>
+<tr id="ses-{{ ses.pk }}"
+    data-search="{{ ses.name|lower }} {{ ses.category|default:''|lower }} {{ ses.pic|default:''|lower }}"
+    x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
+  <td style="padding-left: 20px; font-weight: 500; color: var(--foreground);">{{ ses.name }}</td>
+  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.category|default:"—" }}</td>
+  <td class="num tabular-nums">Rp {{ ses.est_price|intcomma }}</td>
+  <td class="num tabular-nums" style="font-weight: 600;">Rp {{ ses.actual_price|intcomma }}</td>
   <td style="white-space: nowrap;">
     <form style="margin: 0; display: inline-block;">
       {% csrf_token %}
@@ -13,9 +15,9 @@
              postUrl: '{% url 'operations-checklist:toggle_seserahan' ses.pk %}',
              paramName: 'status',
              options: [
-               { value: 'none', label: 'Belum Ada', pillClass: 'status-danger', dot: 'var(--wp-terracotta-main)' },
+               { value: 'none', label: 'Belum Ada', pillClass: 'status-danger', dot: 'var(--destructive)' },
                { value: 'process', label: 'Sedang Dihias', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'done', label: 'Selesai / Siap', pillClass: 'status-done', dot: 'var(--wp-sage-main)' }
+               { value: 'done', label: 'Selesai / Siap', pillClass: 'status-done', dot: 'var(--primary)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -59,28 +61,34 @@
       </div>
     </form>
   </td>
-  <td class="text-secondary" style="font-size: 0.82rem;">{{ ses.pic|default:"—" }}</td>
+  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.pic|default:"—" }}</td>
   <td style="text-align: right; padding-right: 20px;">
-    <div style="display: inline-flex; gap: 4px;">
+    <div style="display: inline-flex; gap: 2px;">
       <button type="button"
-              class="btn btn-ghost btn-icon btn-sm"
-              style="color: var(--wp-gold-main);"
+              data-slot="button"
+              data-variant="ghost"
+              data-size="icon-sm"
+              style="color: var(--muted-foreground);"
               hx-get="{% url 'operations-checklist:update_seserahan' ses.pk %}"
               hx-target="#ses-{{ ses.pk }}"
               hx-swap="outerHTML"
-              title="Edit Seserahan">
-        <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+              title="Edit Seserahan"
+              aria-label="Edit Seserahan">
+        <i data-lucide="pencil"></i>
       </button>
       <button type="button"
-              class="btn btn-ghost btn-icon btn-sm"
-              style="color: var(--wp-text-muted);"
+              data-slot="button"
+              data-variant="ghost"
+              data-size="icon-sm"
+              class="cl-action-danger"
               hx-post="{% url 'operations-checklist:delete_seserahan' ses.pk %}"
               hx-confirm="Hapus barang seserahan '{{ ses.name }}'?"
               hx-target=".main-content"
               hx-select=".main-content"
               hx-swap="outerHTML show:none"
-              title="Hapus Seserahan">
-        <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+              title="Hapus Seserahan"
+              aria-label="Hapus Seserahan">
+        <i data-lucide="trash-2"></i>
       </button>
     </div>
   </td>

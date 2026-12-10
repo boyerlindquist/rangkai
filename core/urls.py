@@ -23,6 +23,8 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('join/', views.join_workspace_view, name='join_workspace'),
+    path('redeem/', views.redeem_code_view, name='redeem_code'),
+    path('redeem/preview/', views.redeem_code_preview_api, name='redeem_code_preview'),
 
     # Password Reset (Self-Service via Email) & Logged-In Change Password
     path(

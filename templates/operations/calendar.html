@@ -48,16 +48,16 @@
 
   .cal-status-bar {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    padding: 18px 22px;
+    margin-bottom: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-bento);
   }
 
   .cal-status-main {
@@ -94,15 +94,15 @@
 
   .cal-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow-xs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-bento);
     overflow: hidden;
   }
 
   .cal-toolbar {
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -298,9 +298,9 @@
     display: flex;
     flex-direction: column;
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow-xs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-bento);
     overflow: hidden;
   }
 
@@ -576,30 +576,15 @@ window.rangkaiCalendarApp = function () {
 };
 </script>
 
-<div class="workspace-canvas cal-scope" x-data="rangkaiCalendarApp()">
-  <!-- Active Phase Top Status Bar -->
-  <div class="cal-status-bar">
-    <div class="cal-status-main">
-      <div>
-        <div style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:3px;">
-          Posisi Saat Ini &middot; {{ today|date:"d M Y" }}
-        </div>
-        {% if active_phase %}
-        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
-          <span class="cal-phase-vline cal-bar-{{ active_phase.color }}" style="height:18px;align-self:center;"></span>
-          <strong style="font-size:1.02rem;letter-spacing:-0.015em;">{{ active_phase.label }}</strong>
-          <span data-slot="badge" data-variant="emerald" class="font-mono tabular-nums">{{ active_phase.range_display }}</span>
-          {% if today_h_label %}
-          <span data-slot="badge" data-variant="outline" class="font-mono tabular-nums">Hari Ini: {{ today_h_label }}</span>
-          {% endif %}
-        </div>
-        {% else %}
-        <strong>Belum ada fase aktif</strong>
-        {% endif %}
-      </div>
+<div class="bento-page cal-scope" x-data="rangkaiCalendarApp()">
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Kalender</h1>
+      <span class="bento-pill-meta tabular-nums">
+        {{ today|date:"d M Y" }}{% if today_h_label %} &middot; <strong>{{ today_h_label }}</strong>{% endif %}
+      </span>
     </div>
-
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div class="bento-actions">
       <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="jumpToIso(todayIso)">
         <i data-lucide="locate-fixed"></i> Hari Ini
       </button>
@@ -613,6 +598,29 @@ window.rangkaiCalendarApp = function () {
       </a>
       {% endif %}
     </div>
+  </header>
+
+  <!-- Active Phase Top Status Bar -->
+  <div class="cal-status-bar">
+    <div class="cal-status-main">
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:3px;">
+          Fase Berjalan Saat Ini
+        </div>
+        {% if active_phase %}
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+          <span class="cal-phase-vline cal-bar-{{ active_phase.color }}" style="height:18px;align-self:center;"></span>
+          <strong style="font-size:1.02rem;letter-spacing:-0.015em;">{{ active_phase.label }}</strong>
+          <span data-slot="badge" data-variant="emerald" class="font-mono tabular-nums">{{ active_phase.range_display }}</span>
+        </div>
+        {% else %}
+        <strong>Belum ada fase aktif</strong>
+        {% endif %}
+      </div>
+    </div>
+    <a href="{% url 'operations-checklist:checklist' %}" data-slot="button" data-variant="outline" data-size="sm">
+      <i data-lucide="sliders-horizontal"></i> Kelola Fase
+    </a>
   </div>
 
   {% if not wedding_date %}

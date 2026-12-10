@@ -1,30 +1,48 @@
-<div class="metric-strip" id="guest-kpi-strip" hx-swap-oob="true">
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="mail" style="width: 13px; height: 13px;"></i> Total Undangan
+<div class="bento-kpi-grid" id="guest-kpi-strip" hx-swap-oob="true">
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Total Undangan</span>
+      <span class="bento-kpi-icon is-muted"><i data-lucide="mail"></i></span>
     </div>
-    <div class="metric-value">{{ stats.total|default:"0" }}</div>
-    <div class="metric-sub">{{ stats.total_pax|default:"0" }} total estimasi pax</div>
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val tabular-nums">{{ stats.total|default:"0" }}</span>
+      <span class="bento-delta is-neutral tabular-nums">{{ stats.total_pax|default:"0" }} pax</span>
+    </div>
+    <div class="bento-kpi-sub">total estimasi tamu undangan</div>
   </div>
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="user-check" style="width: 13px; height: 13px;"></i> Konfirmasi Hadir
+
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Konfirmasi Hadir</span>
+      <span class="bento-kpi-icon"><i data-lucide="user-check"></i></span>
     </div>
-    <div class="metric-value" style="color: var(--wp-sage-main);">{{ stats.attending|default:"0" }}</div>
-    <div class="metric-sub">{{ stats.attending_pax|default:"0" }} pax hadir terkonfirmasi</div>
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val is-primary tabular-nums">{{ stats.attending|default:"0" }}</span>
+      <span class="bento-delta is-up tabular-nums">{{ stats.attending_pax|default:"0" }} pax</span>
+    </div>
+    <div class="bento-kpi-sub">tamu hadir terkonfirmasi</div>
   </div>
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="check-circle" style="width: 13px; height: 13px;"></i> Tamu Check-In
+
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Tamu Check-In</span>
+      <span class="bento-kpi-icon"><i data-lucide="check-circle"></i></span>
     </div>
-    <div class="metric-value" style="color: var(--wp-gold-main);">{{ stats.checked_in|default:"0" }}</div>
-    <div class="metric-sub">tamu telah hadir di lokasi</div>
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val tabular-nums">{{ stats.checked_in|default:"0" }}</span>
+    </div>
+    <div class="bento-kpi-sub">tamu telah hadir di lokasi</div>
   </div>
-  <div class="metric-item">
-    <div class="metric-label">
-      <i data-lucide="soup" style="width: 13px; height: 13px;"></i> Buffet Porsi
+
+  <div class="bento-kpi">
+    <div class="bento-kpi-top">
+      <span class="bento-kpi-label">Buffet Porsi</span>
+      <span class="bento-kpi-icon is-warn"><i data-lucide="soup"></i></span>
     </div>
-    <div class="metric-value">{{ catering.buffet_portions }}</div>
-    <div class="metric-sub">rekomendasi porsi prasmanan</div>
+    <div class="bento-kpi-num-row">
+      <span class="bento-kpi-val tabular-nums">{{ catering.buffet_portions }}</span>
+      <span class="bento-delta is-neutral">porsi</span>
+    </div>
+    <div class="bento-kpi-sub">rekomendasi prasmanan</div>
   </div>
 </div>

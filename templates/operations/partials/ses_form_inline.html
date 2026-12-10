@@ -1,5 +1,5 @@
-<tr style="border-bottom: 1px solid var(--wp-border-hover); background: var(--wp-bg-surface-subtle);" id="ses-{{ ses.pk }}">
-  <td colspan="7" style="padding: 12px 20px;">
+<tr style="border-bottom: 1px solid var(--border); background: var(--muted);" id="ses-{{ ses.pk }}">
+  <td colspan="7" style="padding: 14px 20px;">
     <form hx-post="{% url 'operations-checklist:update_seserahan' ses.pk %}"
           hx-target=".main-content"
           hx-select=".main-content"
@@ -8,37 +8,39 @@
           style="display: flex; gap: 10px; align-items: flex-end; margin: 0; flex-wrap: wrap;">
       {% csrf_token %}
       <div style="flex: 2; min-width: 140px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">Nama Barang</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">Nama Barang</label>
         {{ ses_form.name }}
       </div>
       <div style="flex: 1; min-width: 110px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">Kategori</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">Kategori</label>
         {{ ses_form.category }}
       </div>
       <div style="flex: 1; min-width: 110px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">Est. Harga</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">Est. Harga</label>
         {{ ses_form.est_price }}
       </div>
       <div style="flex: 1; min-width: 110px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">Hrg. Aktual</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">Hrg. Aktual</label>
         {{ ses_form.actual_price }}
       </div>
       <div style="flex: 1; min-width: 120px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">Status</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">Status</label>
         {{ ses_form.status }}
       </div>
       <div style="flex: 1; min-width: 100px;">
-        <label style="font-size: 0.76rem; font-weight: 600; color: var(--wp-text-secondary);">PIC</label>
+        <label style="font-size: 0.76rem; font-weight: 600; color: var(--muted-foreground); display: block; margin-bottom: 4px;">PIC</label>
         {{ ses_form.pic }}
       </div>
       <div style="display: flex; gap: 6px; white-space: nowrap;">
         <button type="button"
-                class="btn btn-secondary btn-sm"
+                data-slot="button"
+                data-variant="outline"
+                data-size="sm"
                 hx-get="{% url 'operations-checklist:update_seserahan' ses.pk %}?cancel=1"
                 hx-target="#ses-{{ ses.pk }}"
                 hx-select="unset"
                 hx-swap="outerHTML">Batal</button>
-        <button type="submit" class="btn btn-gold btn-sm">Simpan</button>
+        <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
       </div>
     </form>
   </td>

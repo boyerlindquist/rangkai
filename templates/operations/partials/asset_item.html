@@ -1,21 +1,26 @@
-<div class="task-item" x-data="{ editingAsset: false }">
+<div class="task-item arch-row"
+     x-data="{ editingAsset: false }"
+     data-search="{{ asset.name|lower }} {{ asset.pic_name|lower }} {{ asset.vehicle_info|default:''|lower }}"
+     x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
   <template x-if="!editingAsset">
-    <div style="display: flex; align-items: center; gap: 12px; width: 100%;">
+    <div style="display: flex; align-items: center; gap: 12px; width: 100%; flex-wrap: wrap;">
       <button
-        class="task-checkbox {% if asset.status == 'handed' or asset.status == 'packed' %}done{% elif asset.status != 'pending' %}in-progress{% endif %}"
+        type="button"
+        data-slot="checkbox"
+        data-state="{% if asset.status == 'handed' or asset.status == 'packed' %}checked{% elif asset.status != 'pending' %}indeterminate{% else %}unchecked{% endif %}"
         hx-post="{% url 'operations-hub:toggle_asset' asset.pk %}"
         hx-target="closest .task-item"
         hx-swap="outerHTML"
         title="Klik untuk mengganti status aset"
+        aria-label="Ubah status aset {{ asset.name }}"
       >
-        {% if asset.status == 'handed' or asset.status == 'packed' %}<i data-lucide="check" style="width: 13px; height: 13px;"></i>{% elif asset.status != 'pending' %}<i data-lucide="clock" style="width: 13px; height: 13px;"></i>{% endif %}
+        {% if asset.status == 'handed' or asset.status == 'packed' %}<i data-lucide="check"></i>{% elif asset.status != 'pending' %}<i data-lucide="clock"></i>{% endif %}
       </button>
-      <div style="flex: 1; min-width: 0;">
-        <div style="font-weight: 600; font-size: 0.9rem; color: var(--wp-text-main);">{{ asset.name }}</div>
-        <div class="text-muted" style="font-size: 0.76rem;">
-          PIC: <strong>{{ asset.pic_name }}</strong>
-          {% if asset.pic_contact %} ({{ asset.pic_contact }}){% endif %}
-          {% if asset.vehicle_info %} · <i data-lucide="truck" style="width: 12px; height: 12px; vertical-align: -1px;"></i> {{ asset.vehicle_info }}{% endif %}
+      <div style="flex: 1; min-width: 150px;">
+        <div class="arch-row-title">{{ asset.name }}</div>
+        <div class="arch-row-meta">
+          <span>PIC: <strong style="color: var(--foreground); font-weight: 500;">{{ asset.pic_name }}</strong>{% if asset.pic_contact %} ({{ asset.pic_contact }}){% endif %}</span>
+          {% if asset.vehicle_info %}<span>· {{ asset.vehicle_info }}</span>{% endif %}
         </div>
       </div>
       <div class="wp-dropdown"
@@ -26,11 +31,11 @@
              target: 'closest .task-item',
              swap: 'outerHTML',
              options: [
-               { value: 'pending', label: 'Belum Disiapkan', pillClass: 'status-danger', dot: 'var(--wp-terracotta-main)' },
-               { value: 'loaded', label: 'Masuk Mobil', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'received', label: 'Tiba di Venue', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'handed', label: 'Diserahkan ke WO', pillClass: 'status-done', dot: 'var(--wp-sage-main)' },
-               { value: 'packed', label: 'Diamankan Kembali', pillClass: 'status-done', dot: 'var(--wp-sage-main)' }
+               { value: 'pending', label: 'Belum Disiapkan', pillClass: 'status-danger', dot: 'var(--destructive)' },
+               { value: 'loaded', label: 'Masuk Mobil', pillClass: 'status-warning', dot: 'var(--warning)' },
+               { value: 'received', label: 'Tiba di Venue', pillClass: 'status-warning', dot: 'var(--warning)' },
+               { value: 'handed', label: 'Diserahkan ke WO', pillClass: 'status-done', dot: 'var(--primary)' },
+               { value: 'packed', label: 'Diamankan Kembali', pillClass: 'status-done', dot: 'var(--primary)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -73,26 +78,36 @@
         </div>
       </div>
       <div style="display: inline-flex; gap: 2px;">
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="editingAsset = true" style="color: var(--wp-gold-main);" title="Edit Aset">
-          <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+        <button type="button"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
+                style="color: var(--muted-foreground);"
+                @click="editingAsset = true"
+                title="Edit Aset"
+                aria-label="Edit Aset">
+          <i data-lucide="pencil"></i>
         </button>
         <button type="button"
-                class="btn btn-ghost btn-icon btn-sm"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
+                class="cl-action-danger"
                 hx-post="{% url 'operations-hub:delete_asset' asset.pk %}"
                 hx-confirm="Hapus aset '{{ asset.name }}'?"
                 hx-target=".main-content"
                 hx-select=".main-content"
                 hx-swap="outerHTML show:none"
-                style="color: var(--wp-text-muted);"
-                title="Hapus Aset">
-          <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+                title="Hapus Aset"
+                aria-label="Hapus Aset">
+          <i data-lucide="trash-2"></i>
         </button>
       </div>
     </div>
   </template>
 
   <template x-if="editingAsset">
-    <form method="post" action="{% url 'operations-hub:update_asset' asset.pk %}" style="width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 8px; background: var(--wp-bg-surface-subtle); border-radius: var(--wp-radius-sm);">
+    <form method="post" action="{% url 'operations-hub:update_asset' asset.pk %}" style="width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 10px; background: var(--muted); border-radius: var(--radius-md);">
       {% csrf_token %}
       <input type="text" name="name" class="wp-input" value="{{ asset.name }}" placeholder="Nama barang" required>
       <select name="asset_category" class="wp-input">
@@ -111,8 +126,8 @@
         <option value="packed" {% if asset.status == 'packed' %}selected{% endif %}>Diamankan Kembali</option>
       </select>
       <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px;">
-        <button type="button" class="btn btn-secondary btn-sm" @click="editingAsset = false">Batal</button>
-        <button type="submit" class="btn btn-gold btn-sm">Simpan</button>
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingAsset = false">Batal</button>
+        <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
       </div>
     </form>
   </template>

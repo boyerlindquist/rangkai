@@ -812,12 +812,13 @@
   }
 </style>
 
-<div class="workspace-canvas"
+<div class="bento-page"
      x-data="{
        sheetOpen: false,
        sheetMode: 'add',
        sheetLoading: false,
        showWeights: false,
+       q: '',
        init() {
          document.body.style.overflow = '';
          this.$watch('sheetOpen', (val) => {
@@ -844,48 +845,60 @@
      @vendor-sheet:open-edit.window="openEdit()"
      @vendor-sheet:close.window="closeSheet()"
      @keydown.escape.window="if(sheetOpen) closeSheet()">
+  <div class="dash-stack">
 
-  <!-- Clean Page Header -->
-  <div class="page-header fade-in" id="guide-vendors">
-    <div>
-      <h1>Direktori & Evaluasi Vendor</h1>
-      <p class="page-subtitle">Bandingkan kandidat vendor secara objektif menggunakan matriks penilaian berbobot (diurutkan dari skor tertinggi).</p>
-    </div>
-  </div>
-
-  <!-- Unified Vendor Directory & Evaluation Workspace Card -->
-  <div id="vendor-list-section" class="surface-panel">
-    <!-- 1. Unified Toolbar: Left Category Filter | Right Compact Icon Action Cluster -->
-    <div class="surface-panel-header" id="guide-vendor-cards" style="flex-wrap: wrap; gap: 10px;">
-      <div class="filter-segmented" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none">
-        <a href="{% url 'vendors:compare' %}" class="{% if not category_filter %}active{% endif %}">Semua</a>
-        {% for key, label in categories %}
-        <a href="?category={{ key }}" class="{% if category_filter == key %}active{% endif %}">{{ label }}</a>
-        {% endfor %}
+    <!-- Soft Tactile Bento Header -->
+    <header class="bento-head" id="guide-vendors">
+      <div class="bento-head-left">
+        <h1 class="bento-title">Direktori &amp; Evaluasi Vendor</h1>
+        <span class="bento-pill-meta tabular-nums">
+          <strong>{{ vendor_groups|length }}</strong> kategori aktif
+        </span>
       </div>
-
       {% if not is_crew %}
-      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+      <div class="bento-actions">
         <button type="button"
-                class="btn btn-sm"
-                :class="showWeights ? 'btn-gold' : 'btn-secondary'"
+                data-slot="button"
+                :data-variant="showWeights ? 'secondary' : 'outline'"
+                data-size="sm"
                 @click="showWeights = !showWeights; if(showWeights) closeSheet()"
-                title="Atur Bobot Kriteria Penilaian (%)"
-                style="padding: 4px 10px;">
-          <i data-lucide="sliders" style="width: 14px; height: 14px;"></i>
+                title="Atur Bobot Kriteria Penilaian (%)">
+          <i data-lucide="sliders"></i>
           <span>Atur Bobot</span>
         </button>
         <button type="button"
-                class="btn btn-gold btn-sm"
+                data-slot="button"
+                data-variant="default"
+                data-size="sm"
                 @click="openAdd()"
-                title="Tambah Kandidat Vendor Baru"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Vendor</span>
+                title="Tambah Kandidat Vendor Baru">
+          <i data-lucide="plus"></i>
+          <span>Tambah Vendor</span>
         </button>
       </div>
       {% endif %}
-    </div>
+    </header>
+
+    <!-- Unified Soft Tactile Bento Vendor Workspace Card -->
+    <section id="vendor-list-section" class="bento-card is-flush">
+      <!-- 1. Unified Toolbar: Left Category Filter | Right Instant Search -->
+      <div class="bento-toolbar" id="guide-vendor-cards">
+        <div class="bento-tabs" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none" style="flex-wrap: wrap;">
+          <a href="{% url 'vendors:compare' %}" class="bento-tab {% if not category_filter %}is-active{% endif %}" style="text-decoration: none;">Semua</a>
+          {% for key, label in categories %}
+          <a href="?category={{ key }}" class="bento-tab {% if category_filter == key %}is-active{% endif %}" style="text-decoration: none;">{{ label }}</a>
+          {% endfor %}
+        </div>
+
+        <div class="cl-search-wrap" style="max-width: 240px;" x-show="!showWeights">
+          <i data-lucide="search" class="cl-search-icon"></i>
+          <input type="search"
+                 class="cl-search-input"
+                 x-model="q"
+                 placeholder="Cari nama vendor atau catatan..."
+                 aria-label="Cari kandidat vendor">
+        </div>
+      </div>
 
     <!-- 2. Unified Interactive Weights Panel (Replaces Vendor List Body when clicking "Atur Bobot") -->
     <div id="weights-panel"
@@ -965,11 +978,11 @@
            }
          }">
       <div class="vw-topbar">
-        <button type="button" class="btn btn-ghost btn-sm" @click="showWeights = false" style="padding: 4px 8px; gap: 6px;">
-          <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showWeights = false">
+          <i data-lucide="arrow-left"></i>
           <span>Kembali ke Daftar Vendor</span>
         </button>
-        <span class="status-pill tabular-nums" :class="totalW === 100 ? 'status-done' : 'status-danger'">
+        <span data-slot="badge" :data-variant="totalW === 100 ? 'success' : 'destructive'" class="tabular-nums">
           Total Bobot: <strong x-text="totalW + '%'"></strong>
         </span>
       </div>
@@ -1133,16 +1146,15 @@
     </div>
 
     <!-- 3. Unified Vendor List Body (Hidden while editing weights) -->
-    <div class="surface-panel-body"
-         x-show="!showWeights"
-         :style="showWeights ? 'display: none;' : 'display: flex; flex-direction: column; gap: 22px;'"
-         style="display: flex; flex-direction: column; gap: 22px;">
+    <div x-show="!showWeights"
+         :style="showWeights ? 'display: none;' : 'display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px;'"
+         style="display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px;">
       {% for cat_name, cat_vendors in vendor_groups.items %}
       <div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--wp-hairline);">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border);">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <h3 style="margin: 0; font-size: 0.98rem; font-weight: 700;">{{ cat_name }}</h3>
-            <span class="status-pill">{{ cat_vendors|length }} vendor</span>
+            <h3 style="margin: 0; font-size: 0.96rem; font-weight: 600; color: var(--foreground);">{{ cat_name }}</h3>
+            <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ cat_vendors|length }} vendor</span>
           </div>
         </div>
         <div class="vendor-cards-grid">
@@ -1152,14 +1164,22 @@
         </div>
       </div>
       {% empty %}
-      <div class="empty-state" style="padding: 36px; text-align: center;">
-        <div class="empty-icon" style="margin-bottom: 10px;"><i data-lucide="store" style="width: 36px; height: 36px; color: var(--wp-text-muted);"></i></div>
-        <h4 style="margin-bottom: 4px;">Belum Ada Kandidat Vendor</h4>
-        <p class="text-secondary" style="font-size: 0.86rem;">Klik tombol <strong>+ Vendor</strong> di kanan atas untuk mulai membandingkan vendor.</p>
+      <div class="cl-empty">
+        <i data-lucide="store" style="width: 32px; height: 32px; color: var(--muted-foreground);"></i>
+        <p class="cl-empty-title">Belum ada kandidat vendor</p>
+        <p class="cl-empty-sub">Tambahkan kandidat vendor untuk mulai membandingkan harga, kualitas, fasilitas, dan reputasi.</p>
+        {% if not is_crew %}
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAdd()">
+          <i data-lucide="plus"></i>
+          <span>Tambah Vendor Pertama</span>
+        </button>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
-  </div>
+  </section>
+
+  </div><!-- /.dash-stack -->
 
   {% if not is_crew %}
   <!-- Unified Right Slide-Over Sheet for Add & Edit Vendor -->

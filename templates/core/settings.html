@@ -11,257 +11,281 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas">
-  <div class="page-header fade-in">
-    <div>
-      <h1>Pengaturan Workspace</h1>
-      <p class="page-subtitle">Konfigurasi data pernikahan, kode undangan kolaborasi, dan pengelolaan peran anggota.</p>
-    </div>
-  </div>
+<div class="bento-page">
+  <div class="dash-stack">
 
-  <div class="bento-grid bento-grid-2" style="align-items: start;">
-    <!-- Data Pernikahan -->
-    <div class="surface-panel">
-      <div class="surface-panel-header">
-        <h3><i data-lucide="gem" style="color: var(--wp-gold-main);"></i> Data Pernikahan</h3>
+    <!-- Soft Tactile Bento Header -->
+    <header class="bento-head">
+      <div class="bento-head-left">
+        <h1 class="bento-title">Pengaturan Workspace</h1>
+        <span class="bento-pill-meta tabular-nums">
+          <strong>{{ memberships|length }}</strong> anggota aktif
+        </span>
       </div>
-      <div class="surface-panel-body" style="padding: 20px 24px;">
-        <form method="post" novalidate>
-          {% csrf_token %}
-          {% if form.non_field_errors %}
-          <div style="margin-bottom: 14px; padding: 10px 14px; border-radius: var(--wp-radius-sm); background: var(--wp-terracotta-soft); border: 1px solid var(--wp-terracotta-border); color: var(--wp-terracotta-main); font-size: 0.82rem;">
-            {% for err in form.non_field_errors %}
-            <div>{{ err }}</div>
-            {% endfor %}
-          </div>
-          {% endif %}
+    </header>
 
-          {% for field in form %}
-          <div class="form-group" {% if field.name == 'total_budget' %}x-data="{ val: '{{ field.value|default:'0' }}' }"{% endif %}>
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {% if field.name == 'total_budget' %}
-            <input type="number" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="wp-input font-mono" x-model="val" value="{{ field.value|default:'0' }}" min="0" />
-            <div style="font-size: 0.75rem; color: var(--primary); margin-top: 4px; font-family: var(--font-mono);" x-show="Number(val) > 0" x-text="'Terbaca: Rp ' + Number(val).toLocaleString('id-ID')"></div>
-            {% else %}
-            {{ field }}
-            {% endif %}
-            {% if field.errors %}
-            <div style="color: var(--wp-terracotta-main); font-size: 0.78rem; margin-top: 4px; font-weight: 500;">
-              {% for err in field.errors %}{{ err }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
-            </div>
-            {% endif %}
-            {% if field.help_text %}
-            <p class="text-muted" style="font-size: 0.8rem; margin-top: 4px;">{{ field.help_text }}</p>
-            {% endif %}
-          </div>
-          {% endfor %}
-
-          <button type="submit" class="btn btn-primary">
-            <i data-lucide="save" style="width: 14px; height: 14px;"></i> Simpan Pengaturan
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Kolom Kanan: Undangan Berbasis Peran + Privasi WO + Anggota Workspace -->
-    <div style="display: flex; flex-direction: column; gap: 20px;">
-      {% if wedding.has_wo_manager and can_access_savings %}
-      <!-- Kontrol Privasi Pengantin terhadap WO Manager -->
-      <div class="surface-panel">
-        <div class="surface-panel-header">
-          <h3><i data-lucide="shield-check" style="color: var(--primary);"></i> Privasi Data terhadap WO Manager</h3>
-          {% if wedding.allow_wo_budget_access %}
-          <span data-slot="badge" data-variant="emerald">Budget Terbuka</span>
-          {% else %}
-          <span data-slot="badge" data-variant="amber">Budget Privat</span>
-          {% endif %}
+    <div class="bento-grid bento-grid-2" style="align-items: start; gap: 18px;">
+      <!-- Data Pernikahan -->
+      <section data-slot="card" class="cl-drawer-card">
+        <div class="cl-drawer-head">
+          <h3>
+            <i data-lucide="gem" style="width: 15px; height: 15px; color: var(--primary);"></i>
+            Data Pernikahan
+          </h3>
         </div>
-        <div class="surface-panel-body" style="padding: 18px 22px;">
-          <p class="text-secondary" style="font-size: 0.84rem; margin: 0 0 12px; line-height: 1.55;">
-            Ruang <strong>Tabungan Pribadi</strong> selalu terkunci untuk Pengantin (Owner &amp; Co-Owner), sedangkan <strong>Direktori Vendor</strong> tetap terbuka untuk WO Manager. Secara default, <strong>Anggaran &amp; Kas</strong> terkunci dan dapat Anda buka di sini jika diperlukan:
-          </p>
-          <form method="post" action="{% url 'core:toggle_wo_privacy' %}" style="margin: 0;" hx-boost="false">
+        <div class="cl-drawer-body" style="padding: 18px 20px 20px;">
+          <form method="post" novalidate>
             {% csrf_token %}
-            <button type="submit" data-slot="button" data-variant="{% if wedding.allow_wo_budget_access %}outline{% else %}default{% endif %}" data-size="sm">
-              <i data-lucide="{% if wedding.allow_wo_budget_access %}lock{% else %}unlock{% endif %}"></i>
-              {% if wedding.allow_wo_budget_access %}Kunci Anggaran &amp; Kas dari WO{% else %}Izinkan WO Akses Anggaran &amp; Kas{% endif %}
-            </button>
-          </form>
-        </div>
-      </div>
-      {% endif %}
-
-      <!-- Undangan Berbasis Peran -->
-      <div class="surface-panel" x-data="{
-        copiedCode: '',
-        copyLink(code) {
-          const url = window.location.origin + '/register/?mode=join&code=' + code;
-          navigator.clipboard.writeText(url).then(() => {
-            this.copiedCode = code;
-            setTimeout(() => { if (this.copiedCode === code) this.copiedCode = ''; }, 2200);
-          });
-        }
-      }">
-        <div class="surface-panel-header">
-          <h3><i data-lucide="link" style="color: var(--primary);"></i> Undangan Berbasis Peran</h3>
-        </div>
-        <div class="surface-panel-body" style="padding: 18px 22px;">
-          <p class="text-secondary" style="font-size: 0.84rem; margin: 0 0 14px; line-height: 1.5;">
-            Buat kode atau link undangan yang otomatis mengatur peran anggota saat bergabung ke <strong>{{ wedding }}</strong>.
-          </p>
-
-          <form method="post" action="{% url 'core:create_invitation' %}" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" hx-boost="false">
-            {% csrf_token %}
-            <select name="role" class="wp-input" style="flex:1;min-width:180px;">
-              {% for r_val, r_label in allowed_invite_roles %}
-              <option value="{{ r_val }}">{{ r_label }}</option>
+            {% if form.non_field_errors %}
+            <div style="margin-bottom: 14px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--destructive-soft); border: 1px solid var(--destructive-border); color: var(--destructive); font-size: 0.82rem;">
+              {% for err in form.non_field_errors %}
+              <div>{{ err }}</div>
               {% endfor %}
-            </select>
-            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
-              <i data-lucide="plus"></i> Buat Kode
-            </button>
-          </form>
+            </div>
+            {% endif %}
 
-          {% if invitations %}
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            {% for inv in invitations %}
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--radius-md);background:var(--muted);border:1px solid var(--border);">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="font-mono" style="font-weight:700;letter-spacing:0.08em;font-size:0.88rem;">{{ inv.code }}</span>
-                <span data-slot="badge" data-variant="{% if inv.role == 'owner' or inv.role == 'co_owner' %}emerald{% elif inv.role == 'wo_manager' %}secondary{% else %}outline{% endif %}">
-                  {{ inv.get_role_display }}
-                </span>
-                <span style="font-size:0.75rem;color:var(--muted-foreground);" class="font-mono">
-                  {{ inv.uses_count }}{% if inv.max_uses %}/{{ inv.max_uses }}{% endif %} dipakai
-                </span>
+            {% for field in form %}
+            <div class="form-group" {% if field.name == 'total_budget' %}x-data="{ val: '{{ field.value|default:'0' }}' }"{% endif %}>
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.name == 'total_budget' %}
+              <input type="number" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="wp-input font-mono" x-model="val" value="{{ field.value|default:'0' }}" min="0" />
+              <div style="font-size: 0.76rem; color: var(--primary); margin-top: 4px; font-family: var(--font-mono);" x-show="Number(val) > 0" x-text="'Terbaca: Rp ' + Number(val).toLocaleString('id-ID')"></div>
+              {% else %}
+              {{ field }}
+              {% endif %}
+              {% if field.errors %}
+              <div style="color: var(--destructive); font-size: 0.78rem; margin-top: 4px; font-weight: 500;">
+                {% for err in field.errors %}{{ err }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
               </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copyLink('{{ inv.code }}')">
-                  <i data-lucide="copy"></i>
-                  <span x-text="copiedCode === '{{ inv.code }}' ? 'Tersalin!' : 'Salin Link'">Salin Link</span>
-                </button>
-                <form method="post" action="{% url 'core:revoke_invitation' inv.pk %}" style="margin:0;" hx-boost="false">
-                  {% csrf_token %}
-                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Nonaktifkan kode" aria-label="Nonaktifkan kode">
-                    <i data-lucide="trash-2"></i>
-                  </button>
-                </form>
-              </div>
+              {% endif %}
+              {% if field.help_text %}
+              <p style="color: var(--muted-foreground); font-size: 0.8rem; margin: 4px 0 0;">{{ field.help_text }}</p>
+              {% endif %}
             </div>
             {% endfor %}
-          </div>
-          {% else %}
-          <p class="text-muted" style="font-size:0.82rem;margin:0;">Belum ada kode undangan aktif. Pilih peran di atas lalu klik Buat Kode.</p>
-          {% endif %}
-        </div>
-      </div>
 
-      <!-- Anggota Workspace -->
-      <div class="surface-panel">
-        <div class="surface-panel-header">
-          <h3><i data-lucide="users" style="color: var(--wp-gold-main);"></i> Anggota Workspace</h3>
-          <span class="status-pill">{{ memberships|length }} orang</span>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="save"></i>
+              <span>Simpan Pengaturan</span>
+            </button>
+          </form>
         </div>
-        <div class="surface-panel-body" style="padding: 12px 20px 18px;">
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            {% for m in memberships %}
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--wp-radius-sm); background: var(--wp-bg-surface-subtle); border: 1px solid var(--wp-hairline);">
-              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.82rem; flex-shrink: 0;">
-                  {{ m.user.username|first|upper }}
+      </section>
+
+      <!-- Kolom Kanan: Privasi WO + Undangan Berbasis Peran + Anggota Workspace + Tur Praktik -->
+      <div style="display: flex; flex-direction: column; gap: 18px;">
+        {% if wedding.has_wo_manager and can_access_savings %}
+        <!-- Kontrol Privasi Pengantin terhadap WO Manager -->
+        <section data-slot="card" class="cl-drawer-card">
+          <div class="cl-drawer-head">
+            <h3>
+              <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              Privasi Data terhadap WO Manager
+            </h3>
+            {% if wedding.allow_wo_budget_access %}
+            <span data-slot="badge" data-variant="success">Budget Terbuka</span>
+            {% else %}
+            <span data-slot="badge" data-variant="warning">Budget Privat</span>
+            {% endif %}
+          </div>
+          <div class="cl-drawer-body" style="padding: 16px 20px 18px;">
+            <p style="color: var(--muted-foreground); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.55;">
+              Ruang <strong style="color: var(--foreground);">Tabungan Pribadi</strong> selalu terkunci untuk Pengantin (Owner &amp; Co-Owner), sedangkan <strong style="color: var(--foreground);">Direktori Vendor</strong> tetap terbuka untuk WO Manager. Secara default, <strong style="color: var(--foreground);">Anggaran &amp; Kas</strong> terkunci dan dapat Anda buka di sini jika diperlukan:
+            </p>
+            <form method="post" action="{% url 'core:toggle_wo_privacy' %}" style="margin: 0;" hx-boost="false">
+              {% csrf_token %}
+              <button type="submit" data-slot="button" data-variant="{% if wedding.allow_wo_budget_access %}outline{% else %}default{% endif %}" data-size="sm">
+                <i data-lucide="{% if wedding.allow_wo_budget_access %}lock{% else %}unlock{% endif %}"></i>
+                <span>{% if wedding.allow_wo_budget_access %}Kunci Anggaran &amp; Kas dari WO{% else %}Izinkan WO Akses Anggaran &amp; Kas{% endif %}</span>
+              </button>
+            </form>
+          </div>
+        </section>
+        {% endif %}
+
+        <!-- Undangan Berbasis Peran -->
+        <section data-slot="card" class="cl-drawer-card" x-data="{
+          copiedCode: '',
+          copyLink(code) {
+            const url = window.location.origin + '/register/?mode=join&code=' + code;
+            navigator.clipboard.writeText(url).then(() => {
+              this.copiedCode = code;
+              setTimeout(() => { if (this.copiedCode === code) this.copiedCode = ''; }, 2200);
+            });
+          }
+        }">
+          <div class="cl-drawer-head">
+            <h3>
+              <i data-lucide="link" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              Undangan Berbasis Peran
+            </h3>
+          </div>
+          <div class="cl-drawer-body" style="padding: 16px 20px 18px;">
+            <p style="color: var(--muted-foreground); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.5;">
+              Buat kode atau link undangan yang otomatis mengatur peran anggota saat bergabung ke <strong style="color: var(--foreground);">{{ wedding }}</strong>.
+            </p>
+
+            <form method="post" action="{% url 'core:create_invitation' %}" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" hx-boost="false">
+              {% csrf_token %}
+              <select name="role" class="wp-input" style="flex:1;min-width:180px;">
+                {% for r_val, r_label in allowed_invite_roles %}
+                <option value="{{ r_val }}">{{ r_label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+                <i data-lucide="plus"></i>
+                <span>Buat Kode</span>
+              </button>
+            </form>
+
+            {% if invitations %}
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              {% for inv in invitations %}
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--muted);">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="font-mono" style="font-weight:700;letter-spacing:0.08em;font-size:0.88rem;color:var(--foreground);">{{ inv.code }}</span>
+                  <span data-slot="badge" data-variant="{% if inv.role == 'owner' or inv.role == 'co_owner' %}success{% elif inv.role == 'wo_manager' %}warning{% else %}secondary{% endif %}">
+                    {{ inv.get_role_display }}
+                  </span>
+                  <span style="font-size:0.75rem;color:var(--muted-foreground);" class="font-mono tabular-nums">
+                    {{ inv.uses_count }}{% if inv.max_uses %}/{{ inv.max_uses }}{% endif %} dipakai
+                  </span>
                 </div>
-                <div style="min-width: 0;">
-                  <div style="font-weight: 600; font-size: 0.86rem; color: var(--wp-text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                    <span>{{ m.user.username }}</span>
-                    {% if m.user_id == request.user.id %}
-                    <span class="text-muted" style="font-weight: 400; font-size: 0.78rem;">(Anda)</span>
-                    {% endif %}
-                  </div>
-                  <div class="text-muted" style="font-size: 0.78rem;">
-                    Bergabung {{ m.joined_at|date:"d M Y" }}
-                  </div>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copyLink('{{ inv.code }}')">
+                    <i data-lucide="copy"></i>
+                    <span x-text="copiedCode === '{{ inv.code }}' ? 'Tersalin!' : 'Salin Link'">Salin Link</span>
+                  </button>
+                  <form method="post" action="{% url 'core:revoke_invitation' inv.pk %}" style="margin:0;" hx-boost="false">
+                    {% csrf_token %}
+                    <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Nonaktifkan kode" aria-label="Nonaktifkan kode">
+                      <i data-lucide="trash-2"></i>
+                    </button>
+                  </form>
                 </div>
               </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p style="color:var(--muted-foreground);font-size:0.82rem;margin:0;">Belum ada kode undangan aktif. Pilih peran di atas lalu klik Buat Kode.</p>
+            {% endif %}
+          </div>
+        </section>
 
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span class="status-pill {% if m.role == 'owner' %}status-done{% elif m.role == 'co_owner' or m.role == 'wo_manager' %}status-warning{% endif %}">
-                  <span class="dot"></span>
-                  {{ m.get_role_display }}
-                </span>
+        <!-- Anggota Workspace -->
+        <section data-slot="card" class="cl-drawer-card">
+          <div class="cl-drawer-head">
+            <h3>
+              <i data-lucide="users" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              Anggota Workspace
+            </h3>
+            <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ memberships|length }} orang</span>
+          </div>
+          <div class="cl-drawer-body" style="padding: 14px 20px 18px;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              {% for m in memberships %}
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: var(--muted);">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                  <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.82rem; flex-shrink: 0;">
+                    {{ m.user.username|first|upper }}
+                  </div>
+                  <div style="min-width: 0;">
+                    <div style="font-weight: 600; font-size: 0.86rem; color: var(--foreground); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                      <span>{{ m.user.username }}</span>
+                      {% if m.user_id == request.user.id %}
+                      <span style="font-weight: 400; font-size: 0.78rem; color: var(--muted-foreground);">(Anda)</span>
+                      {% endif %}
+                    </div>
+                    <div style="font-size: 0.78rem; color: var(--muted-foreground);">
+                      Bergabung {{ m.joined_at|date:"d M Y" }}
+                    </div>
+                  </div>
+                </div>
 
-                {% if is_owner or is_platform_admin %}
-                  {% if m.role != 'owner' and m.user_id != request.user.id %}
-                  <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0; display:inline-flex; gap:4px; align-items:center;" hx-boost="false">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="set_role">
-                    <select name="role" class="wp-input" style="height:28px;font-size:0.76rem;padding:2px 8px;" onchange="this.form.submit()">
-                      <option value="co_owner" {% if m.role == 'co_owner' %}selected{% endif %}>Co-Owner</option>
-                      <option value="wo_manager" {% if m.role == 'wo_manager' %}selected{% endif %}>WO Manager</option>
-                      <option value="crew" {% if m.role == 'crew' %}selected{% endif %}>Crew</option>
-                    </select>
-                  </form>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span data-slot="badge" data-variant="{% if m.role == 'owner' %}success{% elif m.role == 'co_owner' or m.role == 'wo_manager' %}warning{% else %}secondary{% endif %}">
+                    {{ m.get_role_display }}
+                  </span>
 
+                  {% if is_owner or is_platform_admin %}
+                    {% if m.role != 'owner' and m.user_id != request.user.id %}
+                    <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0; display:inline-flex; gap:4px; align-items:center;" hx-boost="false">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="set_role">
+                      <select name="role" class="wp-input" style="height:28px;font-size:0.76rem;padding:2px 8px;" onchange="this.form.submit()" aria-label="Ubah peran {{ m.user.username }}">
+                        <option value="co_owner" {% if m.role == 'co_owner' %}selected{% endif %}>Co-Owner</option>
+                        <option value="wo_manager" {% if m.role == 'wo_manager' %}selected{% endif %}>WO Manager</option>
+                        <option value="crew" {% if m.role == 'crew' %}selected{% endif %}>Crew</option>
+                      </select>
+                    </form>
+
+                    <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0;" hx-boost="false"
+                          onsubmit="return confirm('Keluarkan {{ m.user.username }} dari workspace ini?')">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="remove">
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan dari workspace">
+                        <i data-lucide="user-minus"></i>
+                      </button>
+                    </form>
+                    {% endif %}
+                  {% elif is_wo_manager and m.role == 'crew' %}
                   <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0;" hx-boost="false"
-                        onsubmit="return confirm('Keluarkan {{ m.user.username }} dari workspace ini?')">
+                        onsubmit="return confirm('Keluarkan crew {{ m.user.username }} dari project ini?')">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="remove">
-                    <button type="submit" class="btn btn-ghost btn-icon btn-sm" style="color: var(--wp-terracotta-main);" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan dari workspace">
-                      <i data-lucide="user-minus" style="width: 14px; height: 14px;"></i>
+                    <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan Crew">
+                      <i data-lucide="user-minus"></i>
                     </button>
                   </form>
                   {% endif %}
-                {% elif is_wo_manager and m.role == 'crew' %}
-                <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0;" hx-boost="false"
-                      onsubmit="return confirm('Keluarkan crew {{ m.user.username }} dari project ini?')">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="remove">
-                  <button type="submit" class="btn btn-ghost btn-icon btn-sm" style="color: var(--wp-terracotta-main);" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan Crew">
-                    <i data-lucide="user-minus" style="width: 14px; height: 14px;"></i>
-                  </button>
-                </form>
-                {% endif %}
+                </div>
               </div>
+              {% endfor %}
             </div>
-            {% endfor %}
           </div>
-        </div>
-      </div>
+        </section>
 
-      <!-- Tur Praktik Interaktif -->
-      <div class="surface-panel" style="margin-top: 16px;">
-        <div class="surface-panel-header">
-          <h3><i data-lucide="compass" style="color: var(--wp-sage-main);"></i> Tur Praktik Interaktif</h3>
-          {% if tutorial_ctx and tutorial_ctx.status == 'completed' %}
-          <span class="status-pill status-done"><span class="dot"></span> Selesai</span>
-          {% elif tutorial_ctx and tutorial_ctx.status == 'in_progress' %}
-          <span class="status-pill status-warning"><span class="dot"></span> Berjalan</span>
-          {% else %}
-          <span class="status-pill">Siap Dicoba</span>
-          {% endif %}
-        </div>
-        <div class="surface-panel-body" style="padding: 14px 20px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-          <div style="min-width: 0; flex: 1;">
-            <div style="font-size: 0.85rem; font-weight: 600; color: var(--wp-text-main);">Pelajari alur terhubung Rangkai lewat praktik langsung</div>
-            <p class="text-muted" style="font-size: 0.8rem; margin: 4px 0 0; line-height: 1.5;">
-              Isi data asli atau gunakan data contoh sekali klik untuk melihat langsung efeknya ke Ringkasan, Anggaran, Katering, dan Tugas. Data contoh bisa dihapus otomatis kapan saja.
-            </p>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            {% if tutorial_ctx and tutorial_ctx.has_sample_data %}
-            <button type="button" data-slot="button" data-variant="outline" data-size="sm"
-                    onclick="window.RangkaiTutorial && window.RangkaiTutorial.cleanupOnly()">
-              <i data-lucide="trash-2"></i> Hapus Data Contoh
-            </button>
+        <!-- Tur Praktik Interaktif -->
+        <section data-slot="card" class="cl-drawer-card">
+          <div class="cl-drawer-head">
+            <h3>
+              <i data-lucide="compass" style="width: 15px; height: 15px; color: var(--primary);"></i>
+              Tur Praktik Interaktif
+            </h3>
+            {% if tutorial_ctx and tutorial_ctx.status == 'completed' %}
+            <span data-slot="badge" data-variant="success">Selesai</span>
+            {% elif tutorial_ctx and tutorial_ctx.status == 'in_progress' %}
+            <span data-slot="badge" data-variant="warning">Berjalan</span>
+            {% else %}
+            <span data-slot="badge" data-variant="secondary">Siap Dicoba</span>
             {% endif %}
-            <button type="button" data-slot="button" data-variant="outline" data-size="sm"
-                    onclick="window.RangkaiTutorial && window.RangkaiTutorial.restart()">
-              <i data-lucide="play-circle"></i>
-              {% if tutorial_ctx and tutorial_ctx.status == 'completed' %}Ulangi Tur Praktik{% else %}Mulai Tur Praktik{% endif %}
-            </button>
           </div>
-        </div>
+          <div class="cl-drawer-body" style="padding: 16px 20px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-size: 0.86rem; font-weight: 600; color: var(--foreground);">Pelajari alur terhubung Rangkai lewat praktik langsung</div>
+              <p style="color: var(--muted-foreground); font-size: 0.8rem; margin: 4px 0 0; line-height: 1.5;">
+                Isi data asli atau gunakan data contoh sekali klik untuk melihat langsung efeknya ke Ringkasan, Anggaran, Katering, dan Tugas. Data contoh bisa dihapus otomatis kapan saja.
+              </p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              {% if tutorial_ctx and tutorial_ctx.has_sample_data %}
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                      onclick="window.RangkaiTutorial && window.RangkaiTutorial.cleanupOnly()">
+                <i data-lucide="trash-2"></i>
+                <span>Hapus Data Contoh</span>
+              </button>
+              {% endif %}
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                      onclick="window.RangkaiTutorial && window.RangkaiTutorial.restart()">
+                <i data-lucide="play-circle"></i>
+                <span>{% if tutorial_ctx and tutorial_ctx.status == 'completed' %}Ulangi Tur Praktik{% else %}Mulai Tur Praktik{% endif %}</span>
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
+
   </div>
 </div>
 {% endblock %}

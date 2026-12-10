@@ -4,14 +4,14 @@
 {% block breadcrumb %}Daftar Tugas{% endblock %}
 
 {% block header_actions %}
-<span data-slot="badge" data-variant="success" class="tabular-nums">
+<span id="checklist-nav-badge" data-slot="badge" data-variant="success" class="tabular-nums">
   <i data-lucide="check-circle-2"></i>
   {{ overall_progress }}% Tuntas ({{ done_tasks }}/{{ total_tasks }})
 </span>
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas"
+<div class="bento-page"
      x-data="{
        showForm: false,
        showPhaseManager: false,
@@ -21,6 +21,9 @@
        deletingPhaseKey: null,
        deleteTaskAction: 'move',
        showGuide: {{ total_tasks|yesno:'false,true' }},
+       searchQuery: '',
+       statusFilter: '',
+       statusTick: 0,
        customZeroPhases: [
          { label: 'Tahap 1: Persiapan & Anggaran', start: 180, end: 91 },
          { label: 'Tahap 2: Venue & Vendor Utama', start: 90, end: 31 },
@@ -38,6 +41,16 @@
          if (this.selectedPhase === 'all') return Math.max(this.phaseKeys.length - 1, 0);
          const idx = this.phaseKeys.indexOf(this.selectedPhase);
          return idx !== -1 ? idx : 0;
+       },
+       matchesTask(el) {
+         void this.statusTick;
+         if (!el) return true;
+         if (this.selectedAssignee && el.dataset.assignee !== this.selectedAssignee) return false;
+         if (this.statusFilter === 'done' && el.dataset.taskStatus !== 'done') return false;
+         if (this.statusFilter === 'open' && el.dataset.taskStatus === 'done') return false;
+         const q = (this.searchQuery || '').trim().toLowerCase();
+         if (q && !(el.dataset.searchTitle || '').includes(q)) return false;
+         return true;
        },
        selectPhase(key) {
          this.selectedPhase = key;
@@ -65,501 +78,516 @@
            });
          }
        }
-     }">
-
-  <!-- Clean Page Header (No scattered duplicate buttons) -->
-  <div class="page-header fade-in">
-    <div>
-      <h1>Checklist & Roadmap</h1>
-      <p class="page-subtitle">Pantau & kustomisasi tahapan persiapan pernikahan sesuai kebutuhan Anda.</p>
+     }"
+     @cl-status-updated.window="statusTick++">
+  <!-- 1. Soft Tactile Bento Page Heading -->
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Daftar Tugas</h1>
+      <span class="bento-pill-meta tabular-nums">
+        <strong>{{ overall_progress }}%</strong> &middot; {{ done_tasks }}/{{ total_tasks }} tuntas
+      </span>
     </div>
-  </div>
-
-  <!-- Roadmap & Progress Metric Strip (Live OOB Target) -->
-  <div id="checklist-metrics" class="metric-strip">
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i> Progres Keseluruhan
-      </div>
-      <div class="metric-value" style="color: var(--wp-sage-main);">{{ overall_progress }}%</div>
-      <div class="metric-sub">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
+    <div class="bento-actions">
+      <button type="button"
+              data-slot="button"
+              :data-variant="showGuide ? 'secondary' : 'outline'"
+              data-size="sm"
+              @click="showGuide = !showGuide; if(showGuide) { $nextTick(() => { if(window.lucide) lucide.createIcons(); document.getElementById('smart-guide-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); }">
+        <i data-lucide="lightbulb"></i> Ide Tugas
+      </button>
+      <button type="button"
+              data-slot="button"
+              :data-variant="showPhaseManager ? 'secondary' : 'outline'"
+              data-size="sm"
+              @click="showPhaseManager = !showPhaseManager; if(showPhaseManager) showForm = false; $nextTick(() => { if(window.lucide) lucide.createIcons(); })">
+        <i data-lucide="sliders-horizontal"></i> Atur Fase
+      </button>
+      <button type="button"
+              data-slot="button"
+              data-variant="default"
+              data-size="sm"
+              @click="openAddTask(selectedPhase)">
+        <i data-lucide="plus"></i> Tambah Tugas
+      </button>
     </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="compass" style="width: 13px; height: 13px;"></i> Fase Aktif
+  </header>
+
+  <!-- 2. 3-Column Soft Tactile Bento KPI Strip (Live OOB Target) -->
+  <div id="checklist-metrics" class="bento-kpi-grid is-3">
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Progres Keseluruhan</span>
+        <span class="bento-kpi-icon"><i data-lucide="check-circle-2"></i></span>
       </div>
-      <div class="metric-value" style="font-size: 1.15rem;">{{ current_phase_label|default:"Fase Awal" }}</div>
-      <div class="metric-sub">
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary metric-value tabular-nums">{{ overall_progress }}%</span>
+        <span class="bento-delta is-up tabular-nums">{{ done_tasks }}/{{ total_tasks }}</span>
+      </div>
+      <div class="cl-progress-track" style="margin-top: 2px;">
+        <div class="cl-progress-fill" style="width: {{ overall_progress }}%;"></div>
+      </div>
+      <div class="bento-kpi-sub metric-sub tabular-nums">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
+    </div>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Fase Saat Ini</span>
+        <span class="bento-kpi-icon"><i data-lucide="compass"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val" style="font-size: 1.25rem; line-height: 1.32;">{{ current_phase_label|default:"Fase Awal" }}</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
         {% if days_remaining is not None %}
-          <span style="font-weight: 600; color: var(--wp-gold-main);">D-{{ days_remaining }} Hari</span>
+          <strong>H-{{ days_remaining }} Hari</strong> menuju Hari-H
         {% else %}
-          Tanggal belum diset
+          Tanggal pernikahan belum diset
         {% endif %}
       </div>
     </div>
-    <div class="metric-item">
-      <div class="metric-label">
-        <i data-lucide="flag" style="width: 13px; height: 13px;"></i> Fokus Penyelesaian
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Fokus Penyelesaian</span>
+        <span class="bento-kpi-icon {% if total_overdue_tasks > 0 %}is-warn{% endif %}"><i data-lucide="flag"></i></span>
       </div>
-      <div class="metric-value" style="{% if total_overdue_tasks > 0 %}color: var(--wp-gold-dark);{% else %}color: var(--wp-sage-main);{% endif %}">
-        {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val {% if total_overdue_tasks > 0 %}{% else %}is-primary{% endif %}" style="font-size: 1.25rem; line-height: 1.32; {% if total_overdue_tasks > 0 %}color: var(--warning);{% endif %}">
+          {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
+        </span>
       </div>
-      <div class="metric-sub">
-        {% if total_overdue_tasks > 0 %}Prioritaskan bersama pasangan{% else %}Jadwal berjalan sesuai rencana{% endif %}
+      <div class="bento-kpi-sub">
+        {% if total_overdue_tasks > 0 %}Prioritaskan tugas yang melewati jadwal{% else %}Jadwal persiapan berjalan sesuai rencana{% endif %}
       </div>
     </div>
   </div>
 
-  <!-- ============================================================
-       SINGLE UNIFIED CHECKLIST & TIMELINE WORKSPACE CARD
-       (Toolbar + Inline Drawers + Split Master-Detail + Smart Guide)
-       ============================================================ -->
-  <div id="task-list-section" class="surface-panel phase-md-panel">
-
-    <!-- 1. Unified Top Toolbar: Left Filter PJ | Right Compact Icon Action Cluster -->
-    <div class="surface-panel-header" style="padding: 10px 16px; background: var(--wp-bg-surface); flex-wrap: wrap; gap: 10px;">
-      <div class="filter-segmented">
-        <a href="#" @click.prevent="selectedAssignee = ''" :class="{ 'active': selectedAssignee === '' }">Semua PJ</a>
-        <a href="#" @click.prevent="selectedAssignee = 'groom'" :class="{ 'active': selectedAssignee === 'groom' }">Pria</a>
-        <a href="#" @click.prevent="selectedAssignee = 'bride'" :class="{ 'active': selectedAssignee === 'bride' }">Wanita</a>
-        <a href="#" @click.prevent="selectedAssignee = 'both'" :class="{ 'active': selectedAssignee === 'both' }">Berdua</a>
-        <a href="#" @click.prevent="selectedAssignee = 'family'" :class="{ 'active': selectedAssignee === 'family' }">Keluarga / WO</a>
-      </div>
-
-      <!-- Labeled Compact Action Cluster -->
-      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-        <button type="button"
-                class="btn btn-sm"
-                :class="selectedPhase === 'all' ? 'btn-gold' : 'btn-secondary'"
-                @click="selectPhase(selectedPhase === 'all' ? '{{ current_phase_key|default:'d360' }}' : 'all')"
-                title="Tampilkan / Gabungkan Semua Fase Timeline"
-                style="padding: 4px 10px;">
-          <i data-lucide="layers" style="width: 14px; height: 14px;"></i>
-          <span>Semua Fase</span>
-        </button>
-
-        <button type="button"
-                class="btn btn-sm"
-                :class="showGuide ? 'btn-gold' : 'btn-secondary'"
-                @click="showGuide = !showGuide; if(showGuide) { $nextTick(() => { if(window.lucide) lucide.createIcons(); document.getElementById('smart-guide-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); }"
-                title="Panduan & Ide Tugas Penting (Referensi Anti-Lupa)"
-                style="padding: 4px 10px;">
-          <i data-lucide="lightbulb" style="width: 14px; height: 14px;"></i>
-          <span>Ide Tugas</span>
-        </button>
-
-        <button type="button"
-                class="btn btn-sm"
-                :class="showPhaseManager ? 'btn-gold' : 'btn-secondary'"
-                @click="showPhaseManager = !showPhaseManager; if(showPhaseManager) showForm = false; $nextTick(() => { if(window.lucide) lucide.createIcons(); })"
-                title="Atur / Rombak Urutan & Preset Fase Timeline"
-                style="padding: 4px 10px;">
-          <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i>
-          <span>Atur Fase</span>
-        </button>
-
-        <button type="button"
-                class="btn btn-gold btn-sm"
-                @click="openAddTask(selectedPhase)"
-                title="Tambah Tugas Baru ke Fase Ini"
-                style="padding: 4px 10px;">
-          <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-          <span>Tugas</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 2. Inline Collapsible Drawer: Add Task Form (Inside the same card) -->
-    <div x-show="showForm" x-transition x-cloak id="task-form-panel"
-         style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-        <span style="font-weight: 700; font-size: 0.8rem; color: var(--wp-text-main); display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="plus-circle" style="width: 14px; height: 14px; color: var(--wp-sage-main);"></i>
-          Tambah Tugas Baru
-        </span>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showForm = false" title="Tutup">
-          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
-        </button>
-      </div>
-      <form method="post" action="{% url 'operations-checklist:add_task' %}"
-            hx-post="{% url 'operations-checklist:add_task' %}"
-            hx-swap="none"
-            @htmx:after-request="if($event.detail.successful) { const addedPhase = $el.querySelector('select[name=\'phase\']')?.value; if (addedPhase) selectPhase(addedPhase); $el.reset(); showForm = false; }">
-        {% csrf_token %}
-        <div class="form-row">
-          {% for field in task_form %}
-          <div class="form-group" style="margin-bottom: 0;">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          </div>
-          {% endfor %}
+    <!-- 3. Collapsible Card: Add New Task -->
+    <div x-show="showForm" x-transition x-cloak id="task-form-panel" data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <i data-lucide="plus-circle" style="width:16px;height:16px;color:var(--primary);"></i>
+          <strong style="font-size:0.9rem;">Tambah Tugas Baru</strong>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px;">
-          <button type="button" class="btn btn-ghost btn-sm" @click="showForm = false">Batal</button>
-          <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- 3. Inline Collapsible Drawer: Atur & Rombak Timeline (Inside the same card) -->
-    <div x-show="showPhaseManager" x-transition x-cloak
-         style="padding: 14px 18px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline);">
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--wp-hairline);">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <span style="font-weight: 700; font-size: 0.84rem; color: var(--wp-text-main); display: inline-flex; align-items: center; gap: 6px;">
-            <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i>
-            Kelola & Rombak Timeline
-          </span>
-          <div class="filter-segmented" style="padding: 2px;">
-            <a href="#" @click.prevent="managerTab = 'edit'" :class="{ 'active': managerTab === 'edit' }" style="font-size: 0.75rem; padding: 3px 9px;">Susun Fase</a>
-            <a href="#" @click.prevent="managerTab = 'preset'" :class="{ 'active': managerTab === 'preset' }" style="font-size: 0.75rem; padding: 3px 9px;">Preset Timeline</a>
-            <a href="#" @click.prevent="managerTab = 'zero'" :class="{ 'active': managerTab === 'zero' }" style="font-size: 0.75rem; padding: 3px 9px;">Mulai dari 0</a>
-          </div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showPhaseManager = false" title="Tutup">
-          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showForm = false" aria-label="Tutup">
+          <i data-lucide="x"></i>
         </button>
       </div>
-
-      <!-- TAB 1: BULK EDIT & REORDER PHASES -->
-      <div x-show="managerTab === 'edit'">
-        <form method="post" action="{% url 'operations-checklist:bulk_manage_phases' %}">
+      <div class="cl-drawer-body">
+        <form method="post" action="{% url 'operations-checklist:add_task' %}"
+              hx-post="{% url 'operations-checklist:add_task' %}"
+              hx-swap="none"
+              @htmx:after-request="if($event.detail.successful) { const addedPhase = $el.querySelector('select[name=\'phase\']')?.value; if (addedPhase) selectPhase(addedPhase); $el.reset(); showForm = false; }">
           {% csrf_token %}
-          <p class="text-muted" style="font-size: 0.75rem; margin: 0 0 8px;">
-            Atur rentang waktu tiap fase dalam satuan <strong>H-</strong> sebelum Hari-H (contoh: <code>360</code> s/d <code>181</code>, <code>0</code> = Hari-H, <code>-1</code> = H+1). Rentang antar fase tidak boleh saling tumpang tindih (overlap).
-          </p>
-          <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;">
-            {% for p in phase_objs %}
-            <div style="display: grid; grid-template-columns: 54px minmax(150px, 1fr) 82px 82px 96px auto; gap: 6px; align-items: center; padding: 6px 10px; border-radius: var(--wp-radius-xs); background: var(--wp-bg-surface); border: 1px solid var(--wp-hairline);">
-              <input type="number" name="order_{{ p.key }}" value="{{ forloop.counter }}" min="1" max="30" class="wp-input tabular-nums" style="padding: 4px 6px; font-size: 0.78rem;" title="Nomor urut fase">
-              <input type="text" name="label_{{ p.key }}" value="{{ p.label }}" required class="wp-input" style="padding: 4px 8px; font-size: 0.8rem;">
-              <input type="number" name="start_{{ p.key }}" value="{{ p.start_day_before }}" min="-30" max="1095" required class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.76rem;" title="Mulai (H-)" placeholder="H- Mulai">
-              <input type="number" name="end_{{ p.key }}" value="{{ p.end_day_before }}" min="-30" max="1095" required class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.76rem;" title="Selesai (H-)" placeholder="H- Selesai">
-              <select name="color_{{ p.key }}" class="wp-input" style="padding: 4px 6px; font-size: 0.76rem;" title="Warna di Kalender">
-                {% for c_val, c_lbl in phase_color_choices %}
-                <option value="{{ c_val }}" {% if p.color == c_val %}selected{% endif %}>{{ c_lbl }}</option>
-                {% endfor %}
-              </select>
-              <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; cursor: pointer; color: var(--wp-text-secondary); padding: 0 2px; white-space: nowrap;">
-                <input type="radio" name="active_phase_key" value="{{ p.key }}" {% if p.key == current_phase_key %}checked{% endif %}>
-                Aktif
-              </label>
+          <div class="form-row">
+            {% for field in task_form %}
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
             </div>
             {% endfor %}
-            <div style="display: grid; grid-template-columns: 54px minmax(150px, 1fr) 82px 82px 96px auto; gap: 6px; align-items: center; padding: 6px 10px; border-radius: var(--wp-radius-xs); border: 1px dashed var(--wp-border-strong);">
-              <span style="font-size: 0.75rem; font-weight: 700; color: var(--wp-gold-dark); text-align: center;">+ Baru</span>
-              <input type="text" name="new_phase_label" placeholder="Nama fase tambahan (opsional)..." class="wp-input" style="padding: 4px 8px; font-size: 0.8rem;">
-              <input type="number" name="new_phase_start" min="-30" max="1095" placeholder="H- Mulai" class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.76rem;">
-              <input type="number" name="new_phase_end" min="-30" max="1095" placeholder="H- Selesai" class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.76rem;">
-              <select name="new_phase_color" class="wp-input" style="padding: 4px 6px; font-size: 0.76rem;">
-                {% for c_val, c_lbl in phase_color_choices %}
-                <option value="{{ c_val }}">{{ c_lbl }}</option>
-                {% endfor %}
-              </select>
-              <span style="font-size: 0.75rem; color: var(--muted-foreground);"></span>
-            </div>
           </div>
-          <div style="display: flex; justify-content: flex-end; gap: 6px;">
-            <button type="button" class="btn btn-ghost btn-sm" @click="showPhaseManager = false">Batal</button>
-            <button type="submit" class="btn btn-gold btn-sm"><i data-lucide="check" style="width: 13px; height: 13px;"></i> Simpan Susunan</button>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showForm = false">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="check"></i> Simpan Tugas
+            </button>
           </div>
         </form>
       </div>
+    </div>
 
-      <!-- TAB 2: PRESET TIMELINE TEMPLATES -->
-      <div x-show="managerTab === 'preset'" x-cloak>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;">
-          {% for p_key, preset in timeline_presets.items %}
-          <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
-                style="padding: 10px 12px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-hairline); background: var(--wp-bg-surface); display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
-            {% csrf_token %}
-            <input type="hidden" name="mode" value="preset">
-            <input type="hidden" name="preset_key" value="{{ p_key }}">
-            <div>
-              <div style="font-weight: 700; font-size: 0.84rem; color: var(--wp-text-main); margin-bottom: 3px;">{{ preset.name }}</div>
-              <p class="text-muted" style="font-size: 0.75rem; margin: 0 0 6px;">{{ preset.desc }}</p>
-              <ol style="margin: 0; padding-left: 15px; font-size: 0.75rem; color: var(--wp-text-secondary); display: flex; flex-direction: column; gap: 2px;">
-                {% for _, ph_label, ph_s, ph_e, _ in preset.phases %}
-                <li>{{ ph_label }} <span class="font-mono" style="font-size: 0.75rem; opacity: 0.8;">(H-{{ ph_s }} s/d {% if ph_e < 0 %}H+{{ ph_e|stringformat:"d"|slice:"1:" }}{% elif ph_e == 0 %}Hari-H{% else %}H-{{ ph_e }}{% endif %})</span></li>
-                {% endfor %}
-              </ol>
-            </div>
-            <div style="border-top: 1px solid var(--wp-hairline); padding-top: 8px; display: flex; flex-direction: column; gap: 6px;">
-              <select name="task_handling" class="wp-input wp-select-sm">
-                <option value="remap">Pertahankan tugas saat ini</option>
-                <option value="template">Reset ke 44 tugas template</option>
-                <option value="empty">Kosongkan tugas (0 tugas)</option>
-              </select>
-              <button type="submit" class="btn btn-gold btn-sm" style="width: 100%; justify-content: center;">Terapkan</button>
-            </div>
-          </form>
-          {% endfor %}
+    <!-- 4. Collapsible Card: Manage & Reorder Phases -->
+    <div x-show="showPhaseManager" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <strong style="font-size:0.9rem;display:inline-flex;align-items:center;gap:7px;">
+            <i data-lucide="sliders-horizontal" style="width:15px;height:15px;color:var(--primary);"></i>
+            Kelola &amp; Rombak Timeline
+          </strong>
+          <div class="cl-tabs-list" role="tablist">
+            <button type="button" class="cl-tab-btn" :class="{ 'is-active': managerTab === 'edit' }" @click="managerTab = 'edit'">Susun Fase</button>
+            <button type="button" class="cl-tab-btn" :class="{ 'is-active': managerTab === 'preset' }" @click="managerTab = 'preset'">Preset Timeline</button>
+            <button type="button" class="cl-tab-btn" :class="{ 'is-active': managerTab === 'zero' }" @click="managerTab = 'zero'">Mulai dari 0</button>
+          </div>
         </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showPhaseManager = false" aria-label="Tutup">
+          <i data-lucide="x"></i>
+        </button>
       </div>
 
-      <!-- TAB 3: START FROM ZERO / ROMBAK TOTAL -->
-      <div x-show="managerTab === 'zero'" x-cloak>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
-          <div style="padding: 12px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-hairline); background: var(--wp-bg-surface); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-            <div>
-              <div style="font-weight: 700; font-size: 0.84rem; color: var(--wp-text-main); margin-bottom: 4px;">Opsi A: Kosongkan Tugas Saja (Pertahankan Fase)</div>
-              <p class="text-muted" style="font-size: 0.75rem; margin: 0;">Menghapus seluruh daftar tugas menjadi <strong>0 tugas</strong>, namun tahapan fase saat ini tetap dipertahankan.</p>
-            </div>
-            <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
-                  onsubmit="return confirm('Bersihkan semua tugas menjadi 0 tugas?');">
-              {% csrf_token %}
-              <input type="hidden" name="mode" value="clear_tasks">
-              <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%; justify-content: center; color: var(--wp-terracotta-main); border-color: var(--wp-terracotta-border);">
-                <i data-lucide="eraser" style="width: 13px; height: 13px;"></i> Kosongkan Tugas (0 Tugas)
-              </button>
-            </form>
-          </div>
-
-          <div style="padding: 12px; border-radius: var(--wp-radius-xs); border: 1px solid var(--wp-gold-border); background: var(--wp-bg-surface); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-            <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
-                  onsubmit="return confirm('Rombak total seluruh fase dan tugas dari 0?');">
-              {% csrf_token %}
-              <input type="hidden" name="mode" value="start_from_zero">
-              <div style="font-weight: 700; font-size: 0.84rem; color: var(--wp-text-main); margin-bottom: 4px;">Opsi B: Rombak Total Fase &amp; Tugas dari 0</div>
-              <p class="text-muted" style="font-size: 0.75rem; margin: 0 0 8px;">Wajib sertakan rentang <strong>H- Mulai</strong> s/d <strong>H- Selesai</strong> untuk setiap fase (tidak boleh overlap).</p>
-              <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
-                <template x-for="(item, idx) in customZeroPhases" :key="idx">
-                  <div style="display: grid; grid-template-columns: 24px 1fr 68px 68px auto; align-items: center; gap: 5px;">
-                    <span class="badge badge-muted tabular-nums" x-text="idx + 1" style="justify-content:center;"></span>
-                    <input type="text" name="custom_phase_labels" x-model="customZeroPhases[idx].label" required class="wp-input" style="padding: 3px 8px; font-size: 0.76rem;" placeholder="Nama fase">
-                    <input type="number" name="custom_phase_starts" x-model.number="customZeroPhases[idx].start" min="-30" max="1095" required class="wp-input font-mono tabular-nums" style="padding: 3px 6px; font-size: 0.75rem;" placeholder="H- Mulai" title="Mulai (H-)">
-                    <input type="number" name="custom_phase_ends" x-model.number="customZeroPhases[idx].end" min="-30" max="1095" required class="wp-input font-mono tabular-nums" style="padding: 3px 6px; font-size: 0.75rem;" placeholder="H- Selesai" title="Selesai (H-)">
-                    <button type="button" class="btn btn-ghost btn-icon btn-sm" x-show="customZeroPhases.length > 1" @click="customZeroPhases.splice(idx, 1)">
-                      <i data-lucide="x" style="width: 12px; height: 12px;"></i>
-                    </button>
-                  </div>
-                </template>
-                <button type="button" class="btn btn-ghost btn-sm" style="align-self: flex-start; font-size: 0.75rem; padding: 2px 6px;" @click="const prev = customZeroPhases[customZeroPhases.length - 1]; const nextStart = prev ? Math.max(prev.end - 1, 0) : 30; const nextEnd = Math.max(nextStart - 15, 0); customZeroPhases.push({ label: 'Tahap ' + (customZeroPhases.length + 1) + ': ', start: nextStart, end: nextEnd });">
-                  + Baris Fase
-                </button>
+      <div class="cl-drawer-body">
+        <!-- TAB 1: BULK EDIT & REORDER PHASES -->
+        <div x-show="managerTab === 'edit'">
+          <form method="post" action="{% url 'operations-checklist:bulk_manage_phases' %}">
+            {% csrf_token %}
+            <p style="font-size:0.78rem;color:var(--muted-foreground);margin:0 0 10px;line-height:1.5;">
+              Atur rentang waktu tiap fase dalam satuan <strong>H-</strong> sebelum Hari-H (contoh: <code>360</code> s/d <code>181</code>, <code>0</code> = Hari-H, <code>-1</code> = H+1). Rentang antar fase tidak boleh saling tumpang tindih.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+              {% for p in phase_objs %}
+              <div class="cl-phase-row-grid">
+                <input type="number" name="order_{{ p.key }}" value="{{ forloop.counter }}" min="1" max="30" class="wp-input font-mono tabular-nums" title="Nomor urut fase">
+                <input type="text" name="label_{{ p.key }}" value="{{ p.label }}" required class="wp-input">
+                <input type="number" name="start_{{ p.key }}" value="{{ p.start_day_before }}" min="-30" max="1095" required class="wp-input font-mono tabular-nums" title="Mulai (H-)" placeholder="H- Mulai">
+                <input type="number" name="end_{{ p.key }}" value="{{ p.end_day_before }}" min="-30" max="1095" required class="wp-input font-mono tabular-nums" title="Selesai (H-)" placeholder="H- Selesai">
+                <select name="color_{{ p.key }}" class="wp-input" title="Warna di Kalender">
+                  {% for c_val, c_lbl in phase_color_choices %}
+                  <option value="{{ c_val }}" {% if p.color == c_val %}selected{% endif %}>{{ c_lbl }}</option>
+                  {% endfor %}
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;cursor:pointer;color:var(--muted-foreground);white-space:nowrap;">
+                  <input type="radio" name="active_phase_key" value="{{ p.key }}" {% if p.key == current_phase_key %}checked{% endif %}>
+                  Aktif
+                </label>
               </div>
-              <button type="submit" class="btn btn-gold btn-sm" style="width: 100%; justify-content: center;">
-                <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i> Mulai dari 0
+              {% endfor %}
+              <div class="cl-phase-row-grid" style="border-style:dashed;background:transparent;">
+                <span style="font-size:0.75rem;font-weight:600;color:var(--primary);text-align:center;">+ Baru</span>
+                <input type="text" name="new_phase_label" placeholder="Nama fase tambahan (opsional)..." class="wp-input">
+                <input type="number" name="new_phase_start" min="-30" max="1095" placeholder="H- Mulai" class="wp-input font-mono tabular-nums">
+                <input type="number" name="new_phase_end" min="-30" max="1095" placeholder="H- Selesai" class="wp-input font-mono tabular-nums">
+                <select name="new_phase_color" class="wp-input">
+                  {% for c_val, c_lbl in phase_color_choices %}
+                  <option value="{{ c_val }}">{{ c_lbl }}</option>
+                  {% endfor %}
+                </select>
+                <span></span>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showPhaseManager = false">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+                <i data-lucide="check"></i> Simpan Susunan
               </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 2: PRESET TIMELINE TEMPLATES -->
+        <div x-show="managerTab === 'preset'" x-cloak>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            {% for p_key, preset in timeline_presets.items %}
+            <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
+                  style="padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              {% csrf_token %}
+              <input type="hidden" name="mode" value="preset">
+              <input type="hidden" name="preset_key" value="{{ p_key }}">
+              <div>
+                <div style="font-weight:650;font-size:0.86rem;color:var(--foreground);margin-bottom:3px;">{{ preset.name }}</div>
+                <p style="font-size:0.76rem;color:var(--muted-foreground);margin:0 0 8px;line-height:1.45;">{{ preset.desc }}</p>
+                <ol style="margin:0;padding-left:16px;font-size:0.76rem;color:var(--muted-foreground);display:flex;flex-direction:column;gap:3px;">
+                  {% for _, ph_label, ph_s, ph_e, _ in preset.phases %}
+                  <li>{{ ph_label }} <span class="font-mono" style="font-size:0.75rem;opacity:0.85;">(H-{{ ph_s }} s/d {% if ph_e < 0 %}H+{{ ph_e|stringformat:"d"|slice:"1:" }}{% elif ph_e == 0 %}Hari-H{% else %}H-{{ ph_e }}{% endif %})</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                <select name="task_handling" class="wp-input">
+                  <option value="remap">Pertahankan tugas saat ini</option>
+                  <option value="template">Reset ke 44 tugas template</option>
+                  <option value="empty">Kosongkan tugas (0 tugas)</option>
+                </select>
+                <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="width:100%;justify-content:center;">Terapkan Preset</button>
+              </div>
             </form>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- TAB 3: START FROM ZERO / ROMBAK TOTAL -->
+        <div x-show="managerTab === 'zero'" x-cloak>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;">
+            <div style="padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-weight:650;font-size:0.86rem;color:var(--foreground);margin-bottom:4px;">Opsi A: Kosongkan Tugas Saja</div>
+                <p style="font-size:0.78rem;color:var(--muted-foreground);margin:0;line-height:1.5;">Menghapus seluruh daftar tugas menjadi <strong>0 tugas</strong>, namun susunan tahapan fase saat ini tetap dipertahankan.</p>
+              </div>
+              <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
+                    onsubmit="return confirm('Bersihkan semua tugas menjadi 0 tugas?');">
+                {% csrf_token %}
+                <input type="hidden" name="mode" value="clear_tasks">
+                <button type="submit" data-slot="button" data-variant="destructive" data-size="sm" style="width:100%;justify-content:center;">
+                  <i data-lucide="eraser"></i> Kosongkan Tugas (0 Tugas)
+                </button>
+              </form>
+            </div>
+
+            <div style="padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
+                    onsubmit="return confirm('Rombak total seluruh fase dan tugas dari 0?');">
+                {% csrf_token %}
+                <input type="hidden" name="mode" value="start_from_zero">
+                <div style="font-weight:650;font-size:0.86rem;color:var(--foreground);margin-bottom:4px;">Opsi B: Rombak Total Fase &amp; Tugas dari 0</div>
+                <p style="font-size:0.78rem;color:var(--muted-foreground);margin:0 0 10px;line-height:1.5;">Sertakan rentang <strong>H- Mulai</strong> s/d <strong>H- Selesai</strong> untuk setiap fase (tidak boleh tumpang tindih).</p>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+                  <template x-for="(item, idx) in customZeroPhases" :key="idx">
+                    <div style="display:grid;grid-template-columns:26px 1fr 70px 70px auto;align-items:center;gap:6px;">
+                      <span class="cl-phase-step-badge tabular-nums" x-text="idx + 1"></span>
+                      <input type="text" name="custom_phase_labels" x-model="customZeroPhases[idx].label" required class="wp-input" placeholder="Nama fase">
+                      <input type="number" name="custom_phase_starts" x-model.number="customZeroPhases[idx].start" min="-30" max="1095" required class="wp-input font-mono tabular-nums" placeholder="H- Mulai" title="Mulai (H-)">
+                      <input type="number" name="custom_phase_ends" x-model.number="customZeroPhases[idx].end" min="-30" max="1095" required class="wp-input font-mono tabular-nums" placeholder="H- Selesai" title="Selesai (H-)">
+                      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" x-show="customZeroPhases.length > 1" @click="customZeroPhases.splice(idx, 1)" aria-label="Hapus baris">
+                        <i data-lucide="x"></i>
+                      </button>
+                    </div>
+                  </template>
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="sm" style="align-self:flex-start;"
+                          @click="const prev = customZeroPhases[customZeroPhases.length - 1]; const nextStart = prev ? Math.max(prev.end - 1, 0) : 30; const nextEnd = Math.max(nextStart - 15, 0); customZeroPhases.push({ label: 'Tahap ' + (customZeroPhases.length + 1) + ': ', start: nextStart, end: nextEnd });">
+                    <i data-lucide="plus"></i> Baris Fase
+                  </button>
+                </div>
+                <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="width:100%;justify-content:center;">
+                  <i data-lucide="refresh-cw"></i> Mulai dari 0
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 4. Split Master-Detail Workspace: Left Connected Phase Rail | Right Checklist Detail -->
-    <div class="phase-md-workspace">
+    <!-- 5. Main 2-Column Workspace (Clean Sibling shadcn Cards) -->
+    <div id="task-list-section" class="cl-workspace">
 
-      <!-- LEFT: Connected Timeline Rail -->
-      <aside class="phase-rail" aria-label="Tahapan Timeline Pernikahan">
-        <div class="phase-rail-header">
-          <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--wp-text-secondary);">
-            Tahapan Timeline
-          </span>
-          <span class="badge badge-muted tabular-nums" style="font-size: 0.75rem;"
+      <!-- LEFT: Clean Phase Navigation Card -->
+      <aside data-slot="card" class="cl-phase-nav" aria-label="Tahapan Timeline Pernikahan">
+        <div class="cl-phase-nav-head">
+          <span class="cl-phase-nav-title">Tahapan Timeline</span>
+          <span data-slot="badge" data-variant="secondary" class="font-mono tabular-nums"
                 x-text="selectedPhase === 'all' ? 'Semua ({{ phase_count }})' : ((selectedIdx + 1) + ' / {{ phase_count }}')">
             1 / {{ phase_count }}
           </span>
         </div>
 
-        <div class="phase-rail-steps">
-          {% for phase_key, phase_data in grouped_tasks.items %}
-          <div class="phase-rail-item"
-               role="button"
-               tabindex="0"
-               :aria-pressed="(selectedPhase === '{{ phase_key }}').toString()"
-               :class="{
-                 'is-selected': selectedPhase === '{{ phase_key }}',
-                 'is-passed': selectedIdx >= {{ phase_data.phase_idx }}
-               }"
-               @click="selectPhase('{{ phase_key }}')"
-               @keydown.enter.prevent="selectPhase('{{ phase_key }}')"
-               @keydown.space.prevent="selectPhase('{{ phase_key }}')">
-
-            <!-- Connected Vertical Line + Step Circle -->
-            <div class="phase-rail-track">
-              {% if not forloop.first %}
-              <span class="phase-rail-line-top"
-                    :class="{ 'is-filled': selectedIdx >= {{ phase_data.phase_idx }} }"></span>
-              {% endif %}
-              {% if not forloop.last %}
-              <span class="phase-rail-line-bottom"
-                    :class="{ 'is-filled': selectedIdx >= {{ phase_data.phase_idx|add:'1' }} }"></span>
-              {% endif %}
-              <span class="phase-rail-dot tabular-nums"
-                    :class="{
-                      'is-filled': selectedIdx >= {{ phase_data.phase_idx }},
-                      'is-active-target': selectedPhase === '{{ phase_key }}'
-                    }">
-                <span id="phase-rail-dot-inner-{{ phase_key }}">{% if phase_data.progress == 100 and phase_data.total > 0 %}✓{% else %}{{ phase_data.step_num }}{% endif %}</span>
-              </span>
+        <div class="cl-phase-list" role="tablist" aria-orientation="vertical">
+          <!-- Combined "Semua Fase" Nav Item -->
+          <button type="button"
+                  class="cl-phase-btn"
+                  role="tab"
+                  :aria-selected="(selectedPhase === 'all').toString()"
+                  :class="{ 'is-selected': selectedPhase === 'all' }"
+                  @click="selectPhase('all')">
+            <div class="cl-phase-btn-top">
+              <div class="cl-phase-btn-left">
+                <span class="cl-phase-step-badge"><i data-lucide="layers" style="width:11px;height:11px;"></i></span>
+                <span class="cl-phase-label">Semua Fase</span>
+              </div>
+              <span class="cl-phase-pct tabular-nums">{{ overall_progress }}%</span>
             </div>
+            <div class="cl-phase-sub tabular-nums">
+              <span>{{ done_tasks }}/{{ total_tasks }} tugas selesai</span>
+              <span>{{ phase_count }} fase</span>
+            </div>
+          </button>
 
-            <!-- Phase Card (Live OOB Target) -->
-            <div id="phase-rail-card-{{ phase_key }}" class="phase-rail-card">
-              <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;">
-                <span style="font-weight: 600; font-size: 0.83rem; color: var(--wp-text-main); line-height: 1.3;">
-                  {{ phase_data.label }}
-                </span>
-                <span class="tabular-nums"
-                      style="font-size: 0.75rem; font-weight: 700; flex-shrink: 0; color: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-text-secondary){% endif %};">
+          {% for phase_key, phase_data in grouped_tasks.items %}
+          <button type="button"
+                  class="cl-phase-btn"
+                  role="tab"
+                  :aria-selected="(selectedPhase === '{{ phase_key }}').toString()"
+                  :class="{ 'is-selected': selectedPhase === '{{ phase_key }}' }"
+                  @click="selectPhase('{{ phase_key }}')">
+            <div id="phase-rail-card-{{ phase_key }}" style="display:flex;flex-direction:column;gap:5px;width:100%;">
+              <div class="cl-phase-btn-top">
+                <div class="cl-phase-btn-left">
+                  <span class="cl-phase-step-badge tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
+                    <span id="phase-rail-dot-inner-{{ phase_key }}">{% if phase_data.progress == 100 and phase_data.total > 0 %}✓{% else %}{{ phase_data.step_num }}{% endif %}</span>
+                  </span>
+                  <span class="cl-phase-label">{{ phase_data.label }}</span>
+                </div>
+                <span class="cl-phase-pct tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
                   {{ phase_data.progress }}%
                 </span>
               </div>
-              <div class="font-mono tabular-nums" style="font-size: 0.75rem; color: var(--muted-foreground);">
-                {{ phase_data.range_display }}
-              </div>
-
-              <div style="height: 4px; width: 100%; background: var(--wp-border-light); border-radius: 999px; overflow: hidden;">
-                <div style="height: 100%; width: {{ phase_data.progress }}%; background: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-gold-main){% endif %}; transition: width 0.3s ease;"></div>
-              </div>
-
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                <span class="text-muted tabular-nums" style="font-size: 0.75rem;">
-                  {{ phase_data.done }}/{{ phase_data.total }} selesai
-                </span>
+              <div class="cl-phase-sub">
+                <span class="font-mono tabular-nums">{{ phase_data.range_display }}</span>
                 {% if phase_data.is_current %}
-                  <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 5px;">Aktif</span>
+                  <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Aktif</span>
                 {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-                  <span class="status-pill status-warning" style="font-size: 0.75rem; padding: 1px 5px;">{{ phase_data.overdue_count }} Tertunda</span>
+                  <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
                 {% elif phase_data.progress == 100 and phase_data.total > 0 %}
-                  <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 5px;">Tuntas</span>
+                  <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Tuntas</span>
+                {% else %}
+                  <span class="tabular-nums">{{ phase_data.done }}/{{ phase_data.total }}</span>
                 {% endif %}
               </div>
+              <div class="cl-phase-bar-wrap">
+                <div class="cl-progress-track is-thin">
+                  <div class="cl-progress-fill" style="width: {{ phase_data.progress }}%;"></div>
+                </div>
+              </div>
             </div>
-          </div>
+          </button>
           {% endfor %}
         </div>
 
-        <!-- Inline Quick Add Phase Footer inside Left Rail -->
-        <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--wp-hairline); flex-shrink: 0;">
+        <!-- Inline Quick Add Phase Footer -->
+        <div class="cl-phase-nav-foot">
           <button type="button"
                   x-show="!showInlineAddPhase"
                   @click="showInlineAddPhase = true; $nextTick(() => $refs.newPhaseInput?.focus())"
-                  class="btn btn-ghost btn-sm"
-                  style="width: 100%; justify-content: center; font-size: 0.75rem; padding: 3px 8px; border: 1px dashed var(--wp-border-strong);">
-            <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Fase Baru
+                  data-slot="button"
+                  data-variant="ghost"
+                  data-size="sm"
+                  style="width:100%;justify-content:center;border:1px dashed var(--border);color:var(--muted-foreground);">
+            <i data-lucide="plus"></i> Fase Baru
           </button>
-          <form x-show="showInlineAddPhase" x-cloak method="post" action="{% url 'operations-checklist:add_phase' %}" style="display: flex; flex-direction: column; gap: 5px;">
+          <form x-show="showInlineAddPhase" x-cloak method="post" action="{% url 'operations-checklist:add_phase' %}" style="display:flex;flex-direction:column;gap:6px;">
             {% csrf_token %}
-            <input type="text" x-ref="newPhaseInput" name="label" required placeholder="Nama fase baru..." class="wp-input" style="padding: 4px 8px; font-size: 0.76rem;">
-            <div style="display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 4px; align-items: center;">
-              <input type="number" name="start_day_before" required min="-30" max="1095" placeholder="H- Mulai" class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.75rem;" title="Mulai (H-)">
-              <input type="number" name="end_day_before" required min="-30" max="1095" placeholder="H- Selesai" class="wp-input font-mono tabular-nums" style="padding: 4px 6px; font-size: 0.75rem;" title="Selesai (H-)">
-              <button type="submit" class="btn btn-gold btn-icon btn-sm" title="Simpan Fase"><i data-lucide="check" style="width: 13px; height: 13px;"></i></button>
-              <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showInlineAddPhase = false" title="Batal"><i data-lucide="x" style="width: 13px; height: 13px;"></i></button>
+            <input type="text" x-ref="newPhaseInput" name="label" required placeholder="Nama fase baru..." class="wp-input">
+            <div style="display:grid;grid-template-columns:1fr 1fr auto auto;gap:5px;align-items:center;">
+              <input type="number" name="start_day_before" required min="-30" max="1095" placeholder="H- Mulai" class="wp-input font-mono tabular-nums" title="Mulai (H-)">
+              <input type="number" name="end_day_before" required min="-30" max="1095" placeholder="H- Selesai" class="wp-input font-mono tabular-nums" title="Selesai (H-)">
+              <button type="submit" data-slot="button" data-variant="default" data-size="icon-sm" title="Simpan Fase"><i data-lucide="check"></i></button>
+              <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showInlineAddPhase = false" title="Batal"><i data-lucide="x"></i></button>
             </div>
           </form>
         </div>
       </aside>
 
-      <!-- RIGHT: Active Phase Checklist Detail Pane -->
-      <div class="phase-detail-pane">
+      <!-- RIGHT: Clean Task List Sheet Card -->
+      <section data-slot="card" class="cl-task-sheet" aria-label="Daftar Tugas Fase Terpilih">
+
+        <!-- Persistent Search & Filter Toolbar (Works cleanly across active phase & all phases) -->
+        <div class="cl-toolbar">
+          <div class="cl-search-wrap">
+            <i data-lucide="search" class="cl-search-icon"></i>
+            <input type="text"
+                   x-model="searchQuery"
+                   placeholder="Cari judul tugas..."
+                   class="cl-search-input"
+                   aria-label="Cari judul tugas">
+            <button type="button" class="cl-search-clear" x-show="searchQuery" x-cloak @click="searchQuery = ''" aria-label="Bersihkan pencarian">
+              <i data-lucide="x" style="width:12px;height:12px;"></i>
+            </button>
+          </div>
+
+          <div class="cl-toolbar-right">
+            <div class="cl-tabs-list" role="group" aria-label="Filter status">
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': statusFilter === '' }" @click="statusFilter = ''">Semua</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': statusFilter === 'open' }" @click="statusFilter = 'open'">Belum</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': statusFilter === 'done' }" @click="statusFilter = 'done'">Selesai</button>
+            </div>
+
+            <div class="cl-tabs-list" role="group" aria-label="Filter penanggung jawab">
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': selectedAssignee === '' }" @click="selectedAssignee = ''">Semua PJ</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': selectedAssignee === 'groom' }" @click="selectedAssignee = 'groom'">Pria</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': selectedAssignee === 'bride' }" @click="selectedAssignee = 'bride'">Wanita</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': selectedAssignee === 'both' }" @click="selectedAssignee = 'both'">Berdua</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': selectedAssignee === 'family' }" @click="selectedAssignee = 'family'">WO/Kel.</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SINGLE PHASE VIEWS -->
         {% for phase_key, phase_data in grouped_tasks.items %}
-        <div class="phase-detail-view" x-show="selectedPhase === '{{ phase_key }}'" x-cloak>
-          <!-- Selected Phase Pinned Header (Clean & Compact Icon Actions) -->
-          <div class="phase-detail-header">
-            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-              <div id="phase-detail-header-stats-{{ phase_key }}">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <span class="badge badge-sage tabular-nums" style="font-size: 0.75rem;">Tahap {{ phase_data.step_num }}/{{ phase_count }}</span>
-                  <span data-slot="badge" data-variant="outline" class="font-mono tabular-nums" style="font-size: 0.75rem;">{{ phase_data.range_display }}</span>
-                  <h2 style="margin: 0; font-size: 1.04rem; font-weight: 700; color: var(--wp-text-main);">
-                    {{ phase_data.label }}
-                  </h2>
+        <div x-show="selectedPhase === '{{ phase_key }}'" x-cloak>
+          <!-- Phase Header -->
+          <div class="cl-sheet-head">
+            <div class="cl-sheet-head-top">
+              <div id="phase-detail-header-stats-{{ phase_key }}" style="min-width:0;flex:1;">
+                <div class="cl-sheet-title-row">
+                  <h2 class="cl-sheet-title">{{ phase_data.label }}</h2>
+                  <span data-slot="badge" data-variant="emerald" class="tabular-nums">Tahap {{ phase_data.step_num }}/{{ phase_count }}</span>
+                  <span data-slot="badge" data-variant="outline" class="font-mono tabular-nums">{{ phase_data.range_display }}</span>
                   {% if phase_data.is_current %}
-                    <span class="status-pill status-done">Fase Aktif</span>
+                    <span data-slot="badge" data-variant="emerald">Fase Aktif</span>
                   {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-                    <span class="status-pill status-warning">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
+                    <span data-slot="badge" data-variant="amber">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
                   {% elif phase_data.progress == 100 and phase_data.total > 0 %}
-                    <span class="status-pill status-done">Tuntas</span>
+                    <span data-slot="badge" data-variant="emerald">Tuntas</span>
                   {% endif %}
                 </div>
-                <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
-                  <span class="text-muted tabular-nums" style="font-size: 0.76rem;">
-                    <strong>{{ phase_data.done }}</strong> / <strong>{{ phase_data.total }}</strong> selesai ({{ phase_data.progress }}%)
-                  </span>
-                  <div style="width: 150px; max-width: 100%; height: 5px; background: var(--wp-border-light); border-radius: 999px; overflow: hidden;">
-                    <div style="height: 100%; width: {{ phase_data.progress }}%; background: {% if phase_data.progress == 100 %}var(--wp-sage-main){% else %}var(--wp-gold-main){% endif %}; transition: width 0.3s ease;"></div>
+                <div class="cl-sheet-progress-row">
+                  <div class="cl-progress-track" style="width:160px;flex-shrink:0;">
+                    <div class="cl-progress-fill" style="width: {{ phase_data.progress }}%;"></div>
                   </div>
+                  <span class="cl-sheet-progress-text tabular-nums">
+                    <strong style="color:var(--foreground);">{{ phase_data.done }}</strong> / {{ phase_data.total }} selesai ({{ phase_data.progress }}%)
+                  </span>
                 </div>
               </div>
 
-              <!-- Tight Representative Icon Cluster for Phase Actions (No redundant text buttons) -->
-              <div style="display: inline-flex; align-items: center; gap: 4px;">
+              <!-- Subtle Phase Actions -->
+              <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
                 {% if not phase_data.is_current %}
-                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin: 0;">
+                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="set_active">
-                  <button type="submit" class="btn btn-ghost btn-icon btn-sm" title="Jadikan sebagai Fase Aktif Saat Ini">
-                    <i data-lucide="compass" style="width: 14px; height: 14px;"></i>
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Jadikan sebagai Fase Aktif Saat Ini">
+                    <i data-lucide="compass"></i>
                   </button>
                 </form>
                 {% endif %}
 
                 <button type="button"
-                        class="btn btn-ghost btn-icon btn-sm"
-                        :class="{ 'btn-secondary': editingPhaseKey === '{{ phase_key }}' }"
+                        data-slot="button"
+                        :data-variant="editingPhaseKey === '{{ phase_key }}' ? 'secondary' : 'ghost'"
+                        data-size="icon-sm"
                         @click="editingPhaseKey = (editingPhaseKey === '{{ phase_key }}' ? null : '{{ phase_key }}'); deletingPhaseKey = null"
                         title="Edit Nama atau Geser Urutan Fase">
-                  <i data-lucide="pencil" style="width: 14px; height: 14px;"></i>
+                  <i data-lucide="pencil"></i>
                 </button>
 
                 {% if phase_count > 1 %}
                 <button type="button"
-                        class="btn btn-ghost btn-icon btn-sm"
+                        data-slot="button"
+                        data-variant="ghost"
+                        data-size="icon-sm"
+                        class="cl-action-danger"
                         @click="deletingPhaseKey = (deletingPhaseKey === '{{ phase_key }}' ? null : '{{ phase_key }}'); editingPhaseKey = null; deleteTaskAction = 'move'"
-                        title="Hapus Fase (Dengan Opsi Pindah Tugas)"
-                        style="color: var(--wp-terracotta-main);">
-                  <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                        title="Hapus Fase">
+                  <i data-lucide="trash-2"></i>
                 </button>
                 {% endif %}
               </div>
             </div>
 
-            <!-- INLINE EDIT PHASE BAR (Rename + Move Up/Down) -->
+            <!-- INLINE EDIT PHASE BAR -->
             <div x-show="editingPhaseKey === '{{ phase_key }}'" x-transition x-cloak
-                 style="margin-top: 6px; padding: 8px 10px; border-radius: var(--wp-radius-xs); background: var(--wp-bg-surface); border: 1px solid var(--wp-sage-border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-              <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 200px;">
+                 style="padding:10px 12px;border-radius:var(--radius-md);background:var(--background);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px;">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="rename">
-                <input type="text" name="label" value="{{ phase_data.label }}" required class="wp-input" style="padding: 4px 8px; font-size: 0.78rem; flex: 1;">
-                <button type="submit" class="btn btn-gold btn-icon btn-sm" title="Simpan Nama Fase"><i data-lucide="check" style="width: 13px; height: 13px;"></i></button>
+                <input type="text" name="label" value="{{ phase_data.label }}" required class="wp-input" style="flex:1;">
+                <button type="submit" data-slot="button" data-variant="default" data-size="sm"><i data-lucide="check"></i> Simpan</button>
               </form>
-              <div style="display: inline-flex; align-items: center; gap: 4px;">
+              <div style="display:inline-flex;align-items:center;gap:4px;">
                 {% if not forloop.first %}
-                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin: 0;">
+                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="move_up">
-                  <button type="submit" class="btn btn-secondary btn-icon btn-sm" title="Geser Fase Naik"><i data-lucide="arrow-up" style="width: 13px; height: 13px;"></i></button>
+                  <button type="submit" data-slot="button" data-variant="outline" data-size="icon-sm" title="Geser Fase Naik"><i data-lucide="arrow-up"></i></button>
                 </form>
                 {% endif %}
                 {% if not forloop.last %}
-                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin: 0;">
+                <form method="post" action="{% url 'operations-checklist:update_phase' phase_key %}" style="margin:0;">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="move_down">
-                  <button type="submit" class="btn btn-secondary btn-icon btn-sm" title="Geser Fase Turun"><i data-lucide="arrow-down" style="width: 13px; height: 13px;"></i></button>
+                  <button type="submit" data-slot="button" data-variant="outline" data-size="icon-sm" title="Geser Fase Turun"><i data-lucide="arrow-down"></i></button>
                 </form>
                 {% endif %}
-                <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="editingPhaseKey = null" title="Tutup"><i data-lucide="x" style="width: 13px; height: 13px;"></i></button>
+                <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="editingPhaseKey = null" title="Tutup"><i data-lucide="x"></i></button>
               </div>
             </div>
 
-            <!-- SAFE DELETE PHASE CONTROL BOX -->
+            <!-- SAFE DELETE PHASE BOX -->
             <div x-show="deletingPhaseKey === '{{ phase_key }}'" x-transition x-cloak
-                 style="margin-top: 6px; padding: 10px 12px; border-radius: var(--wp-radius-xs); background: var(--wp-terracotta-soft); border: 1px solid var(--wp-terracotta-border);">
+                 style="padding:12px 14px;border-radius:var(--radius-md);background:var(--destructive-soft);border:1px solid var(--destructive-border);">
               <form method="post" action="{% url 'operations-checklist:delete_phase' phase_key %}">
                 {% csrf_token %}
                 {% if phase_data.total > 0 %}
-                <div style="font-weight: 700; font-size: 0.8rem; color: var(--wp-text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-                  <i data-lucide="alert-triangle" style="width: 14px; height: 14px; color: var(--wp-terracotta-main);"></i>
+                <div style="font-weight:600;font-size:0.82rem;color:var(--foreground);margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+                  <i data-lucide="alert-triangle" style="width:15px;height:15px;color:var(--destructive);"></i>
                   Fase ini memiliki {{ phase_data.total }} tugas — pilih tujuan sebelum dihapus:
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
-                  <label style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; cursor: pointer; flex-wrap: wrap;">
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;cursor:pointer;flex-wrap:wrap;">
                     <input type="radio" name="task_action" value="move" x-model="deleteTaskAction">
                     <span>Pindahkan {{ phase_data.total }} tugas ke:</span>
-                    <select name="target_phase_key" class="wp-input wp-select-sm" style="width: auto; min-width: 170px;">
+                    <select name="target_phase_key" class="wp-input" style="width:auto;min-width:180px;">
                       {% for other_key, other_label in phases %}
                         {% if other_key != phase_key %}
                         <option value="{{ other_key }}">{{ other_label }}</option>
@@ -567,20 +595,20 @@
                       {% endfor %}
                     </select>
                   </label>
-                  <label style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; cursor: pointer; color: var(--wp-terracotta-main);">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;cursor:pointer;color:var(--destructive);">
                     <input type="radio" name="task_action" value="delete" x-model="deleteTaskAction">
                     <span>Hapus fase beserta {{ phase_data.total }} tugas di dalamnya</span>
                   </label>
                 </div>
                 {% else %}
-                <div style="font-size: 0.78rem; color: var(--wp-text-main); margin-bottom: 8px;">
+                <div style="font-size:0.82rem;color:var(--foreground);margin-bottom:10px;">
                   Hapus fase kosong <strong>"{{ phase_data.label }}"</strong>?
                 </div>
                 <input type="hidden" name="task_action" value="delete">
                 {% endif %}
-                <div style="display: flex; justify-content: flex-end; gap: 6px;">
-                  <button type="button" class="btn btn-ghost btn-sm" @click="deletingPhaseKey = null">Batal</button>
-                  <button type="submit" class="btn btn-terracotta btn-sm">
+                <div style="display:flex;justify-content:flex-end;gap:6px;">
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="deletingPhaseKey = null">Batal</button>
+                  <button type="submit" data-slot="button" data-variant="destructive" data-size="sm">
                     <span x-text="deleteTaskAction === 'move' && {{ phase_data.total }} > 0 ? 'Pindahkan & Hapus' : 'Hapus Fase'">Konfirmasi</span>
                   </button>
                 </div>
@@ -588,87 +616,97 @@
             </div>
           </div>
 
-          <!-- Scrollable Selected Phase Tasks List -->
-          <div class="phase-detail-body">
-            <div id="phase-tasks-{{ phase_key }}">
-              {% for task in phase_data.tasks %}
-                {% include 'operations/partials/task_item.html' with task=task %}
-              {% empty %}
-              <div style="padding: 28px 18px; text-align: center; color: var(--wp-text-muted); border: 1px dashed var(--wp-border-strong); border-radius: var(--wp-radius-xs); background: var(--wp-bg-surface-subtle);">
-                <i data-lucide="lightbulb" style="width: 22px; height: 22px; margin-bottom: 6px; color: var(--wp-gold-main);"></i>
-                <p style="margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: var(--wp-text-main);">
-                  Fase <strong>{{ phase_data.label }}</strong> masih kosong
-                </p>
-                <p style="margin: 0 0 10px; font-size: 0.76rem;">
-                  Klik tombol <strong>+ Tugas</strong> di atas atau pilih referensi dari <strong>Panduan Tugas Penting (💡)</strong>.
-                </p>
-                <button type="button" class="btn btn-secondary btn-sm"
+          <!-- Task Rows -->
+          <div id="phase-tasks-{{ phase_key }}" class="cl-task-list">
+            {% for task in phase_data.tasks %}
+              {% include 'operations/partials/task_item.html' with task=task %}
+            {% empty %}
+            <div class="cl-empty" data-slot="empty">
+              <div class="cl-empty-icon"><i data-lucide="clipboard-list" style="width:18px;height:18px;"></i></div>
+              <h3>Fase {{ phase_data.label }} masih kosong</h3>
+              <p>Tambahkan tugas baru secara manual atau ambil inspirasi dari Katalog Ide Tugas Penting.</p>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+                <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddTask('{{ phase_key }}')">
+                  <i data-lucide="plus"></i> Tambah Tugas
+                </button>
+                <button type="button" data-slot="button" data-variant="outline" data-size="sm"
                         @click="showGuide = true; $nextTick(() => { if(window.lucide) lucide.createIcons(); document.getElementById('smart-guide-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); })">
-                  <i data-lucide="lightbulb" style="width: 13px; height: 13px;"></i> Buka Panduan Tugas
+                  <i data-lucide="lightbulb"></i> Buka Ide Tugas
                 </button>
               </div>
-              {% endfor %}
             </div>
+            {% endfor %}
           </div>
         </div>
         {% endfor %}
 
         <!-- ALL PHASES COMBINED VIEW -->
-        <div class="phase-detail-view" x-show="selectedPhase === 'all'" x-cloak>
-          <div class="phase-detail-header">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <div x-show="selectedPhase === 'all'" x-cloak>
+          <div class="cl-sheet-head">
+            <div class="cl-sheet-head-top">
               <div>
-                <span class="badge badge-gold">Tampilan Gabungan</span>
-                <h2 style="margin: 3px 0 0; font-size: 1.02rem; font-weight: 700;">Semua Fase Timeline</h2>
+                <div class="cl-sheet-title-row">
+                  <h2 class="cl-sheet-title">Semua Fase Timeline</h2>
+                  <span data-slot="badge" data-variant="secondary">{{ phase_count }} Fase</span>
+                </div>
+                <div class="cl-sheet-progress-row">
+                  <div class="cl-progress-track" style="max-width:180px;">
+                    <div class="cl-progress-fill" style="width: {{ overall_progress }}%;"></div>
+                  </div>
+                  <span class="cl-sheet-progress-text tabular-nums">{{ done_tasks }} / {{ total_tasks }} tugas selesai ({{ overall_progress }}%)</span>
+                </div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" @click="selectPhase('{{ current_phase_key|default:'d360' }}')">
-                Kembali per Fase
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="selectPhase('{{ current_phase_key|default:'d360' }}')">
+                Kembali ke Fase Aktif
               </button>
             </div>
           </div>
-          <div class="phase-detail-body" style="display: flex; flex-direction: column; gap: 16px;">
+
+          <div>
             {% for phase_key, phase_data in grouped_tasks.items %}
-            <div>
-              <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid var(--wp-hairline);">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-weight: 700; font-size: 0.84rem; color: var(--wp-text-main);">{{ phase_data.label }}</span>
+            <div class="cl-all-group">
+              <div class="cl-all-group-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:0.84rem;color:var(--foreground);">{{ phase_data.label }}</strong>
+                  <span data-slot="badge" data-variant="outline" class="font-mono tabular-nums" style="height:1.25rem;font-size:0.72rem;">{{ phase_data.range_display }}</span>
                   {% if phase_data.is_current %}
-                    <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 5px;">Aktif</span>
+                    <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;">Aktif</span>
                   {% endif %}
                 </div>
-                <span id="all-phase-header-stats-{{ phase_key }}" class="text-muted tabular-nums" style="font-size: 0.75rem;">{{ phase_data.done }}/{{ phase_data.total }} selesai ({{ phase_data.progress }}%)</span>
+                <span id="all-phase-header-stats-{{ phase_key }}" class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--muted-foreground);">
+                  {{ phase_data.done }}/{{ phase_data.total }} ({{ phase_data.progress }}%)
+                </span>
               </div>
-              <div id="all-phase-tasks-{{ phase_key }}">
+              <div id="all-phase-tasks-{{ phase_key }}" class="cl-task-list">
                 {% for task in phase_data.tasks %}
                   {% include 'operations/partials/task_item.html' with task=task %}
                 {% empty %}
-                  <p class="text-muted" style="font-size: 0.78rem; margin: 4px 0;">Tidak ada tugas di fase ini.</p>
+                  <div style="padding:14px 20px;font-size:0.8rem;color:var(--muted-foreground);">Tidak ada tugas di fase ini.</div>
                 {% endfor %}
               </div>
             </div>
             {% endfor %}
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
-    <!-- 5. Integrated Bottom Drawer: Smart Task Guide (Inside the same unified card, no separate card!) -->
-    <div id="smart-guide-panel" x-show="showGuide" x-transition x-cloak
-         style="border-top: 1px solid var(--wp-hairline); background: var(--wp-bg-surface-subtle); padding: 14px 18px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <i data-lucide="lightbulb" style="width: 15px; height: 15px; color: var(--wp-gold-main);"></i>
-          <span style="font-weight: 700; font-size: 0.85rem; color: var(--wp-text-main);">Panduan & Katalog Tugas Penting</span>
-          <span class="text-muted" style="font-size: 0.75rem;">Klik <strong>+</strong> untuk memasukkan tugas ke fase yang sedang dibuka di atas.</span>
+    <!-- 6. Collapsible Bottom Card: Smart Task Guide Catalog -->
+    <section id="smart-guide-panel" x-show="showGuide" x-transition x-cloak data-slot="card" class="cl-drawer-card">
+      <div class="cl-drawer-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <i data-lucide="lightbulb" style="width:16px;height:16px;color:var(--primary);"></i>
+          <strong style="font-size:0.9rem;">Panduan &amp; Katalog Ide Tugas Penting</strong>
+          <span style="font-size:0.78rem;color:var(--muted-foreground);">Klik <strong>+</strong> untuk menambahkan ke fase yang sedang dibuka.</span>
         </div>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" @click="showGuide = false" title="Sembunyikan Panduan">
-          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showGuide = false" aria-label="Sembunyikan Panduan">
+          <i data-lucide="x"></i>
         </button>
       </div>
-      {% include 'operations/partials/checklist_guide_panel.html' %}
-    </div>
-
-  </div>
+      <div class="cl-drawer-body">
+        {% include 'operations/partials/checklist_guide_panel.html' %}
+      </div>
+    </section>
 
   <style>
     .task-checkbox {
@@ -692,12 +730,12 @@
 
   <script>
     (function () {
-      var CHECK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-      var CLOCK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+      var CHECK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      var CLOCK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
       var STATUS_META = {
-        todo: { label: 'Belum Selesai', pillClass: 'status-danger', dot: 'var(--wp-terracotta-main)' },
-        in_progress: { label: 'Dalam Proses', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-        done: { label: 'Selesai', pillClass: 'status-done', dot: 'var(--wp-sage-main)' }
+        todo: { label: 'Belum', pillClass: 'status-danger', dot: 'var(--muted-foreground)' },
+        in_progress: { label: 'Proses', pillClass: 'status-warning', dot: 'var(--warning)' },
+        done: { label: 'Selesai', pillClass: 'status-done', dot: 'var(--success)' }
       };
 
       function applyStatusToRow(row, nextStatus, animate) {
@@ -727,13 +765,11 @@
           title.classList.toggle('done', nextStatus === 'done');
         }
 
-        // Sync overdue warning badge visibility immediately
-        var overdueBtn = row.querySelector('[data-slot="icon-badge"][data-variant="destructive"]');
-        if (overdueBtn) {
-          overdueBtn.style.display = nextStatus === 'done' ? 'none' : '';
+        var overdueBadge = row.querySelector('[data-overdue-badge]');
+        if (overdueBadge) {
+          overdueBadge.style.display = nextStatus === 'done' ? 'none' : '';
         }
 
-        // Sync Alpine customSelect value & pill appearance on the same row
         var dropdown = row.querySelector('.wp-dropdown');
         if (dropdown && window.Alpine && typeof window.Alpine.$data === 'function') {
           try {
@@ -760,6 +796,7 @@
         if (!strip) return;
         var sub = strip.querySelector('.metric-sub');
         var val = strip.querySelector('.metric-value');
+        var bar = strip.querySelector('.cl-progress-fill');
         if (!sub || !val) return;
         var m = sub.textContent.match(/(\d+)\s+dari\s+(\d+)/);
         if (!m) return;
@@ -768,6 +805,7 @@
         var pct = Math.round((done / total) * 100);
         val.textContent = pct + '%';
         sub.textContent = done + ' dari ' + m[2] + ' tugas tuntas';
+        if (bar) bar.style.width = pct + '%';
       }
 
       window.optimisticSetTaskStatus = function (row, nextStatus, btnEl) {
@@ -788,6 +826,7 @@
         if (wasDone !== isNowDone) {
           nudgeMetricsOptimistically(isNowDone ? 1 : -1);
         }
+        window.dispatchEvent(new Event('cl-status-updated'));
       };
 
       window.optimisticToggleTask = function (btn) {
@@ -798,7 +837,6 @@
         window.optimisticSetTaskStatus(row, nextStatus, btn);
       };
 
-      // Attach desired optimistic status to HTMX POST params & roll back on network/server error
       if (!window._wpChecklistErrorBound) {
         window._wpChecklistErrorBound = true;
         document.body.addEventListener('htmx:configRequest', function (evt) {
@@ -819,12 +857,12 @@
           if ((cur === 'done') !== (prev === 'done')) {
             nudgeMetricsOptimistically(prev === 'done' ? 1 : -1);
           }
+          window.dispatchEvent(new Event('cl-status-updated'));
         }
         document.body.addEventListener('htmx:responseError', handleTaskError);
         document.body.addEventListener('htmx:sendError', handleTaskError);
       }
     })();
   </script>
-
 </div>
 {% endblock %}

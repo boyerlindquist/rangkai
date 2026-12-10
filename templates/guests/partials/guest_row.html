@@ -1,21 +1,19 @@
 <tr>
   <td style="padding-left: 20px; font-weight: 500;">
-    <span style="color: var(--wp-text-main);">{{ guest.name }}</span>
-    {% if guest.phone %}<div class="text-muted" style="font-size: 0.75rem; display: flex; align-items: center; gap: 4px; margin-top: 2px;"><i data-lucide="phone" style="width: 12px; height: 12px;"></i> <a href="#" onclick="event.preventDefault(); window.openWhatsApp('{{ guest.phone|escapejs }}');" style="color: var(--wp-sage-main); text-decoration: none; font-weight: 500;" title="Chat via WhatsApp">{{ guest.phone }}</a></div>{% endif %}
-    {% if guest.notes %}<div class="text-secondary" style="font-size: 0.75rem; margin-top: 2px;">{{ guest.notes }}</div>{% endif %}
+    <span style="color: var(--foreground);">{{ guest.name }}</span>
+    {% if guest.phone %}<div style="font-size: 0.75rem; color: var(--muted-foreground); display: flex; align-items: center; gap: 4px; margin-top: 2px;"><i data-lucide="phone" style="width: 11px; height: 11px;"></i> <a href="#" onclick="event.preventDefault(); window.openWhatsApp('{{ guest.phone|escapejs }}');" style="color: var(--primary); text-decoration: none; font-weight: 500;" title="Chat via WhatsApp">{{ guest.phone }}</a></div>{% endif %}
+    {% if guest.notes %}<div style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 2px;">{{ guest.notes }}</div>{% endif %}
   </td>
   <td><span class="status-pill">{{ guest.get_relation_side_display }}</span></td>
   <td>
     <span class="status-pill {% if guest.category == 'vvip' %}status-warning{% elif guest.category == 'vip' %}status-done{% endif %}">
-      <span class="dot"></span>
       {{ guest.get_category_display }}
     </span>
   </td>
-  <td class="num" style="font-weight: 600;">{{ guest.pax_allocation }}</td>
+  <td class="num font-mono tabular-nums" style="font-weight: 600;">{{ guest.pax_allocation }}</td>
   <td style="white-space: nowrap;">
     {% if is_crew %}
     <span class="status-pill {% if guest.rsvp_status == 'attending' %}status-done{% elif guest.rsvp_status == 'declined' %}status-danger{% else %}status-warning{% endif %}">
-      <span class="dot"></span>
       {% if guest.rsvp_status == 'attending' %}Hadir{% elif guest.rsvp_status == 'declined' %}Tidak Hadir{% else %}Belum Pasti{% endif %}
     </span>
     {% else %}
@@ -29,9 +27,9 @@
              target: 'closest tr',
              swap: 'outerHTML',
              options: [
-               { value: 'pending', label: 'Belum Pasti', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'attending', label: 'Hadir', pillClass: 'status-done', dot: 'var(--wp-sage-main)' },
-               { value: 'declined', label: 'Tidak Hadir', pillClass: 'status-danger', dot: 'var(--wp-terracotta-main)' }
+               { value: 'pending', label: 'Belum Pasti', pillClass: 'status-warning', dot: 'var(--warning)' },
+               { value: 'attending', label: 'Hadir', pillClass: 'status-done', dot: 'var(--success)' },
+               { value: 'declined', label: 'Tidak Hadir', pillClass: 'status-danger', dot: 'var(--destructive)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -43,11 +41,11 @@
                 :class="currentOption.pillClass"
                 @click="toggle()"
                 title="Pilih status RSVP">
-          <span style="display: inline-flex; align-items: center; gap: 6px;">
+          <span style="display: inline-flex; align-items: center; gap: 5px;">
             <span class="wp-dropdown-dot" :style="'background:' + currentOption.dot"></span>
             <span x-text="currentOption.label"></span>
           </span>
-          <svg class="wp-dropdown-chevron" :class="{ 'is-open': open }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px; min-width: 12px; min-height: 12px; flex-shrink: 0;">
+          <svg class="wp-dropdown-chevron" :class="{ 'is-open': open }" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 11px; height: 11px; flex-shrink: 0;">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
@@ -57,7 +55,7 @@
              x-show="open"
              x-transition.opacity.scale.95
              x-cloak
-             style="min-width: 160px;">
+             style="min-width: 155px;">
           <template x-for="opt in options" :key="opt.value">
             <div class="wp-dropdown-item"
                  :class="{ 'is-selected': value === opt.value }"
@@ -66,7 +64,7 @@
                 <span class="wp-dropdown-dot" :style="'background:' + opt.dot"></span>
                 <span x-text="opt.label"></span>
               </span>
-              <svg class="wp-dropdown-check" x-show="value === opt.value" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; min-width: 13px; min-height: 13px; flex-shrink: 0;">
+              <svg class="wp-dropdown-check" x-show="value === opt.value" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px; flex-shrink: 0;">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </div>
@@ -86,26 +84,29 @@
       style="cursor: pointer;"
       title="Klik untuk menandai kehadiran tamu di lokasi (Check-In Hari-H)"
     >
-      <span class="dot"></span>
       {% if guest.checked_in %}Sudah Hadir{% else %}Belum Check-In{% endif %}
     </button>
   </td>
   <td style="text-align: right; padding-right: 20px;">
     {% if not is_crew %}
-    <div style="display: flex; gap: 4px; align-items: center; justify-content: flex-end;">
+    <div style="display: inline-flex; gap: 2px; align-items: center; justify-content: flex-end;">
       <button
         type="button"
-        class="btn btn-ghost btn-icon btn-sm"
+        data-slot="button"
+        data-variant="ghost"
+        data-size="icon-sm"
         hx-get="{% url 'guests:update' guest.pk %}"
         hx-target="closest tr"
         hx-swap="outerHTML"
         aria-label="Edit tamu {{ guest.name }}"
         title="Edit Tamu"
-        style="color: var(--wp-gold-main);"
-      ><i data-lucide="pencil" style="width: 13px; height: 13px;"></i></button>
+      ><i data-lucide="pencil"></i></button>
       <button
         type="button"
-        class="btn btn-ghost btn-icon btn-sm"
+        data-slot="button"
+        data-variant="ghost"
+        data-size="icon-sm"
+        class="cl-action-danger"
         hx-delete="{% url 'guests:delete' guest.pk %}"
         hx-confirm="Hapus tamu {{ guest.name }}?"
         hx-target=".main-content"
@@ -113,11 +114,10 @@
         hx-swap="outerHTML show:none"
         aria-label="Hapus tamu {{ guest.name }}"
         title="Hapus Tamu"
-        style="color: var(--wp-text-muted);"
-      ><i data-lucide="trash-2" style="width: 13px; height: 13px;"></i></button>
+      ><i data-lucide="trash-2"></i></button>
     </div>
     {% else %}
-    <span class="text-muted" style="font-size: 0.74rem;">—</span>
+    <span style="color: var(--muted-foreground); font-size: 0.76rem;">—</span>
     {% endif %}
   </td>
 </tr>

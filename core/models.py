@@ -23,6 +23,14 @@ def generate_order_code():
     return f'RNK-{date_part}-{suffix}'
 
 
+def generate_activation_code():
+    """Generate a high-entropy single-use activation code like RNK-8F3K-92PX."""
+    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # excludes ambiguous 0/O/1/I
+    part1 = ''.join(secrets.choice(alphabet) for _ in range(4))
+    part2 = ''.join(secrets.choice(alphabet) for _ in range(4))
+    return f'RNK-{part1}-{part2}'
+
+
 class AccountProfile(models.Model):
     """
     Platform-level profile defining account type, WO agency name, and project quota.
@@ -374,6 +382,8 @@ class Order(models.Model):
     ]
     PAYMENT_METHOD_CHOICES = [
         ('qris', 'QRIS (Instan)'),
+        ('clicky', 'Clicky.id (Kode Aktivasi)'),
+        ('partner', 'Partner / Kode Aktivasi'),
         ('va_bca', 'Virtual Account BCA'),
         ('va_mandiri', 'Virtual Account Mandiri'),
         ('va_bni', 'Virtual Account BNI'),
@@ -431,3 +441,102 @@ class Order(models.Model):
 
     def __str__(self):
         return f"{self.order_code} ({self.get_plan_type_display()} - {self.get_status_display()})"
+
+
+class ActivationCode(models.Model):
+    """
+    Single-use activation / redeem code for off-site purchase channels (e.g. Clicky.id, Lynk.id, WA).
+    Redeeming a valid code atomically creates a paid Order and activates the buyer's plan/workspace.
+    """
+    CHANNEL_CHOICES = [
+        ('clicky', 'Clicky.id'),
+        ('lynkid', 'Lynk.id'),
+        ('whatsapp', 'WhatsApp Manual'),
+        ('partner', 'Partner / Promo'),
+    ]
+    STATUS_CHOICES = [
+        ('unused', 'Belum Dipakai'),
+        ('redeemed', 'Sudah Dipakai'),
+        ('revoked', 'Dicabut'),
+    ]
+
+    code = models.CharField(
+        'Kode Aktivasi',
+        max_length=24,
+        unique=True,
+        default=generate_activation_code,
+    )
+    plan_type = models.CharField(
+        'Paket',
+        max_length=20,
+        choices=Order.PLAN_CHOICES,
+        default='wedding_owner',
+    )
+    channel = models.CharField(
+        'Channel Pembelian',
+        max_length=24,
+        choices=CHANNEL_CHOICES,
+        default='clicky',
+    )
+    amount = models.DecimalField(
+        'Nominal Tercatat (Rp)',
+        max_digits=12,
+        decimal_places=0,
+        default=99000,
+    )
+    status = models.CharField(
+        'Status',
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default='unused',
+    )
+    locked_email = models.EmailField(
+        'Kunci ke Email Pembeli (Opsional)',
+        blank=True,
+        help_text='Jika diisi, hanya akun dengan email yang sama yang dapat menukarkan kode ini.',
+    )
+    note = models.CharField(
+        'Catatan / Referensi Order',
+        max_length=160,
+        blank=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_activation_codes',
+    )
+    redeemed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='redeemed_activation_codes',
+    )
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='activation_code',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    redeemed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Kode Aktivasi'
+        verbose_name_plural = 'Kode Aktivasi'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.code} ({self.get_plan_type_display()} - {self.get_status_display()})"
+
+    @staticmethod
+    def normalize_code(raw_code):
+        return (raw_code or '').strip().upper().replace(' ', '')
+
+    def save(self, *args, **kwargs):
+        self.code = self.normalize_code(self.code) or generate_activation_code()
+        self.locked_email = (self.locked_email or '').strip().lower()
+        super().save(*args, **kwargs)

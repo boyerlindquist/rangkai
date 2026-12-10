@@ -31,25 +31,24 @@
     align-items: center;
     gap: 7px;
     height: 36px;
-    padding: 0 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    border: 1px solid transparent;
     background: var(--card);
+    box-shadow: var(--shadow-xs);
     color: var(--muted-foreground);
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
   }
 
   .notes-global-toggle:hover {
     color: var(--foreground);
-    border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
   }
 
   .notes-global-toggle.is-on {
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -66,10 +65,10 @@
     min-height: calc(100dvh - 200px);
     max-height: calc(100dvh - 172px);
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
     overflow: hidden;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-bento);
   }
 
   /* Left Pane: Search, Filter & Note List */
@@ -133,17 +132,17 @@
 
   .notes-cat-pill {
     appearance: none;
-    border: 1px solid var(--border);
-    background: var(--card);
+    border: 1px solid transparent;
+    background: var(--muted);
     color: var(--muted-foreground);
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
+    padding: 5px 12px;
+    border-radius: var(--radius-full);
     font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition: background 140ms ease, color 140ms ease;
   }
 
   .notes-cat-pill:hover {
@@ -151,9 +150,8 @@
   }
 
   .notes-cat-pill.is-active {
-    background: var(--primary);
-    color: var(--primary-foreground);
-    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
   }
 
   .notes-list-scroll {
@@ -1179,12 +1177,12 @@ window.rangkaiNotesApp = function () {
 };
 </script>
 
-<div class="workspace-canvas notes-shell" x-data="rangkaiNotesApp()" x-init="init()">
+<div class="bento-page notes-shell" x-data="rangkaiNotesApp()" x-init="init()">
   <!-- Page Header -->
-  <div class="notes-top">
+  <div class="bento-head">
     <div>
-      <h1 class="page-title">Catatan &amp; Notulensi</h1>
-      <p class="page-subtitle">
+      <h1 class="bento-title">Catatan &amp; Notulensi</h1>
+      <p style="margin: 4px 0 0; font-size: 0.84rem; color: var(--muted-foreground); max-width: 68ch;">
         {% if is_couple_or_admin %}
         Simpan hasil meeting keluarga, survei vendor, dan ide bebas. Secara default catatan pasangan bersifat privat kecuali kamu tampilkan ke WO &amp; Crew.
         {% elif can_edit_notes %}

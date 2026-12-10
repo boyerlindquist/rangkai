@@ -13,7 +13,7 @@
   }
 
   .pay-nav {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-subtle);
     background: var(--card);
   }
 
@@ -65,15 +65,15 @@
 
   .pay-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 22px;
-    box-shadow: var(--shadow-xs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    box-shadow: var(--shadow-bento);
   }
 
   .pay-iframe-wrap {
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
     overflow: hidden;
     background: #ffffff;
     min-height: 560px;
@@ -90,10 +90,9 @@
 
   .pay-fallback-bar {
     margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 9px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--muted);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -127,10 +126,9 @@
     justify-content: space-between;
     gap: 12px;
     margin: 14px 0 18px;
-    padding: 14px;
-    border-radius: 10px;
-    background: var(--background);
-    border: 1px solid var(--border);
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--muted);
   }
 
   .pay-total strong {
@@ -141,10 +139,9 @@
 
   .pay-poll-note {
     margin-top: 12px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--primary) 7%, var(--card));
-    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--primary-soft);
     font-size: 0.78rem;
     color: var(--foreground);
     display: flex;

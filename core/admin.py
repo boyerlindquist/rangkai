@@ -1,5 +1,5 @@
 from django.contrib import admin
-from core.models import AccountProfile, Wedding, WeddingMembership, WorkspaceInvitation, Order
+from core.models import AccountProfile, Wedding, WeddingMembership, WorkspaceInvitation, Order, ActivationCode
 
 
 class MembershipInline(admin.TabularInline):
@@ -45,3 +45,11 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ['order_code', 'user', 'plan_type', 'amount', 'payment_method', 'status', 'created_at']
     list_filter = ['plan_type', 'status', 'payment_method']
     search_fields = ['order_code', 'user__username', 'customer_email']
+
+
+@admin.register(ActivationCode)
+class ActivationCodeAdmin(admin.ModelAdmin):
+    list_display = ['code', 'plan_type', 'channel', 'amount', 'status', 'locked_email', 'redeemed_by', 'created_at']
+    list_filter = ['status', 'plan_type', 'channel']
+    search_fields = ['code', 'locked_email', 'note', 'redeemed_by__username']
+    readonly_fields = ['redeemed_by', 'redeemed_at', 'order', 'created_at']

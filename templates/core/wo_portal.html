@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="workspace-canvas" x-data="{
+<div class="bento-page" x-data="{
   createOpen: false,
   copiedCode: '',
   copyInvite(code) {
@@ -22,28 +22,55 @@
   }
 }" @open-wo-create.window="createOpen = true">
 
-  <div class="page-header" style="margin-bottom: 20px;">
-    <div>
-      <h1 class="page-title">{% if profile.organization_name %}{{ profile.organization_name }}{% else %}Portal WO Manager{% endif %}</h1>
-      <p class="page-subtitle">Kelola seluruh project pernikahan klien dari satu tempat. Data Tabungan Pribadi klien yang bergabung tetap terisolasi dan privat.</p>
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">{% if profile.organization_name %}{{ profile.organization_name }}{% else %}Portal WO Manager{% endif %}</h1>
+      <span class="bento-pill-meta tabular-nums">
+        <strong>{{ active_count }}</strong> project aktif
+      </span>
     </div>
-  </div>
+    <div class="bento-actions">
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="createOpen = !createOpen">
+        <i data-lucide="plus"></i> Buat Project Klien
+      </button>
+    </div>
+  </header>
 
-  <!-- KPI Strip -->
-  <div class="portal-kpi-grid">
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Project Aktif</span>
-      <span class="portal-kpi-val">{{ active_count }}</span>
+  <!-- Soft Bento KPI Strip -->
+  <section class="bento-kpi-grid is-3">
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Project Aktif</span>
+        <span class="bento-kpi-icon"><i data-lucide="briefcase"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val is-primary tabular-nums">{{ active_count }}</span>
+      </div>
+      <div class="bento-kpi-sub">workspace pernikahan klien</div>
     </div>
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Sisa Kuota Project</span>
-      <span class="portal-kpi-val">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} / {{ profile.project_quota }}{% endif %}</span>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Sisa Kuota Project</span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="layers"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} / {{ profile.project_quota }}{% endif %}</span>
+      </div>
+      <div class="bento-kpi-sub">kapasitas paket WO Manager</div>
     </div>
-    <div class="portal-kpi-card">
-      <span class="portal-kpi-label">Hari-H Terdekat</span>
-      <span class="portal-kpi-val">{% if nearest_days is not None %}H-{{ nearest_days }}{% else %}-{% endif %}</span>
+
+    <div class="bento-kpi">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Hari-H Terdekat</span>
+        <span class="bento-kpi-icon is-warn"><i data-lucide="calendar-heart"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{% if nearest_days is not None %}H-{{ nearest_days }}{% else %}—{% endif %}</span>
+      </div>
+      <div class="bento-kpi-sub">countdown acara terdekat</div>
     </div>
-  </div>
+  </section>
 
   <!-- Create Client Project Panel (Collapsible) -->
   <div data-slot="card" style="margin-bottom: 20px;" x-show="createOpen" x-transition x-cloak>

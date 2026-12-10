@@ -32,6 +32,8 @@ from core.models import (
     WeddingMembership,
     WorkspaceInvitation,
     Order,
+    ActivationCode,
+    generate_activation_code,
     get_or_create_profile,
 )
 from core.forms import (
@@ -40,6 +42,7 @@ from core.forms import (
     WOProjectCreateForm,
     LoginForm,
     JoinWorkspaceForm,
+    RedeemCodeForm,
     WeddingSettingsForm,
     resolve_invite_code,
 )
@@ -964,6 +967,11 @@ def join_workspace_view(request):
     ).exists()
 
     if request.method == 'POST':
+        raw_input_code = ActivationCode.normalize_code(request.POST.get('invite_code'))
+        if raw_input_code.startswith('RNK-'):
+            from urllib.parse import quote
+            messages.info(request, 'Kode aktivasi paket terdeteksi. Silakan lanjutkan klaim di halaman Kode Aktivasi.')
+            return redirect(f"{reverse('core:redeem_code')}?code={quote(raw_input_code)}")
         form = JoinWorkspaceForm(request.POST)
         if form.is_valid():
             code = form.cleaned_data['invite_code'].strip().upper()
@@ -1022,6 +1030,206 @@ def join_workspace_view(request):
     return render(request, 'core/join_workspace.html', {
         'form': form,
         'invite_preview': invite_preview,
+    })
+
+
+def _check_redeem_rate_limit(request, bucket_key='redeem_attempts', limit=10, window_seconds=300):
+    """Simple session-based sliding-window rate limiter to prevent activation code brute-forcing."""
+    import time as _time
+    now = int(_time.time())
+    cutoff = now - window_seconds
+    attempts = [ts for ts in (request.session.get(bucket_key) or []) if isinstance(ts, (int, float)) and ts >= cutoff]
+    if len(attempts) >= limit:
+        request.session[bucket_key] = attempts
+        return False
+    attempts.append(now)
+    request.session[bucket_key] = attempts
+    return True
+
+
+def redeem_code_preview_api(request):
+    """
+    Lightweight JSON preview for an activation code so /redeem/ dynamically displays
+    the right onboarding fields (Couple vs WO Manager) before submission.
+    """
+    raw = ActivationCode.normalize_code(request.GET.get('code'))
+    if not raw or len(raw) < 6:
+        return JsonResponse({'found': False, 'message': ''})
+
+    if not _check_redeem_rate_limit(request, bucket_key='redeem_preview_attempts', limit=25, window_seconds=300):
+        return JsonResponse({
+            'found': False,
+            'rate_limited': True,
+            'message': 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+        }, status=429)
+
+    ac = ActivationCode.objects.filter(code=raw).first()
+    if not ac:
+        return JsonResponse({'found': False, 'message': 'Kode aktivasi tidak ditemukan.'})
+
+    if ac.status == 'redeemed':
+        return JsonResponse({'found': False, 'status': 'redeemed', 'message': 'Kode aktivasi ini sudah pernah digunakan.'})
+    if ac.status == 'revoked':
+        return JsonResponse({'found': False, 'status': 'revoked', 'message': 'Kode aktivasi ini sudah tidak aktif.'})
+
+    plan_info = PRICING_PLANS.get(ac.plan_type, PRICING_PLANS['wedding_owner'])
+    email_locked = bool(ac.locked_email)
+    email_matches = True
+    if email_locked and request.user.is_authenticated:
+        email_matches = (request.user.email or '').strip().lower() == ac.locked_email.lower()
+
+    return JsonResponse({
+        'found': True,
+        'status': ac.status,
+        'code': ac.code,
+        'plan_type': ac.plan_type,
+        'plan_name': plan_info['name'],
+        'channel_display': ac.get_channel_display(),
+        'email_locked': email_locked,
+        'email_matches': email_matches,
+        'message': (
+            f"Kode valid untuk {plan_info['name']} ({ac.get_channel_display()})."
+            if email_matches
+            else 'Kode ini dikunci untuk alamat email pembeli yang berbeda. Pastikan Anda login dengan email saat pembelian.'
+        ),
+    })
+
+
+def redeem_code_view(request):
+    """
+    Redeem a single-use activation code (e.g. purchased via Clicky.id / Lynk.id / WhatsApp).
+    - Guests see a clean preview with Login / Register buttons preserving ?code=... via ?next=.
+    - Authenticated users submit the code + workspace details to atomically activate their plan.
+    """
+    from urllib.parse import quote
+
+    raw_prefill = ActivationCode.normalize_code(request.GET.get('code') or request.POST.get('code'))
+    preview_code = None
+    preview_plan = None
+    if raw_prefill:
+        cand = ActivationCode.objects.filter(code=raw_prefill, status='unused').first()
+        if cand:
+            preview_code = cand
+            preview_plan = PRICING_PLANS.get(cand.plan_type, PRICING_PLANS['wedding_owner'])
+
+    if not request.user.is_authenticated:
+        next_target = quote(request.get_full_path(), safe='')
+        return render(request, 'core/redeem_code.html', {
+            'is_guest': True,
+            'prefill_code': raw_prefill,
+            'preview_code': preview_code,
+            'preview_plan': preview_plan,
+            'register_url': f"{reverse('core:register')}?next={next_target}",
+            'login_url': f"{reverse('core:login')}?next={next_target}",
+        })
+
+    profile = get_or_create_profile(request.user)
+    if profile.is_platform_admin:
+        messages.info(request, 'Akun Platform Admin sudah memiliki akses penuh. Kelola kode dari Admin Console.')
+        return redirect(f"{reverse('core:admin_console')}?tab=codes")
+
+    already_active = (profile.plan_status == 'active')
+    already_wo = bool(already_active and profile.is_wo_account)
+
+    if request.method == 'POST':
+        form = RedeemCodeForm(request.POST)
+        if not _check_redeem_rate_limit(request, bucket_key='redeem_submit_attempts', limit=10, window_seconds=300):
+            form.add_error('code', 'Terlalu banyak percobaan penukaran kode. Silakan tunggu 5 menit lalu coba lagi.')
+        elif form.is_valid():
+            code_val = form.cleaned_data['code']
+            groom_name = (form.cleaned_data.get('groom_name') or '').strip()
+            bride_name = (form.cleaned_data.get('bride_name') or '').strip()
+            wedding_date_val = form.cleaned_data.get('wedding_date')
+            org_name = (form.cleaned_data.get('organization_name') or '').strip()
+
+            redeemed_order = None
+            redeemed_wedding = None
+
+            with transaction.atomic():
+                ac = ActivationCode.objects.select_for_update().filter(code=code_val).first()
+                if not ac:
+                    form.add_error('code', 'Kode aktivasi tidak ditemukan. Periksa kembali penulisan kode Anda.')
+                elif ac.status == 'redeemed':
+                    form.add_error('code', 'Kode aktivasi ini sudah pernah digunakan.')
+                elif ac.status == 'revoked':
+                    form.add_error('code', 'Kode aktivasi ini sudah dicabut dan tidak dapat digunakan.')
+                elif ac.locked_email and (request.user.email or '').strip().lower() != ac.locked_email.lower():
+                    form.add_error(
+                        'code',
+                        'Kode aktivasi ini dikunci untuk email pembeli yang berbeda. Masuk menggunakan email yang dipakai saat membeli.',
+                    )
+                elif already_wo:
+                    form.add_error('code', 'Akun Anda sudah berstatus aktif pada Paket WO Manager.')
+                elif already_active and ac.plan_type == 'wedding_owner' and WeddingMembership.objects.filter(
+                    user=request.user, role__in=('owner', 'co_owner')
+                ).exists():
+                    form.add_error('code', 'Akun Anda sudah memiliki workspace Paket Wedding Owner yang aktif.')
+                else:
+                    # Validate plan-specific onboarding fields
+                    if ac.plan_type == 'wedding_owner':
+                        if not groom_name:
+                            form.add_error('groom_name', 'Nama pengantin pria wajib diisi.')
+                        if not bride_name:
+                            form.add_error('bride_name', 'Nama pengantin wanita wajib diisi.')
+                    elif ac.plan_type == 'wo_manager':
+                        if not org_name:
+                            form.add_error('organization_name', 'Nama WO / brand wajib diisi untuk paket WO Manager.')
+
+                    if not form.errors:
+                        onboarding_meta = {
+                            'groom_name': groom_name,
+                            'bride_name': bride_name,
+                            'wedding_date': wedding_date_val.isoformat() if wedding_date_val else '',
+                            'organization_name': org_name,
+                            'activation_code': ac.code,
+                            'channel': ac.channel,
+                        }
+                        payment_method = 'clicky' if ac.channel == 'clicky' else 'partner'
+                        order = Order.objects.create(
+                            user=request.user,
+                            customer_email=request.user.email,
+                            plan_type=ac.plan_type,
+                            amount=ac.amount,
+                            net_amount=ac.amount,
+                            payment_method=payment_method,
+                            status='pending',
+                            gateway_ref=f'CODE-{ac.code}',
+                            metadata=onboarding_meta,
+                        )
+                        now = timezone.now()
+                        ac.status = 'redeemed'
+                        ac.redeemed_by = request.user
+                        ac.redeemed_at = now
+                        ac.order = order
+                        ac.save(update_fields=['status', 'redeemed_by', 'redeemed_at', 'order'])
+
+                        redeemed_order, redeemed_wedding, _ = _fulfill_paid_order(order, paid_at=now)
+
+            if redeemed_order:
+                _queue_purchase_once(request, redeemed_order)
+                if redeemed_order.plan_type == 'wedding_owner' and redeemed_wedding:
+                    request.session['active_wedding_id'] = redeemed_wedding.pk
+                    messages.success(
+                        request,
+                        f'Kode aktivasi {code_val} berhasil ditukarkan! Workspace {redeemed_wedding} siap digunakan.',
+                    )
+                    return redirect('core:dashboard')
+                messages.success(
+                    request,
+                    f'Kode aktivasi {code_val} berhasil ditukarkan! Selamat datang di Portal WO Rangkai.click.',
+                )
+                return redirect('core:wo_portal')
+    else:
+        form = RedeemCodeForm(initial={'code': raw_prefill})
+
+    return render(request, 'core/redeem_code.html', {
+        'is_guest': False,
+        'form': form,
+        'prefill_code': raw_prefill,
+        'preview_code': preview_code,
+        'preview_plan': preview_plan,
+        'already_active': already_active,
+        'already_wo': already_wo,
     })
 
 
@@ -1256,6 +1464,65 @@ def admin_console_view(request):
                 prof.save(update_fields=['plan_status'])
                 messages.warning(request, f'Status aktivasi akun {target_user.username} diubah menjadi Menunggu Pembayaran (belum aktif).')
             return redirect(f"{reverse('core:admin_console')}?tab=activation")
+        elif action == 'generate_codes':
+            plan_type = request.POST.get('plan_type') or 'wedding_owner'
+            if plan_type not in dict(Order.PLAN_CHOICES):
+                plan_type = 'wedding_owner'
+            channel = request.POST.get('channel') or 'clicky'
+            if channel not in dict(ActivationCode.CHANNEL_CHOICES):
+                channel = 'clicky'
+            try:
+                qty = max(1, min(100, int(request.POST.get('quantity') or 1)))
+            except (TypeError, ValueError):
+                qty = 1
+            default_price = PRICING_PLANS[plan_type]['price']
+            try:
+                raw_amt = (request.POST.get('amount') or '').replace('.', '').replace(',', '').strip()
+                amount = max(0, int(raw_amt)) if raw_amt else default_price
+            except (TypeError, ValueError):
+                amount = default_price
+            locked_email = (request.POST.get('locked_email') or '').strip().lower() if qty == 1 else ''
+            note = (request.POST.get('note') or '').strip()[:160]
+
+            created_codes = []
+            for _ in range(qty):
+                for _attempt in range(10):
+                    candidate = generate_activation_code()
+                    if not ActivationCode.objects.filter(code=candidate).exists():
+                        created_codes.append(ActivationCode.objects.create(
+                            code=candidate,
+                            plan_type=plan_type,
+                            channel=channel,
+                            amount=amount,
+                            locked_email=locked_email,
+                            note=note,
+                            created_by=request.user,
+                        ))
+                        break
+            if len(created_codes) == 1:
+                messages.success(request, f'Kode aktivasi {created_codes[0].code} berhasil dibuat.')
+            else:
+                messages.success(request, f'{len(created_codes)} kode aktivasi ({PRICING_PLANS[plan_type]["name"]}) berhasil dibuat.')
+            return redirect(f"{reverse('core:admin_console')}?tab=codes")
+        elif action == 'update_code':
+            target_code = get_object_or_404(ActivationCode, pk=request.POST.get('code_id'))
+            if target_code.status != 'unused':
+                messages.error(request, f'Kode {target_code.code} sudah tidak berstatus Belum Dipakai.')
+            else:
+                target_code.locked_email = (request.POST.get('locked_email') or '').strip().lower()
+                target_code.note = (request.POST.get('note') or '').strip()[:160]
+                target_code.save(update_fields=['locked_email', 'note'])
+                messages.success(request, f'Detail kode {target_code.code} berhasil diperbarui.')
+            return redirect(f"{reverse('core:admin_console')}?tab=codes")
+        elif action == 'revoke_code':
+            target_code = get_object_or_404(ActivationCode, pk=request.POST.get('code_id'))
+            if target_code.status == 'redeemed':
+                messages.error(request, f'Kode {target_code.code} sudah dipakai dan tidak bisa dicabut.')
+            else:
+                target_code.status = 'revoked'
+                target_code.save(update_fields=['status'])
+                messages.warning(request, f'Kode aktivasi {target_code.code} dicabut.')
+            return redirect(f"{reverse('core:admin_console')}?tab=codes")
         return redirect('core:admin_console')
 
     weddings = Wedding.objects.all().select_related('managed_by').prefetch_related('memberships__user')
@@ -1271,16 +1538,28 @@ def admin_console_view(request):
         if not u.profile.is_platform_admin and u.profile.plan_status != 'active':
             pending_users_count += 1
     orders = Order.objects.all().select_related('user')[:50]
+    activation_codes = list(
+        ActivationCode.objects.all()
+        .select_related('redeemed_by', 'order', 'created_by')[:150]
+    )
+    unused_codes_count = ActivationCode.objects.filter(status='unused').count()
+    redeemed_codes_count = ActivationCode.objects.filter(status='redeemed').count()
 
     total_revenue = Order.objects.filter(status='paid').aggregate(total=Sum('amount'))['total'] or 0
     initial_tab = request.GET.get('tab', 'workspaces')
-    if initial_tab not in ('workspaces', 'users', 'activation', 'orders'):
+    if initial_tab not in ('workspaces', 'users', 'activation', 'codes', 'orders'):
         initial_tab = 'workspaces'
 
     return render(request, 'core/admin_console.html', {
         'weddings': weddings,
         'users': users,
         'orders': orders,
+        'activation_codes': activation_codes,
+        'unused_codes_count': unused_codes_count,
+        'redeemed_codes_count': redeemed_codes_count,
+        'code_channel_choices': ActivationCode.CHANNEL_CHOICES,
+        'plan_choices': Order.PLAN_CHOICES,
+        'pricing_plans': PRICING_PLANS,
         'total_weddings': weddings.count(),
         'total_users': len(users),
         'pending_users_count': pending_users_count,

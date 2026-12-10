@@ -1,63 +1,68 @@
 <div id="checklist-guide-catalog" {% if oob_guide_update %}hx-swap-oob="true"{% endif %}
      x-data="{ activeTopic: '{{ guide_catalog.0.key|default:'foundation' }}' }">
-  <!-- Flat Topic Tabs (No nested cards) -->
-  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--wp-hairline);">
-    {% for topic in guide_catalog %}
-    <button type="button"
-            class="btn btn-sm"
-            :class="activeTopic === '{{ topic.key }}' ? 'btn-gold' : 'btn-secondary'"
-            @click="activeTopic = '{{ topic.key }}'"
-            style="font-size: 0.75rem; padding: 4px 10px; gap: 5px;">
-      <i data-lucide="{{ topic.icon }}" style="width: 13px; height: 13px;"></i>
-      <span>{{ topic.title }}</span>
-      <span class="tabular-nums" style="opacity: 0.8; font-size: 0.75rem;">({{ topic.added_count }}/{{ topic.total_count }})</span>
-    </button>
-    {% endfor %}
+  <!-- Shadcn Topic Tabs -->
+  <div style="margin-bottom:12px;overflow-x:auto;padding-bottom:2px;">
+    <div class="cl-tabs-list" role="tablist">
+      {% for topic in guide_catalog %}
+      <button type="button"
+              class="cl-tab-btn"
+              role="tab"
+              :class="{ 'is-active': activeTopic === '{{ topic.key }}' }"
+              @click="activeTopic = '{{ topic.key }}'"
+              style="display:inline-flex;align-items:center;gap:6px;">
+        <i data-lucide="{{ topic.icon }}" style="width:13px;height:13px;"></i>
+        <span>{{ topic.title }}</span>
+        <span class="font-mono tabular-nums" style="opacity:0.7;font-size:0.72rem;">{{ topic.added_count }}/{{ topic.total_count }}</span>
+      </button>
+      {% endfor %}
+    </div>
   </div>
 
-  <!-- Active Topic Item List -->
+  <!-- Active Topic Items -->
   {% for topic in guide_catalog %}
   <div x-show="activeTopic === '{{ topic.key }}'" x-cloak>
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-      <span class="text-muted" style="font-size: 0.76rem;">{{ topic.desc }}</span>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">{{ topic.desc }}</span>
       {% if topic.added_count < topic.total_count %}
       <form method="post" action="{% url 'operations-checklist:add_guide_task' %}"
             hx-post="{% url 'operations-checklist:add_guide_task' %}"
             hx-swap="none"
-            style="margin: 0;">
+            style="margin:0;">
         {% csrf_token %}
         <input type="hidden" name="topic_key" value="{{ topic.key }}">
         <input type="hidden" name="item_idx" value="all">
         <input type="hidden" name="phase" :value="selectedPhase === 'all' ? (phaseKeys[0] || 'd360') : selectedPhase">
-        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 3px 9px; font-size: 0.75rem;" title="Masukkan seluruh item topik ini ke fase yang sedang dibuka">
-          <i data-lucide="list-plus" style="width: 13px; height: 13px;"></i> + Semua Topik Ini
+        <button type="submit" data-slot="button" data-variant="outline" data-size="sm" title="Masukkan seluruh item topik ini ke fase yang sedang dibuka">
+          <i data-lucide="list-plus"></i> Tambah Semua Topik Ini
         </button>
       </form>
       {% endif %}
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 14px;">
+    <div class="cl-guide-grid">
       {% for item in topic.items %}
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: var(--wp-radius-xs); background: {% if item.already_added %}var(--wp-bg-surface){% else %}transparent{% endif %}; border-bottom: 1px solid var(--wp-hairline);">
-        <div style="min-width: 0; flex: 1; font-size: 0.78rem; color: {% if item.already_added %}var(--wp-text-muted){% else %}var(--wp-text-main){% endif %}; {% if item.already_added %}text-decoration: line-through;{% endif %}">
-          {{ item.title }}
+      <div class="cl-guide-item {% if item.already_added %}is-added{% endif %}">
+        <div style="min-width:0;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:0.81rem;color:{% if item.already_added %}var(--muted-foreground){% else %}var(--foreground){% endif %};{% if item.already_added %}text-decoration:line-through;{% endif %}">
+            {{ item.title }}
+          </span>
           {% if item.is_critical %}
-            <span class="badge badge-terracotta" style="font-size: 0.75rem; padding: 1px 4px; margin-left: 3px;">Penting</span>
+            <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Prioritas</span>
           {% endif %}
         </div>
         {% if item.already_added %}
-          <span class="status-pill status-done" style="font-size: 0.75rem; padding: 1px 6px; flex-shrink: 0;">✓ Ada</span>
+          <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;">Sudah Ada</span>
         {% else %}
           <form method="post" action="{% url 'operations-checklist:add_guide_task' %}"
                 hx-post="{% url 'operations-checklist:add_guide_task' %}"
                 hx-swap="none"
-                style="margin: 0; flex-shrink: 0;">
+                style="margin:0;flex-shrink:0;">
             {% csrf_token %}
             <input type="hidden" name="topic_key" value="{{ topic.key }}">
             <input type="hidden" name="item_idx" value="{{ item.idx }}">
             <input type="hidden" name="phase" :value="selectedPhase === 'all' ? (phaseKeys[0] || 'd360') : selectedPhase">
-            <button type="submit" class="btn btn-ghost btn-icon btn-sm" style="width: 24px; height: 24px; min-width: 24px; min-height: 24px; border: 1px solid var(--wp-hairline); color: var(--wp-sage-main);" title="Tambahkan ke fase ini">
-              <i data-lucide="plus" style="width: 13px; height: 13px;"></i>
+            <button type="submit" data-slot="button" data-variant="outline" data-size="icon-sm" title="Tambahkan ke fase ini">
+              <i data-lucide="plus"></i>
             </button>
           </form>
         {% endif %}

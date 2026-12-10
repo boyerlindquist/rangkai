@@ -1270,3 +1270,189 @@ class PreLaunchReadinessTests(TestCase):
             self.assertContains(resp_pay, 'https://wa.me/6281234567890')
 
 
+class ActivationCodeRedeemTests(TestCase):
+    """End-to-end tests for ActivationCode generation, /redeem/, email-locking, and Platform Admin UI."""
+
+    def setUp(self):
+        from core.models import ActivationCode  # noqa: F401
+        self.admin_user = User.objects.create_user(
+            username='admin_codes',
+            email='admin@rangkai.click',
+            password='Password123!',
+            is_staff=True,
+            is_superuser=True,
+        )
+        AccountProfile.objects.create(
+            user=self.admin_user,
+            account_type='admin',
+            project_quota=0,
+            plan_status='active',
+        )
+        self.buyer = User.objects.create_user(
+            username='clicky_buyer',
+            email='buyer@clicky-user.com',
+            password='Password123!',
+        )
+        AccountProfile.objects.create(
+            user=self.buyer,
+            account_type='couple',
+            project_quota=0,
+            plan_status='pending',
+        )
+        self.other_user = User.objects.create_user(
+            username='other_buyer',
+            email='other@example.com',
+            password='Password123!',
+        )
+        AccountProfile.objects.create(
+            user=self.other_user,
+            account_type='couple',
+            project_quota=0,
+            plan_status='pending',
+        )
+
+    def test_admin_console_generate_update_and_revoke_codes(self):
+        from core.models import ActivationCode
+
+        self.client.login(username='admin_codes', password='Password123!')
+        r_gen = self.client.post(reverse('core:admin_console'), {
+            'action': 'generate_codes',
+            'plan_type': 'wedding_owner',
+            'channel': 'clicky',
+            'quantity': 3,
+            'amount': 99000,
+            'note': 'Stok Clicky Batch 1',
+        })
+        self.assertRedirects(r_gen, f"{reverse('core:admin_console')}?tab=codes")
+        codes = list(ActivationCode.objects.all())
+        self.assertEqual(len(codes), 3)
+        for c in codes:
+            self.assertTrue(c.code.startswith('RNK-'))
+            self.assertEqual(c.status, 'unused')
+            self.assertEqual(c.channel, 'clicky')
+
+        target = codes[0]
+        r_upd = self.client.post(reverse('core:admin_console'), {
+            'action': 'update_code',
+            'code_id': target.pk,
+            'locked_email': 'BUYER@Clicky-User.com',
+            'note': 'Order Clicky #991',
+        })
+        self.assertRedirects(r_upd, f"{reverse('core:admin_console')}?tab=codes")
+        target.refresh_from_db()
+        self.assertEqual(target.locked_email, 'buyer@clicky-user.com')
+        self.assertEqual(target.note, 'Order Clicky #991')
+
+        r_rev = self.client.post(reverse('core:admin_console'), {
+            'action': 'revoke_code',
+            'code_id': codes[1].pk,
+        })
+        self.assertRedirects(r_rev, f"{reverse('core:admin_console')}?tab=codes")
+        codes[1].refresh_from_db()
+        self.assertEqual(codes[1].status, 'revoked')
+
+        r_page = self.client.get(f"{reverse('core:admin_console')}?tab=codes")
+        self.assertEqual(r_page.status_code, 200)
+        self.assertContains(r_page, target.code)
+        self.assertContains(r_page, 'Copy Pesan WA')
+
+    def test_guest_preview_email_lock_and_couple_redemption_single_use(self):
+        from core.models import ActivationCode
+
+        ac = ActivationCode.objects.create(
+            plan_type='wedding_owner',
+            channel='clicky',
+            amount=99000,
+            locked_email='buyer@clicky-user.com',
+        )
+
+        # Guest sees preview + next-preserving register/login links
+        r_guest = self.client.get(f"{reverse('core:redeem_code')}?code={ac.code}")
+        self.assertEqual(r_guest.status_code, 200)
+        self.assertContains(r_guest, ac.code)
+        self.assertContains(r_guest, 'Paket Wedding Owner')
+        self.assertContains(r_guest, 'Daftar Akun Baru')
+
+        # Wrong email user is rejected and code stays unused
+        self.client.login(username='other_buyer', password='Password123!')
+        r_wrong = self.client.post(reverse('core:redeem_code'), {
+            'code': ac.code,
+            'groom_name': 'Budi',
+            'bride_name': 'Sari',
+        })
+        self.assertEqual(r_wrong.status_code, 200)
+        self.assertContains(r_wrong, 'dikunci untuk email pembeli yang berbeda')
+        ac.refresh_from_db()
+        self.assertEqual(ac.status, 'unused')
+
+        # Preview API warns mismatch for wrong user
+        r_prev_wrong = self.client.get(f"{reverse('core:redeem_code_preview')}?code={ac.code}")
+        self.assertFalse(r_prev_wrong.json()['email_matches'])
+        self.client.logout()
+
+        # Matching buyer redeems successfully
+        self.client.login(username='clicky_buyer', password='Password123!')
+        r_prev_ok = self.client.get(f"{reverse('core:redeem_code_preview')}?code={ac.code}")
+        self.assertTrue(r_prev_ok.json()['found'])
+        self.assertTrue(r_prev_ok.json()['email_matches'])
+
+        r_ok = self.client.post(reverse('core:redeem_code'), {
+            'code': ac.code.lower(),
+            'groom_name': 'Andi',
+            'bride_name': 'Rina',
+            'wedding_date': '2027-08-20',
+        })
+        self.assertRedirects(r_ok, reverse('core:dashboard'))
+
+        ac.refresh_from_db()
+        self.buyer.profile.refresh_from_db()
+        self.assertEqual(ac.status, 'redeemed')
+        self.assertEqual(ac.redeemed_by, self.buyer)
+        self.assertIsNotNone(ac.order)
+        self.assertEqual(ac.order.status, 'paid')
+        self.assertEqual(ac.order.payment_method, 'clicky')
+        self.assertEqual(self.buyer.profile.plan_status, 'active')
+        self.assertTrue(WeddingMembership.objects.filter(user=self.buyer, role='owner').exists())
+
+        # Second redemption attempt by another user fails
+        self.client.logout()
+        self.client.login(username='other_buyer', password='Password123!')
+        r_reuse = self.client.post(reverse('core:redeem_code'), {
+            'code': ac.code,
+            'groom_name': 'Coba',
+            'bride_name': 'Lagi',
+        })
+        self.assertEqual(r_reuse.status_code, 200)
+        self.assertContains(r_reuse, 'sudah pernah digunakan')
+
+    def test_wo_manager_redemption_and_join_box_smart_redirect(self):
+        from core.models import ActivationCode
+
+        wo_code = ActivationCode.objects.create(
+            plan_type='wo_manager',
+            channel='clicky',
+            amount=299000,
+        )
+        self.client.login(username='other_buyer', password='Password123!')
+
+        # Pasting RNK-... into /join/ redirects seamlessly to /redeem/?code=...
+        r_join = self.client.post(reverse('core:join_workspace'), {'invite_code': wo_code.code})
+        self.assertRedirects(r_join, f"{reverse('core:redeem_code')}?code={wo_code.code}")
+
+        # Redeem WO Manager code
+        r_wo = self.client.post(reverse('core:redeem_code'), {
+            'code': wo_code.code,
+            'organization_name': 'Surya Wedding Organizer',
+        })
+        self.assertRedirects(r_wo, reverse('core:wo_portal'))
+
+        wo_code.refresh_from_db()
+        self.other_user.profile.refresh_from_db()
+        self.assertEqual(wo_code.status, 'redeemed')
+        self.assertEqual(self.other_user.profile.plan_status, 'active')
+        self.assertEqual(self.other_user.profile.account_type, 'wo_manager')
+        self.assertEqual(self.other_user.profile.project_quota, 10)
+        self.assertEqual(self.other_user.profile.organization_name, 'Surya Wedding Organizer')
+
+
+
