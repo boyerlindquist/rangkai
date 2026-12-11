@@ -186,7 +186,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=90">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=77">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=90">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=91">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -638,7 +638,7 @@
 
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
     <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama"
-         hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace">
+         hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML" hx-sync="this:replace">
       <span class="bottom-nav-bulge" id="bottom-nav-bulge" aria-hidden="true"></span>
       <a href="{% url 'core:dashboard' %}" class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
         <i data-lucide="layout-dashboard"></i><span>Ringkasan</span>
@@ -730,6 +730,13 @@
       var x = activeEl.offsetLeft;
       var w = activeEl.offsetWidth;
       if (w <= 0) return;
+      var prevX = parseFloat(bulge.dataset.x || 'NaN');
+      var prevW = parseFloat(bulge.dataset.w || 'NaN');
+      if (bulge.classList.contains('is-visible') && Math.abs(prevX - x) < 0.5 && Math.abs(prevW - w) < 0.5) {
+        return;
+      }
+      bulge.dataset.x = String(x);
+      bulge.dataset.w = String(w);
       if (!animate) {
         bulge.classList.remove('is-animated');
       } else {
@@ -881,12 +888,24 @@
     document.addEventListener('click', function (e) {
       var link = e.target && e.target.closest ? e.target.closest('.bottom-nav[data-slot="bottom-nav"] a') : null;
       if (!link) return;
+      document.body.classList.remove('kbd-open');
+      // If tapping the tab that is already active on this exact route, just scroll smoothly to top without reloading
+      try {
+        var targetUrl = new URL(link.getAttribute('href'), window.location.origin);
+        if (targetUrl.pathname === window.location.pathname && !targetUrl.search && !window.location.search) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.syncBottomNavBulge(true);
+          return;
+        }
+      } catch (err) {}
       document.querySelectorAll('.bottom-nav[data-slot="bottom-nav"] a').forEach(function (a) {
         a.classList.remove('active');
       });
       link.classList.add('active');
       window.syncBottomNavBulge(true);
-    });
+    }, true);
 
     document.body.addEventListener('htmx:pushedIntoHistory', function () {
       syncBottomNavFromPath(true);
@@ -894,11 +913,15 @@
     });
     document.body.addEventListener('htmx:afterSwap', function () {
       window.RangkaiTactile.mountAll(document);
-      requestAnimationFrame(function () { window.syncSidebarGlide(true); });
+      requestAnimationFrame(function () {
+        window.syncSidebarGlide(true);
+        window.syncBottomNavBulge(false);
+      });
     });
     document.body.addEventListener('htmx:afterSettle', function () {
       window.RangkaiTactile.mountAll(document);
       window.syncSidebarGlide(true);
+      window.syncBottomNavBulge(false);
     });
     window.addEventListener('popstate', function () {
       syncBottomNavFromPath(true);
@@ -912,12 +935,19 @@
       if (window.innerWidth <= 768 && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select')) document.body.classList.add('kbd-open');
     });
     document.addEventListener('focusout', function () { document.body.classList.remove('kbd-open'); });
-    // Initialize icons, bottom-nav bulge, sidebar glide & tactile tabs on DOM ready
+    // Initialize icons, bottom-nav bulge (+ ResizeObserver), sidebar glide & tactile tabs on DOM ready
     document.addEventListener('DOMContentLoaded', function () {
       if (window.lucide) lucide.createIcons();
       window.syncBottomNavBulge(false);
       window.syncSidebarGlide(false);
       window.RangkaiTactile.mountAll(document);
+      var bNav = document.querySelector('.bottom-nav[data-slot="bottom-nav"]');
+      if (bNav && window.ResizeObserver) {
+        var bNavRo = new ResizeObserver(function () {
+          window.syncBottomNavBulge(false);
+        });
+        bNavRo.observe(bNav);
+      }
     });
     document.addEventListener('alpine:initialized', function () {
       window.RangkaiTactile.mountAll(document);
@@ -953,11 +983,12 @@
       }
     };
 
-    // Global HTMX Top Progress Bar, Instant Page Skeleton & Error Handling
+    // Global HTMX Top Progress Bar, Smart Delayed Skeleton & Error Handling
     (function () {
       var activeRequests = 0;
       var activeNavRequests = 0;
       var loaderTimer = null;
+      var skeletonDelayTimer = null;
       function getLoader() { return document.getElementById('htmx-global-loader'); }
       function getInset() { return document.getElementById('wp-sidebar-inset'); }
 
@@ -982,6 +1013,8 @@
         var skelRoot = document.getElementById('wp-page-skeleton');
         if (!inset || !skelRoot) return;
 
+        document.body.classList.remove('kbd-open');
+
         var targetHref = requestPath || (triggerEl && (triggerEl.getAttribute('href') || triggerEl.getAttribute('hx-get'))) || '/';
         var meta = resolveSkeletonKey(targetHref);
 
@@ -994,7 +1027,7 @@
           }
         }
 
-        // Switch visible skeleton template to exact page match
+        // Prepare matching skeleton template in the background (only reveal if network > 280ms)
         skelRoot.querySelectorAll('.wp-skel-view').forEach(function (v) {
           v.classList.toggle('is-visible', v.getAttribute('data-skel-view') === meta.key);
         });
@@ -1006,8 +1039,14 @@
           if (pTitle) pTitle.textContent = meta.portalTitle;
         }
 
-        inset.classList.add('is-nav-loading');
-        try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
+        // Keep current screen smoothly visible (no layout collapse, no mobile viewport jump)
+        inset.classList.add('is-nav-pending');
+        clearTimeout(skeletonDelayTimer);
+        skeletonDelayTimer = setTimeout(function () {
+          if (activeNavRequests > 0 && inset) {
+            inset.classList.add('is-nav-loading');
+          }
+        }, 280);
       }
 
       function finishNavRequest(evt, animateSwap) {
@@ -1018,9 +1057,14 @@
         }
         activeNavRequests = Math.max(0, activeNavRequests - 1);
         if (activeNavRequests > 0) return;
+        clearTimeout(skeletonDelayTimer);
         var inset = getInset();
-        if (inset) inset.classList.remove('is-nav-loading');
+        if (inset) {
+          inset.classList.remove('is-nav-pending');
+          inset.classList.remove('is-nav-loading');
+        }
         if (animateSwap) {
+          try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
           var main = document.querySelector('.main-content');
           if (main) {
             main.classList.add('is-just-swapped');
@@ -1085,8 +1129,12 @@
       });
       document.body.addEventListener('htmx:historyRestore', function () {
         activeNavRequests = 0;
+        clearTimeout(skeletonDelayTimer);
         var inset = getInset();
-        if (inset) inset.classList.remove('is-nav-loading');
+        if (inset) {
+          inset.classList.remove('is-nav-pending');
+          inset.classList.remove('is-nav-loading');
+        }
       });
       document.body.addEventListener('htmx:responseError', function (evt) {
         stopLoader();
