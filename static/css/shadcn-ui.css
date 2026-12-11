@@ -598,48 +598,137 @@ body {
 
   .bottom-nav[data-slot="bottom-nav"] {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 2px;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 440px;
+    margin: 0 auto;
     z-index: 45;
-    background: var(--background);
-    border-top: 1px solid var(--border);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-radius: 28px;
+    padding: 5px 6px;
+    overflow: visible;
+    background: linear-gradient(180deg, #137d59 0%, #0b5a3f 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -2px 5px rgba(3, 28, 20, 0.32),
+      0 12px 28px -6px rgba(11, 90, 63, 0.46),
+      0 4px 12px -2px rgba(15, 23, 20, 0.2);
+  }
+
+  [data-theme="dark"] .bottom-nav[data-slot="bottom-nav"] {
+    background: linear-gradient(180deg, #126a4c 0%, #0a4632 100%);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.4),
+      0 14px 32px -6px rgba(0, 0, 0, 0.68),
+      0 4px 14px -2px rgba(16, 122, 87, 0.3);
   }
 
   body.kbd-open .bottom-nav[data-slot="bottom-nav"] {
     display: none;
   }
 
+  /* Tactile Emerald Glass Bulge — Protrudes smoothly on top, sits flush & level on bottom */
+  .bottom-nav-bulge {
+    position: absolute;
+    top: -6px;
+    bottom: -1px;
+    left: 0;
+    z-index: 0;
+    border-radius: 22px 22px 24px 24px;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width;
+    background: linear-gradient(180deg, rgba(45, 201, 148, 0.92) 0%, rgba(22, 143, 103, 0.96) 54%, #0f6b4c 100%);
+    border: 1px solid rgba(167, 243, 208, 0.38);
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.45),
+      inset 0 -2px 5px rgba(4, 34, 24, 0.32),
+      0 6px 14px -2px rgba(4, 34, 24, 0.38),
+      0 0 14px -2px rgba(39, 184, 135, 0.34);
+  }
+
+  [data-theme="dark"] .bottom-nav-bulge {
+    background: linear-gradient(180deg, rgba(38, 185, 136, 0.92) 0%, rgba(21, 132, 95, 0.96) 55%, #0c583e 100%);
+    border-color: rgba(167, 243, 208, 0.3);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.36),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.44),
+      0 8px 18px -2px rgba(0, 0, 0, 0.55),
+      0 0 16px -2px rgba(34, 168, 123, 0.38);
+  }
+
+  .bottom-nav-bulge.is-visible {
+    opacity: 1;
+  }
+
+  .bottom-nav-bulge.is-animated {
+    transition:
+      transform 420ms cubic-bezier(0.34, 1.46, 0.64, 1),
+      width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+  }
+
   .bottom-nav[data-slot="bottom-nav"] a,
   .bottom-nav[data-slot="bottom-nav"] button {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 5px 2px;
+    gap: 2px;
+    padding: 6px 4px;
+    min-height: 46px;
     border: 0;
     background: transparent;
-    color: var(--muted-foreground);
-    font-size: 0.68rem;
-    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.7rem;
+    font-weight: 550;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     text-decoration: none;
-    border-radius: var(--radius-md);
+    border-radius: 22px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 280ms cubic-bezier(0.34, 1.46, 0.64, 1),
+      color 180ms ease;
+  }
+
+  .bottom-nav[data-slot="bottom-nav"] a:active,
+  .bottom-nav[data-slot="bottom-nav"] button:active {
+    transform: scale(0.92);
   }
 
   .bottom-nav[data-slot="bottom-nav"] a svg,
   .bottom-nav[data-slot="bottom-nav"] button svg {
     width: 18px;
     height: 18px;
+    stroke-width: 2;
+    transition: transform 280ms cubic-bezier(0.34, 1.46, 0.64, 1);
   }
 
   .bottom-nav[data-slot="bottom-nav"] a.active {
-    color: var(--primary);
-    font-weight: 600;
+    background: transparent;
+    color: #ffffff;
+    font-weight: 700;
+    transform: translateY(-2px);
+    text-shadow: 0 1px 2px rgba(4, 34, 24, 0.32);
+  }
+
+  .bottom-nav[data-slot="bottom-nav"] a.active svg {
+    stroke-width: 2.35;
+    transform: scale(1.08);
+    filter: drop-shadow(0 1px 2px rgba(4, 34, 24, 0.3));
   }
 }
 
@@ -6647,14 +6736,635 @@ textarea {
   background: var(--muted);
 }
 
-/* Soft Alerts across App */
+/* Soft Alerts across App — Always Left-Aligned Text Next to Icon */
 [data-slot="alert"] {
   border-radius: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-bento);
 }
 
-@media (max-width: 640px) {
+[data-slot="alert"] > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+[data-slot="alert"][data-variant="destructive"] > svg {
+  color: var(--destructive);
+}
+
+[data-slot="alert"] > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+[data-slot="alert"] > .reconciliation-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Fix Square Top Corners on .cl-task-sheet & #guest-table-section */
+.cl-task-sheet {
+  border-radius: var(--radius-xl) !important;
+  overflow: hidden !important;
+}
+
+.cl-task-sheet .cl-toolbar,
+.cl-task-sheet .bento-toolbar,
+#guest-table-section .cl-toolbar {
+  background: var(--card);
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#guest-table-section {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* Remove Colored Status Dots Inside Status Dropdown Pills (Belum, Proses, Selesai, etc.) */
+.wp-dropdown-dot,
+.bento-page .wp-dropdown-dot,
+.arch-canvas .wp-dropdown-dot,
+.cl-task-sheet .wp-dropdown-dot {
+  display: none !important;
+}
+
+/* Equal-Height Bottom Row for Anggaran & Kas */
+.bento-grid-2-1.is-equal-row {
+  align-items: stretch;
+}
+
+.bento-grid-2-1.is-equal-row > .bento-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-grid-2-1.is-equal-row .bento-capsule-chart {
+  flex: 1;
+  min-height: 200px;
+}
+
+/* ==========================================================================
+   MOBILE-FIRST COMPACT SIDE-BY-SIDE BENTO SYSTEM (<= 768px)
+   Mirrors Ringkasan density: 2-col KPIs, side-by-side buttons & pills, zero waste
+   ========================================================================== */
+@media (max-width: 768px) {
+  .bento-page {
+    padding: 12px 12px 98px;
+    gap: 12px;
+  }
+
+  /* Compact Single-Row Title + Meta Pill & Horizontal Side-by-Side Actions */
+  .bento-head {
+    gap: 8px;
+  }
+
+  .bento-head-left {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 10px;
+    flex-wrap: wrap;
+  }
+
+  .bento-title {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  .bento-pill-meta {
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bento-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .bento-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bento-actions [data-slot="button"] {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+
+  /* 2-Column Side-by-Side KPI Cards (Even for 3-card grids: 1st spans 2 cols, 2nd & 3rd side-by-side!) */
+  .bento-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .bento-kpi-grid.is-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .bento-kpi-grid.is-3 > .bento-kpi:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .bento-kpi {
+    padding: 13px 14px;
+    border-radius: 16px;
+    gap: 6px;
+  }
+
+  .bento-kpi-top {
+    gap: 6px;
+  }
+
+  .bento-kpi-label {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .bento-kpi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .bento-kpi-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .bento-kpi-num-row {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .bento-kpi-val {
+    font-size: clamp(0.95rem, 3.8vw, 1.12rem);
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+  }
+
+  .bento-kpi-val.is-wrap {
+    white-space: normal !important;
+    font-size: 0.92rem !important;
+    line-height: 1.32 !important;
+  }
+
+  .hide-on-mobile {
+    display: none !important;
+  }
+
+  .bento-actions.is-grid-2-mobile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    gap: 6px;
+  }
+
+  .bento-kpi-unit {
+    font-size: 0.78rem;
+  }
+
+  .bento-delta {
+    padding: 2px 7px;
+    font-size: 0.72rem;
+  }
+
+  .bento-kpi-sub {
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+
+  /* Compact Cards */
+  .bento-card {
+    padding: 15px 14px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+
+  .bento-card.is-flush .bento-card-head {
+    padding: 14px 16px 12px;
+  }
+
+  .bento-card-title {
+    font-size: 0.94rem;
+  }
+
+  /* Fix Skinny Tutorial Banner on Mobile */
+  .bento-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+    gap: 12px;
+    border-radius: 18px;
+  }
+
+  .bento-banner > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .bento-banner > div:last-child [data-slot="button"] {
+    justify-content: center;
+  }
+
+  /* Keep 3-Segment Stats Side-by-Side on Mobile (No 3-Row Vertical Stack!) */
+  .bento-seg-wrap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bento-seg-val {
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .bento-seg-lbl {
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  /* Compact Single-Row Scrollable Pill Tabs across All Modules (Never 3-Row Wrap!) */
+  .bento-toolbar,
+  .cl-toolbar {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .bento-tabs,
+  .cl-tabs-list {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 3px;
+  }
+
+  .bento-tabs::-webkit-scrollbar,
+  .cl-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bento-tab,
+  .cl-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+  }
+
+  .cl-toolbar-right {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cl-search-wrap {
+    width: 100%;
+    max-width: 100% !important;
+  }
+
+  .cl-search-input {
+    height: 34px;
+    font-size: 0.8rem;
+  }
+
+  /* Checklist Compact Mobile Phase Strip & Rows */
+  .cl-phase-nav-head {
+    padding: 10px 14px;
+  }
+
+  .cl-phase-nav-foot {
+    padding: 8px 12px 10px;
+  }
+
+  .cl-sheet-head {
+    padding: 12px 14px;
+  }
+
+  .cl-task-sheet .task-item {
+    padding: 10px 14px !important;
+    gap: 10px !important;
+  }
+
+  /* Vendor Card 2x2 Criteria Grid on Mobile (40% Shorter & Side-by-Side!) */
+  .vendor-criteria-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 12px !important;
+  }
+
+  /* Settings Pair Inputs Side-by-Side on Mobile */
+  .settings-pair-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Auth Card Compact */
   .auth-card {
-    padding: 28px 22px;
+    padding: 26px 20px;
     border-radius: 20px;
+  }
+}
+
+/* ==========================================================================
+   TACTILE MICRO-INTERACTION SUITE (Emerald Glass + Spring Physics)
+   1. Sliding Pill Tabs  2. Sidebar Active Glide  3. Emerald Glass Sliders
+   4. Tactile Theme Switch & Checkboxes  5. Landing & Onboarding Switchers
+   ========================================================================== */
+
+/* 1. Desktop Sidebar Sliding Emerald Rail & Pill */
+.sidebar-nav {
+  position: relative;
+}
+
+.sidebar-nav [data-slot="sidebar-menu-button"] {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-nav.has-glide [data-slot="sidebar-menu-button"].active,
+.sidebar-nav.has-glide [data-slot="sidebar-menu-button"][data-active="true"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sidebar-nav.has-glide [data-slot="sidebar-menu-button"].active::before,
+.sidebar-nav.has-glide [data-slot="sidebar-menu-button"][data-active="true"]::before {
+  opacity: 0 !important;
+}
+
+.sidebar-active-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, height;
+  background: linear-gradient(90deg, rgba(16, 122, 87, 0.12) 0%, rgba(16, 122, 87, 0.05) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.sidebar-active-glide::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3.5px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #27b887 0%, #0e6f4f 100%);
+  box-shadow: 0 0 10px rgba(16, 122, 87, 0.45);
+}
+
+[data-theme="dark"] .sidebar-active-glide {
+  background: linear-gradient(90deg, rgba(34, 168, 123, 0.18) 0%, rgba(34, 168, 123, 0.07) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.sidebar-active-glide.is-visible {
+  opacity: 1;
+}
+
+.sidebar-active-glide.is-animated {
+  transition:
+    transform 380ms cubic-bezier(0.32, 1.32, 0.64, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+/* 2. Universal Sliding Tactile Pill Engine (.bento-tabs, .cl-tabs-list, .onb-mode-bar, .lp-calc-styles) */
+.has-tactile-glide {
+  position: relative;
+  isolation: isolate;
+}
+
+.has-tactile-glide > .bento-tab,
+.has-tactile-glide > .cl-tab-btn,
+.has-tactile-glide > .onb-mode-btn,
+.has-tactile-glide > .lp-calc-style-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.has-tactile-glide > .bento-tab.is-active,
+.has-tactile-glide > .cl-tab-btn.is-active,
+.has-tactile-glide > .onb-mode-btn.is-active,
+.has-tactile-glide > .lp-calc-style-btn.is-active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.tactile-glide-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f7f5 100%);
+  border: 1px solid rgba(16, 122, 87, 0.12);
+  box-shadow:
+    0 2px 8px -1px rgba(15, 23, 20, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+[data-theme="dark"] .tactile-glide-thumb {
+  background: linear-gradient(180deg, #232a27 0%, #191f1d 100%);
+  border-color: rgba(34, 168, 123, 0.24);
+  box-shadow:
+    0 3px 10px -2px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Emerald-rimmed tactile card glide for Onboarding & Landing Simulator */
+.onb-mode-bar > .tactile-glide-thumb,
+.lp-calc-styles > .tactile-glide-thumb {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 5%, #ffffff) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow:
+    0 4px 14px -4px rgba(16, 122, 87, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+[data-theme="dark"] .onb-mode-bar > .tactile-glide-thumb,
+[data-theme="dark"] .lp-calc-styles > .tactile-glide-thumb {
+  background: linear-gradient(180deg, rgba(34, 168, 123, 0.18) 0%, rgba(21, 25, 28, 0.95) 100%);
+  border-color: rgba(34, 168, 123, 0.5);
+  box-shadow:
+    0 6px 16px -4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.tactile-glide-thumb.is-visible {
+  opacity: 1;
+}
+
+.tactile-glide-thumb.is-animated {
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.36, 0.64, 1),
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+
+/* 3. Tactile Emerald-Glass Slider Knobs (Atur Pagu, Atur Bobot Vendor, Landing Calculator) */
+.wp-alloc-slider::-webkit-slider-thumb,
+.vw-slider::-webkit-slider-thumb,
+.lp-calc-range::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, #2ac994 0%, #148b63 58%, #0e6b4c 100%) !important;
+  border: 2px solid #ffffff !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
+    0 2px 8px rgba(16, 122, 87, 0.42),
+    0 1px 2px rgba(15, 23, 20, 0.18) !important;
+  cursor: grab !important;
+  transition: transform 160ms cubic-bezier(0.34, 1.46, 0.64, 1), box-shadow 180ms ease !important;
+}
+
+.wp-alloc-slider::-webkit-slider-thumb:hover,
+.vw-slider::-webkit-slider-thumb:hover,
+.lp-calc-range::-webkit-slider-thumb:hover {
+  transform: scale(1.14) !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.62),
+    0 3px 12px rgba(16, 122, 87, 0.5),
+    0 0 0 4px rgba(16, 122, 87, 0.12) !important;
+}
+
+.wp-alloc-slider:active::-webkit-slider-thumb,
+.vw-slider:active::-webkit-slider-thumb,
+.lp-calc-range:active::-webkit-slider-thumb {
+  cursor: grabbing !important;
+  transform: scale(1.22) !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.65),
+    0 4px 14px rgba(16, 122, 87, 0.55),
+    0 0 0 7px rgba(16, 122, 87, 0.16) !important;
+}
+
+.wp-alloc-slider::-moz-range-thumb,
+.vw-slider::-moz-range-thumb,
+.lp-calc-range::-moz-range-thumb {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, #2ac994 0%, #148b63 58%, #0e6b4c 100%) !important;
+  border: 2px solid #ffffff !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
+    0 2px 8px rgba(16, 122, 87, 0.42) !important;
+  cursor: grab !important;
+  transition: transform 160ms cubic-bezier(0.34, 1.46, 0.64, 1), box-shadow 180ms ease !important;
+}
+
+[data-theme="dark"] .wp-alloc-slider::-webkit-slider-thumb,
+[data-theme="dark"] .vw-slider::-webkit-slider-thumb,
+[data-theme="dark"] .lp-calc-range::-webkit-slider-thumb {
+  border-color: #15191c !important;
+}
+
+/* 4. Tactile Theme Switch & Animated Emerald Checkboxes + Progress Bars */
+[data-slot="switch"] {
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 20, 0.14);
+}
+
+[data-slot="switch"][data-state="checked"] {
+  background: linear-gradient(180deg, #1b9b70 0%, #0e6f4f 100%) !important;
+  box-shadow: inset 0 1px 2px rgba(4, 34, 24, 0.25), 0 0 8px rgba(34, 168, 123, 0.3);
+}
+
+[data-slot="switch-thumb"] {
+  background: linear-gradient(180deg, #ffffff 0%, #eef3f0 100%) !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  transition: transform 320ms cubic-bezier(0.34, 1.5, 0.64, 1), width 180ms ease !important;
+}
+
+[data-slot="sidebar-menu-button"]:hover [data-lucide="sun"],
+[data-slot="sidebar-menu-button"]:hover [data-lucide="moon"] {
+  transform: rotate(22deg) scale(1.08);
+  transition: transform 280ms cubic-bezier(0.34, 1.46, 0.64, 1);
+}
+
+/* Tactile Emerald-Glass Checked Task Checkbox + Animated Checkmark Draw */
+.task-checkbox.checked {
+  background: linear-gradient(180deg, #24b383 0%, #0e6f4f 100%) !important;
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 6px rgba(16, 122, 87, 0.36) !important;
+}
+
+.task-checkbox.checked svg polyline {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: wpCheckStrokeDraw 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes wpCheckStrokeDraw {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.cl-progress-fill,
+[data-slot="progress-indicator"],
+.bento-seg-fill {
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Tactile Spring Press on Buttons Globally */
+[data-slot="button"]:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-bulge.is-animated,
+  .sidebar-active-glide.is-animated,
+  .tactile-glide-thumb.is-animated {
+    transition: none !important;
+  }
+  .task-checkbox.checked svg polyline {
+    animation: none !important;
   }
 }

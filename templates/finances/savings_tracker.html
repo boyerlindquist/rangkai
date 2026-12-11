@@ -30,7 +30,7 @@
         <strong>{{ progress_percentage|floatformat:'0' }}%</strong> tercapai dari target
       </span>
     </div>
-    <div class="bento-actions">
+    <div class="bento-actions hide-on-mobile">
       <a href="{% url 'finances:dashboard' %}"
          hx-get="{% url 'finances:dashboard' %}"
          hx-target=".main-content"
@@ -347,8 +347,27 @@
     const textColor = isDark ? '#A1A1AA' : '#71717A';
     const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(24, 24, 27, 0.06)';
     const targetColor = isDark ? '#F87171' : '#DC2626';
-    const emeraldColor = isDark ? '#22A076' : '#126E51';
-    const emeraldFill = isDark ? 'rgba(34, 160, 118, 0.14)' : 'rgba(18, 110, 81, 0.10)';
+    const emeraldColor = isDark ? '#22A87B' : '#107A57';
+    const pointRingBg = isDark ? '#15191C' : '#FFFFFF';
+
+    function makeEmeraldGradient(context) {
+      const chart = context.chart;
+      const { ctx, chartArea } = chart;
+      if (!chartArea) {
+        return isDark ? 'rgba(34, 168, 123, 0.22)' : 'rgba(16, 122, 87, 0.20)';
+      }
+      const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+      if (isDark) {
+        grad.addColorStop(0, 'rgba(34, 168, 123, 0.36)');
+        grad.addColorStop(0.55, 'rgba(34, 168, 123, 0.11)');
+        grad.addColorStop(1, 'rgba(34, 168, 123, 0.0)');
+      } else {
+        grad.addColorStop(0, 'rgba(16, 122, 87, 0.30)');
+        grad.addColorStop(0.55, 'rgba(16, 122, 87, 0.09)');
+        grad.addColorStop(1, 'rgba(16, 122, 87, 0.0)');
+      }
+      return grad;
+    }
 
     const depositorColors = [
       { border: '#3B82F6', bg: 'rgba(59, 130, 246, 0.10)' },
@@ -366,7 +385,7 @@
         label: 'Garis Target (Rp ' + chartDataRaw.target_amount.toLocaleString('id-ID') + ')',
         data: chartDataRaw.target_series,
         borderColor: targetColor,
-        borderWidth: 2,
+        borderWidth: 1.75,
         borderDash: [6, 5],
         pointRadius: 0,
         pointHoverRadius: 0,
@@ -380,12 +399,17 @@
       label: 'Total Akumulasi',
       data: chartDataRaw.total_series,
       borderColor: emeraldColor,
-      backgroundColor: emeraldFill,
-      borderWidth: 2.5,
-      pointRadius: 3.5,
-      pointHoverRadius: 6,
-      pointBackgroundColor: emeraldColor,
-      tension: 0.25,
+      backgroundColor: makeEmeraldGradient,
+      borderWidth: 2.75,
+      pointRadius: 4,
+      pointHoverRadius: 6.5,
+      pointBackgroundColor: pointRingBg,
+      pointBorderColor: emeraldColor,
+      pointBorderWidth: 2.25,
+      pointHoverBackgroundColor: emeraldColor,
+      pointHoverBorderColor: pointRingBg,
+      pointHoverBorderWidth: 2.5,
+      tension: 0.38,
       fill: 'origin',
       order: 1
     });
@@ -399,11 +423,14 @@
           data: seriesData,
           borderColor: color.border,
           backgroundColor: color.bg,
-          borderWidth: 2,
-          pointRadius: 3,
+          borderWidth: 1.75,
+          borderDash: [3, 3],
+          pointRadius: 2.5,
           pointHoverRadius: 5,
-          pointBackgroundColor: color.border,
-          tension: 0.25,
+          pointBackgroundColor: pointRingBg,
+          pointBorderColor: color.border,
+          pointBorderWidth: 2,
+          tension: 0.36,
           fill: false,
           order: 2 + idx
         });
@@ -430,23 +457,29 @@
         plugins: {
           legend: {
             position: 'top',
+            align: 'start',
             labels: {
               usePointStyle: true,
               pointStyle: 'circle',
+              boxWidth: 8,
+              boxHeight: 8,
               padding: 16,
               color: textColor,
-              font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' }
             }
           },
           tooltip: {
-            backgroundColor: isDark ? '#141417' : '#FFFFFF',
-            titleColor: isDark ? '#FAFAFA' : '#09090B',
-            bodyColor: isDark ? '#D4D4D8' : '#3F3F46',
-            borderColor: isDark ? '#27272A' : '#E4E4E7',
+            backgroundColor: isDark ? '#15191C' : '#0F1714',
+            titleColor: '#F5F7F6',
+            bodyColor: '#D6DFDB',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
             borderWidth: 1,
-            padding: 10,
+            cornerRadius: 12,
+            padding: 12,
             boxPadding: 5,
             usePointStyle: true,
+            titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+            bodyFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12 },
             callbacks: {
               label: function(context) {
                 let label = context.dataset.label || '';
@@ -465,12 +498,14 @@
         },
         scales: {
           x: {
-            grid: { color: gridColor, drawBorder: false },
+            grid: { display: false, drawBorder: false },
+            border: { display: false },
             ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 } }
           },
           y: {
             beginAtZero: true,
             suggestedMax: suggestedMax,
+            border: { display: false, dash: [4, 4] },
             grid: { color: gridColor, drawBorder: false },
             ticks: {
               color: textColor,

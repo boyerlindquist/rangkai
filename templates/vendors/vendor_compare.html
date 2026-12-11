@@ -818,6 +818,9 @@
        sheetMode: 'add',
        sheetLoading: false,
        showWeights: false,
+       activeCategory: '{{ category_filter|default:''|escapejs }}',
+       groupKeys: [{% for grp in vendor_group_list %}'{{ grp.key|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+       categoryLabels: { {% for key, label in categories %}'{{ key|escapejs }}': '{{ label|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %} },
        q: '',
        init() {
          document.body.style.overflow = '';
@@ -825,12 +828,29 @@
            document.body.style.overflow = val ? 'hidden' : '';
          });
        },
-       openAdd() {
+       selectCategory(key) {
+         this.activeCategory = key;
+         this.showWeights = false;
+         const url = key ? (window.location.pathname + '?category=' + encodeURIComponent(key)) : window.location.pathname;
+         if (window.history && window.history.replaceState) {
+           window.history.replaceState(null, '', url);
+         }
+       },
+       hasVisibleCategory() {
+         if (!this.activeCategory) return this.groupKeys.length > 0;
+         return this.groupKeys.includes(this.activeCategory);
+       },
+       openAdd(catKey) {
          this.showWeights = false;
          this.sheetMode = 'add';
          this.sheetLoading = false;
          this.sheetOpen = true;
-         this.$nextTick(() => document.querySelector('#vendor-sheet-add input[name=\'name\']')?.focus());
+         const targetCat = catKey || this.activeCategory;
+         this.$nextTick(() => {
+           const catSel = document.querySelector('#vendor-sheet-add select[name=\'category\']');
+           if (catSel && targetCat) catSel.value = targetCat;
+           document.querySelector('#vendor-sheet-add input[name=\'name\']')?.focus();
+         });
        },
        openEdit() {
          this.showWeights = false;
@@ -881,12 +901,22 @@
 
     <!-- Unified Soft Tactile Bento Vendor Workspace Card -->
     <section id="vendor-list-section" class="bento-card is-flush">
-      <!-- 1. Unified Toolbar: Left Category Filter | Right Instant Search -->
+      <!-- 1. Unified Toolbar: Instant Client-Side Category Tabs (0ms, No Page Reload) | Search -->
       <div class="bento-toolbar" id="guide-vendor-cards">
-        <div class="bento-tabs" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none" style="flex-wrap: wrap;">
-          <a href="{% url 'vendors:compare' %}" class="bento-tab {% if not category_filter %}is-active{% endif %}" style="text-decoration: none;">Semua</a>
+        <div class="bento-tabs" role="tablist" aria-label="Filter kategori vendor" style="flex-wrap: wrap;">
+          <button type="button"
+                  role="tab"
+                  class="bento-tab"
+                  :class="{ 'is-active': activeCategory === '' }"
+                  :aria-selected="(activeCategory === '').toString()"
+                  @click="selectCategory('')">Semua</button>
           {% for key, label in categories %}
-          <a href="?category={{ key }}" class="bento-tab {% if category_filter == key %}is-active{% endif %}" style="text-decoration: none;">{{ label }}</a>
+          <button type="button"
+                  role="tab"
+                  class="bento-tab"
+                  :class="{ 'is-active': activeCategory === '{{ key }}' }"
+                  :aria-selected="(activeCategory === '{{ key }}').toString()"
+                  @click="selectCategory('{{ key }}')">{{ label }}</button>
           {% endfor %}
         </div>
 
@@ -1149,33 +1179,33 @@
     <div x-show="!showWeights"
          :style="showWeights ? 'display: none;' : 'display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px;'"
          style="display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px;">
-      {% for cat_name, cat_vendors in vendor_groups.items %}
-      <div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border);">
+      {% for grp in vendor_group_list %}
+      <div x-show="!activeCategory || activeCategory === '{{ grp.key }}'">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle);">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <h3 style="margin: 0; font-size: 0.96rem; font-weight: 600; color: var(--foreground);">{{ cat_name }}</h3>
-            <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ cat_vendors|length }} vendor</span>
+            <h3 style="margin: 0; font-size: 0.96rem; font-weight: 600; color: var(--foreground);">{{ grp.label }}</h3>
+            <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ grp.vendors|length }} vendor</span>
           </div>
         </div>
         <div class="vendor-cards-grid">
-          {% for vendor in cat_vendors %}
+          {% for vendor in grp.vendors %}
           {% include "vendors/partials/vendor_card.html" %}
           {% endfor %}
         </div>
       </div>
-      {% empty %}
-      <div class="cl-empty">
+      {% endfor %}
+
+      <div class="cl-empty" x-show="!hasVisibleCategory()" x-cloak>
         <i data-lucide="store" style="width: 32px; height: 32px; color: var(--muted-foreground);"></i>
-        <p class="cl-empty-title">Belum ada kandidat vendor</p>
+        <p class="cl-empty-title" x-text="activeCategory ? ('Belum ada kandidat vendor di kategori ' + (categoryLabels[activeCategory] || '')) : 'Belum ada kandidat vendor'"></p>
         <p class="cl-empty-sub">Tambahkan kandidat vendor untuk mulai membandingkan harga, kualitas, fasilitas, dan reputasi.</p>
         {% if not is_crew %}
-        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAdd()">
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAdd(activeCategory)">
           <i data-lucide="plus"></i>
-          <span>Tambah Vendor Pertama</span>
+          <span>Tambah Vendor</span>
         </button>
         {% endif %}
       </div>
-      {% endfor %}
     </div>
   </section>
 

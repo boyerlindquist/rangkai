@@ -136,7 +136,7 @@
         <span class="bento-kpi-icon"><i data-lucide="compass"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val" style="font-size: 1.25rem; line-height: 1.32;">{{ current_phase_label|default:"Fase Awal" }}</span>
+        <span class="bento-kpi-val is-wrap" style="font-size: 1.25rem; line-height: 1.32;">{{ current_phase_label|default:"Fase Awal" }}</span>
       </div>
       <div class="bento-kpi-sub tabular-nums">
         {% if days_remaining is not None %}
@@ -153,7 +153,7 @@
         <span class="bento-kpi-icon {% if total_overdue_tasks > 0 %}is-warn{% endif %}"><i data-lucide="flag"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val {% if total_overdue_tasks > 0 %}{% else %}is-primary{% endif %}" style="font-size: 1.25rem; line-height: 1.32; {% if total_overdue_tasks > 0 %}color: var(--warning);{% endif %}">
+        <span class="bento-kpi-val is-wrap {% if total_overdue_tasks > 0 %}{% else %}is-primary{% endif %}" style="font-size: 1.25rem; line-height: 1.32; {% if total_overdue_tasks > 0 %}color: var(--warning);{% endif %}">
           {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
         </span>
       </div>

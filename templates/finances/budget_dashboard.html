@@ -1359,13 +1359,13 @@ window.sankeyStudio = function() {
     </section><!-- /.bento-budget-stage -->
   </div><!-- /#guide-budget-sankey.bento-budget-grid -->
 
-  <!-- 4. Asymmetric Soft Tactile Bento Row: Split-Bill Table Card | Rounded Capsule Bar Chart Card -->
+  <!-- 4. Asymmetric Soft Tactile Bento Row: Equal-Height Pembagian Biaya Table | Rounded Capsule Bar Chart -->
   {% if payer_breakdown or cash_out_data %}
-  <div class="bento-grid-2-1 {% if not payer_breakdown or not cash_out_data %}is-single{% endif %}" id="guide-split-bill">
+  <div class="bento-grid-2-1 is-equal-row {% if not payer_breakdown or not cash_out_data %}is-single{% endif %}" id="guide-split-bill">
     {% if payer_breakdown %}
     <section class="bento-card is-flush">
       <div class="bento-card-head">
-        <h2 class="bento-card-title">Split-Bill per Pihak</h2>
+        <h2 class="bento-card-title">Pembagian Biaya per Pihak</h2>
         <template x-if="payerFilter">
           <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="payerFilter = ''" title="Reset Filter PJ">
             Reset Filter
@@ -1625,18 +1625,25 @@ window.sankeyStudio = function() {
 
         effectiveW = Math.max(680, Math.round(targetEl.clientWidth || (outerWrapper ? outerWrapper.clientWidth - 36 : 820)));
 
-        // Fit exactly inside the right stage card height (zero vertical scroll in Sankey view)
+        // Fit 100% of the right stage card height (zero empty gap beneath Sankey)
+        const stageCard = document.querySelector('.bento-budget-stage');
+        const stageBar = document.querySelector('.bento-budget-stage-bar');
         const stageEl = document.getElementById('budget-right-stage');
-        const availH = stageEl ? (stageEl.clientHeight - 28) : 540;
-        height = Math.max(460, Math.min(620, availH));
+        let availH = 540;
+        if (stageCard && stageBar && stageCard.clientHeight > 200) {
+          availH = stageCard.clientHeight - stageBar.clientHeight - 24;
+        } else if (stageEl && stageEl.clientHeight > 200) {
+          availH = stageEl.clientHeight - 16;
+        }
+        height = Math.max(480, Math.min(680, Math.round(availH)));
         targetEl.style.height = height + 'px';
         targetEl.style.minHeight = height + 'px';
         targetEl.style.maxHeight = height + 'px';
         targetEl.style.overflow = 'hidden';
       }
 
-      const headerH = 34;
-      const bottomPad = 28;
+      const headerH = 30;
+      const bottomPad = 12;
       const nodeW = 12;
       const drawH = height - headerH - bottomPad;
 
@@ -1788,19 +1795,17 @@ window.sankeyStudio = function() {
              '<text x="' + x2 + '" y="18" fill="' + headerColor + '">3. Rincian Item</text>' +
              '</g>';
 
-      // Draw Flat Solid Category-Colored Ribbons (No Gradients)
-      const baseFillOpacity = isDark ? '0.26' : '0.20';
+      // Draw Clean Borderless Solid Category-Colored Ribbons (Fill Only, No Outlines)
+      const baseFillOpacity = isDark ? '0.32' : '0.24';
       links1.concat(links2).forEach(function(l) {
         const catColor = l.targetCol === 1 ? l.tgtColor : l.color;
-        const dashAttr = l.kind === 'unused' ? 'stroke-dasharray="5,3" ' : '';
         svg += '<path class="sankey-link" d="' + makePath(l) + '" ' +
                'fill="' + catColor + '" fill-opacity="' + baseFillOpacity + '" ' +
-               dashAttr +
-               'stroke="' + catColor + '" stroke-opacity="0.28" stroke-width="0.8" ' +
+               'stroke="none" ' +
                'data-from="' + cleanStr(l.from) + '" data-to="' + cleanStr(l.to) + '" ' +
                'data-target-col="' + l.targetCol + '" ' +
                'data-weight="' + formatRp(l.weight) + '" ' +
-               'style="cursor: pointer; transition: fill-opacity 0.18s ease, stroke-opacity 0.18s ease;" />';
+               'style="cursor: pointer; transition: fill-opacity 0.18s ease;" />';
       });
 
       const activeNodeName = (window.__activeSankeyNodeName || '').toLowerCase();
@@ -1854,9 +1859,7 @@ window.sankeyStudio = function() {
       if (tooltipEl) {
         targetEl.querySelectorAll('.sankey-link').forEach(function(link) {
           link.addEventListener('mouseenter', function(e) {
-            link.style.fillOpacity = '0.78';
-            link.style.strokeOpacity = '0.9';
-            link.style.strokeWidth = '1.5';
+            link.style.fillOpacity = '0.62';
             const from = link.getAttribute('data-from');
             const to = link.getAttribute('data-to');
             const weight = link.getAttribute('data-weight');
@@ -1874,8 +1877,6 @@ window.sankeyStudio = function() {
           link.addEventListener('mousemove', moveTooltip);
           link.addEventListener('mouseleave', function() {
             link.style.fillOpacity = '';
-            link.style.strokeOpacity = '0.32';
-            link.style.strokeWidth = '0.9';
             tooltipEl.style.opacity = '0';
           });
 
@@ -1931,9 +1932,14 @@ window.sankeyStudio = function() {
       }
     };
 
-    // Immediate execution (works upon HTMX insertion & direct load, honoring saved PJ filter)
+    // Immediate execution + post-layout animation frame so Sankey fills exact stage height
     var savedPayer = sessionStorage.getItem('wp_budget_payer_filter') || '';
     window.renderBudgetSankey(savedPayer);
+    requestAnimationFrame(function() {
+      if (document.getElementById('budget_sankey_chart') && typeof window.renderBudgetSankey === 'function') {
+        window.renderBudgetSankey(sessionStorage.getItem('wp_budget_payer_filter') || '');
+      }
+    });
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', function() {

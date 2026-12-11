@@ -7,14 +7,14 @@
 <meta property="og:url" content="https://rangkai.click/">
 <meta property="og:title" content="Rangkai.click | Rangkai Persiapan Nikahmu Tanpa Drama Spreadsheet">
 <meta property="og:description" content="Workspace perencanaan pernikahan terpadu untuk pasangan dan tim WO di Indonesia. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan &amp; tim gratis, privasi data terjaga.">
-<meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
+<meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Rangkai.click — Workspace Perencanaan Pernikahan Terpadu">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
 <meta name="twitter:description" content="Mulai Rp 99rb sekali bayar (Early Bird). Menyatukan aliran dana, kalender, catatan, tabungan privat, shortlist vendor, tamu &amp; katering, hingga rundown hari-H.">
-<meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
+<meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=2">
 {% endblock %}
 {% block title %}Rangkai.click | Workspace Perencanaan Pernikahan Terpadu untuk Pasangan &amp; WO{% endblock %}
 
@@ -1500,14 +1500,37 @@
 
   @media (max-width: 640px) {
     .lp-nav-inner { padding: 0 14px; }
-    .lp-wrap, .lp-hero-inner { padding: 0 16px; }
-    .lp-hero { padding: 40px 0 38px; }
-    .lp-filmstrip-section { margin-top: 28px; }
-    .lp-film-cell { padding: 14px 18px; }
-    .lp-w-sankey { width: 292px; }
-    .lp-w-tasks { width: 268px; }
+    .lp-wrap, .lp-hero-inner { padding: 0 14px; }
+    .lp-hero { padding: 32px 0 30px; }
+    .lp-hero-cta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .lp-hero-cta [data-slot="button"] {
+      width: 100%;
+      justify-content: center;
+      padding: 0 10px;
+      font-size: 0.78rem;
+    }
+    .lp-filmstrip-section { margin-top: 22px; }
+    .lp-film-cell { padding: 14px 16px; }
+    .lp-w-sankey { width: 280px; }
+    .lp-w-tasks { width: 256px; }
     .lp-br-desktop { display: none; }
-    .lp-section { padding: 50px 0; }
+    .lp-section { padding: 38px 0; }
+    .lp-section-head { margin-bottom: 22px; }
+    .lp-problem-strip, .lp-roles-split { gap: 12px; }
+    .lp-problem-col, .lp-role-col { padding: 18px !important; }
+    .lp-feature-list { gap: 10px; }
+    .lp-feature-row { padding: 14px 16px; gap: 12px; }
+    .lp-steps-grid { gap: 10px; }
+    .lp-step-item {
+      padding: 16px;
+      gap: 8px;
+    }
+    .lp-plan { padding: 22px 18px; gap: 14px; }
+    .lp-faq-list { padding: 4px 16px; }
   }
 
   /* Interactive Budget & Catering Mini-Calculator */
@@ -1590,24 +1613,27 @@
   .lp-calc-styles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 18px;
+    background: var(--muted);
   }
 
   .lp-calc-style-btn {
-    padding: 10px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1.5px solid transparent;
+    background: transparent;
     color: var(--foreground);
     text-align: left;
     cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: color 160ms ease;
   }
 
   .lp-calc-style-btn strong {
     display: block;
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 650;
     margin-bottom: 2px;
   }
 
@@ -1620,6 +1646,10 @@
   .lp-calc-style-btn.is-active {
     border-color: var(--primary);
     background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  }
+
+  .lp-calc-style-btn.is-active strong {
+    color: var(--primary);
   }
 
   .lp-calc-results {
@@ -1709,12 +1739,25 @@
   @media (max-width: 860px) {
     .lp-calc-shell {
       grid-template-columns: 1fr;
-      padding: 18px;
+      padding: 16px;
+      gap: 18px;
     }
-    .lp-calc-styles,
+    .lp-calc-styles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .lp-calc-style-btn {
+      padding: 9px 7px;
+      text-align: center;
+    }
+    .lp-calc-style-btn strong { font-size: 0.78rem; }
+    .lp-calc-style-btn span { font-size: 0.75rem; }
     .lp-calc-catering-strip {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
+    .lp-calc-catering-strip strong { font-size: 0.9rem; }
+    .lp-calc-catering-strip span { font-size: 0.75rem; }
   }
 </style>
 {% endblock %}
@@ -2097,28 +2140,28 @@
 
           <div class="lp-cflow-stage" @touchstart.passive="onShotTouchStart($event)" @touchend.passive="onShotTouchEnd($event)">
             <div class="lp-cflow-card" :class="slideClass(0)" @click="shotIdx = 0">
-              <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=2" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=2" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=3" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=3" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(1)" @click="shotIdx = 1">
-              <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=2" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=2" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(2)" @click="shotIdx = 2">
-              <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=2" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=2" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(3)" @click="shotIdx = 3">
-              <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=2" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=2" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(4)" @click="shotIdx = 4">
-              <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=2" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=2" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(5)" @click="shotIdx = 5">
-              <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=2" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=2" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=3" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=3" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
             </div>
           </div>
 

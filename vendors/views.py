@@ -31,22 +31,32 @@ def vendor_compare(request):
     wedding = request.wedding
     vendors = VendorCandidate.objects.filter(wedding=wedding)
 
-    # Group vendors by category
+    # Load all workspace vendors once so category tabs switch instantaneously client-side
     category_filter = request.GET.get('category', '')
-    if category_filter:
-        vendors = vendors.filter(category=category_filter)
-
     vendors_list = list(vendors)
+
     # Group for comparison view & sort by weighted_total_score descending
     vendor_groups = {}
+    groups_by_key = {}
     for v in vendors_list:
-        cat = v.get_category_display()
-        if cat not in vendor_groups:
-            vendor_groups[cat] = []
-        vendor_groups[cat].append(v)
+        cat_label = v.get_category_display()
+        if cat_label not in vendor_groups:
+            vendor_groups[cat_label] = []
+        vendor_groups[cat_label].append(v)
+        if v.category not in groups_by_key:
+            groups_by_key[v.category] = {'key': v.category, 'label': cat_label, 'vendors': []}
+        groups_by_key[v.category]['vendors'].append(v)
 
     for cat in vendor_groups:
         vendor_groups[cat].sort(key=lambda x: x.weighted_total_score, reverse=True)
+    for grp in groups_by_key.values():
+        grp['vendors'].sort(key=lambda x: x.weighted_total_score, reverse=True)
+
+    # Order groups consistently with CATEGORY_CHOICES
+    vendor_group_list = []
+    for key, _label in VendorCandidate.CATEGORY_CHOICES:
+        if key in groups_by_key:
+            vendor_group_list.append(groups_by_key[key])
 
     weight_cfg = _get_workspace_weights(wedding)
     weights = {
@@ -68,6 +78,7 @@ def vendor_compare(request):
     context = {
         'vendors': vendors_list,
         'vendor_groups': vendor_groups,
+        'vendor_group_list': vendor_group_list,
         'form': VendorCandidateForm(initial=initial_data),
         'weights': weights,
         'category_filter': category_filter,

@@ -423,25 +423,28 @@
         {% endif %}
       </section>
 
-    </div>
-  </div>
+      {% if wedding and not is_crew %}
+      <!-- Collaboration Soft Bento Card (Fills Right Column Cleanly) -->
+      <section class="bento-card"
+               style="gap: 14px;"
+               hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
+        <div style="display: flex; align-items: flex-start; gap: 12px;">
+          <span class="bento-kpi-icon"><i data-lucide="user-plus"></i></span>
+          <div style="min-width: 0; flex: 1;">
+            <h2 class="bento-card-title" style="margin-bottom: 4px;">Kolaborasi Workspace</h2>
+            <p style="margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted-foreground);">
+              Undang pasangan, WO Manager, atau Crew dengan batas akses peran yang aman.
+            </p>
+          </div>
+        </div>
+        <a href="{% url 'core:settings' %}" data-slot="button" data-variant="outline" data-size="sm" style="width: 100%; justify-content: center;">
+          <i data-lucide="link"></i> Kelola Undangan
+        </a>
+      </section>
+      {% endif %}
 
-  {% if wedding and not is_crew %}
-  <!-- Quiet Collaboration Soft Bento Strip -->
-  <div class="bento-card" style="flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px;"
-       hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
-    <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
-      <span class="bento-kpi-icon"><i data-lucide="user-plus"></i></span>
-      <div style="min-width: 0;">
-        <div style="font-size: 0.88rem; font-weight: 650; color: var(--foreground);">Kolaborasi Workspace</div>
-        <div style="font-size: 0.78rem; color: var(--muted-foreground);">Undang pasangan, WO Manager, atau Crew dengan batas akses peran yang aman.</div>
-      </div>
     </div>
-    <a href="{% url 'core:settings' %}" data-slot="button" data-variant="outline" data-size="sm">
-      <i data-lucide="link"></i> Kelola Undangan
-    </a>
   </div>
-  {% endif %}
 
 </div>
 

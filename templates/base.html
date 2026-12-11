@@ -184,9 +184,9 @@
     rel="stylesheet">
 
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
-  <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=83">
+  <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=90">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=77">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=83">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=90">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -408,6 +408,7 @@
       {% endif %}
 
       <nav class="sidebar-nav" data-slot="sidebar-content" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace">
+        <span class="sidebar-active-glide" id="sidebar-active-glide" aria-hidden="true"></span>
         {% if is_platform_admin or is_wo_account or show_workspace_switcher %}
         <div data-slot="sidebar-group" hx-boost="false">
           <div data-slot="sidebar-group-label">{% if is_platform_admin %}Platform{% elif is_wo_account %}Agency WO{% else %}Workspace{% endif %}</div>
@@ -638,6 +639,7 @@
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
     <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama"
          hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace">
+      <span class="bottom-nav-bulge" id="bottom-nav-bulge" aria-hidden="true"></span>
       <a href="{% url 'core:dashboard' %}" class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
         <i data-lucide="layout-dashboard"></i><span>Ringkasan</span>
       </a>
@@ -715,8 +717,38 @@
     });
 
 
-    // Mobile: sync bottom-nav active state & hide it while a field is focused (virtual keyboard)
-    document.body.addEventListener('htmx:pushedIntoHistory', function () {
+    // Mobile: sync bottom-nav active state, tactile sliding emerald bulge, & hide while virtual keyboard is open
+    window.syncBottomNavBulge = function (animate) {
+      var nav = document.querySelector('.bottom-nav[data-slot="bottom-nav"]');
+      var bulge = document.getElementById('bottom-nav-bulge');
+      if (!nav || !bulge) return;
+      var activeEl = nav.querySelector('a.active');
+      if (!activeEl) {
+        bulge.classList.remove('is-visible');
+        return;
+      }
+      var x = activeEl.offsetLeft;
+      var w = activeEl.offsetWidth;
+      if (w <= 0) return;
+      if (!animate) {
+        bulge.classList.remove('is-animated');
+      } else {
+        bulge.classList.add('is-animated');
+      }
+      bulge.style.width = w + 'px';
+      bulge.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+      bulge.classList.add('is-visible');
+      if (!animate) {
+        // Enable spring transitions on next frame after initial snap
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            bulge.classList.add('is-animated');
+          });
+        });
+      }
+    };
+
+    function syncBottomNavFromPath(animate) {
       var path = window.location.pathname;
       var items = Array.from(document.querySelectorAll('.bottom-nav a'));
       items.forEach(function (a) { a.classList.remove('active'); });
@@ -725,15 +757,170 @@
         var href = items[i].getAttribute('href');
         if (href === path || (href !== '/' && path.indexOf(href) === 0)) { items[i].classList.add('active'); break; }
       }
-      if (path === '/' || path === '/dashboard/') { var h = document.querySelector('.bottom-nav a[href="/"]'); if (h) h.classList.add('active'); }
+      if (path === '/' || path === '/dashboard/') {
+        var h = document.querySelector('.bottom-nav a[href="/"]') || document.querySelector('.bottom-nav a[href="/dashboard/"]');
+        if (h) h.classList.add('active');
+      }
+      window.syncBottomNavBulge(animate);
+    }
+
+    // Desktop: sliding emerald active rail & pill inside persistent .sidebar-nav
+    window.syncSidebarGlide = function (animate) {
+      var nav = document.querySelector('.sidebar-nav');
+      var glide = document.getElementById('sidebar-active-glide');
+      if (!nav || !glide) return;
+      var activeEl = nav.querySelector('a.active');
+      if (!activeEl) {
+        glide.classList.remove('is-visible');
+        return;
+      }
+      var navRect = nav.getBoundingClientRect();
+      var itemRect = activeEl.getBoundingClientRect();
+      if (itemRect.height <= 0 || itemRect.width <= 0) return;
+      var y = (itemRect.top - navRect.top) + nav.scrollTop;
+      var x = itemRect.left - navRect.left;
+      nav.classList.add('has-glide');
+      if (!animate) {
+        glide.classList.remove('is-animated');
+      } else {
+        glide.classList.add('is-animated');
+      }
+      glide.style.left = x + 'px';
+      glide.style.width = itemRect.width + 'px';
+      glide.style.height = itemRect.height + 'px';
+      glide.style.transform = 'translate3d(0, ' + Math.round(y) + 'px, 0)';
+      glide.classList.add('is-visible');
+      if (!animate) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            glide.classList.add('is-animated');
+          });
+        });
+      }
+    };
+
+    // Universal Sliding Tactile Pill Engine for .bento-tabs, .cl-tabs-list, .onb-mode-bar, .lp-calc-styles
+    window.RangkaiTactile = (function () {
+      var SELECTOR = '.bento-tabs, .cl-tabs-list, .onb-mode-bar, .lp-calc-styles';
+
+      function syncContainer(container, animate) {
+        if (!container) return;
+        var thumb = container.querySelector(':scope > .tactile-glide-thumb');
+        if (!thumb) return;
+        var active = container.querySelector(':scope > .is-active');
+        if (!active || active.offsetWidth <= 0 || active.offsetHeight <= 0) {
+          thumb.classList.remove('is-visible');
+          return;
+        }
+        if (!animate) {
+          thumb.classList.remove('is-animated');
+        } else {
+          thumb.classList.add('is-animated');
+        }
+        thumb.style.width = active.offsetWidth + 'px';
+        thumb.style.height = active.offsetHeight + 'px';
+        thumb.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + active.offsetTop + 'px, 0)';
+        thumb.classList.add('is-visible');
+        if (!animate) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              thumb.classList.add('is-animated');
+            });
+          });
+        }
+      }
+
+      function mountContainer(container) {
+        if (!container || container.__tactileMounted) return;
+        container.__tactileMounted = true;
+        container.classList.add('has-tactile-glide');
+        var thumb = document.createElement('span');
+        thumb.className = 'tactile-glide-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        container.insertBefore(thumb, container.firstChild);
+
+        var mo = new MutationObserver(function () {
+          requestAnimationFrame(function () { syncContainer(container, true); });
+        });
+        mo.observe(container, { attributes: true, subtree: true, attributeFilter: ['class'] });
+
+        if (window.ResizeObserver) {
+          var ro = new ResizeObserver(function () {
+            syncContainer(container, false);
+          });
+          ro.observe(container);
+        }
+
+        // Initial snap after Alpine finishes binding :class
+        requestAnimationFrame(function () {
+          syncContainer(container, false);
+          setTimeout(function () { syncContainer(container, false); }, 120);
+        });
+      }
+
+      function mountAll(root) {
+        var scope = root || document;
+        if (!scope || !scope.querySelectorAll) return;
+        scope.querySelectorAll(SELECTOR).forEach(mountContainer);
+      }
+
+      return { mountAll: mountAll, syncContainer: syncContainer };
+    })();
+
+    // Immediate 0ms spring slide when clicking sidebar links
+    document.addEventListener('click', function (e) {
+      var sLink = e.target && e.target.closest ? e.target.closest('.sidebar-nav a') : null;
+      if (sLink) {
+        document.querySelectorAll('.sidebar-nav a.active').forEach(function (a) { a.classList.remove('active'); });
+        sLink.classList.add('active');
+        window.syncSidebarGlide(true);
+      }
     });
+
+    // Immediate 0ms spring slide when tapping a bottom-nav tab
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('.bottom-nav[data-slot="bottom-nav"] a') : null;
+      if (!link) return;
+      document.querySelectorAll('.bottom-nav[data-slot="bottom-nav"] a').forEach(function (a) {
+        a.classList.remove('active');
+      });
+      link.classList.add('active');
+      window.syncBottomNavBulge(true);
+    });
+
+    document.body.addEventListener('htmx:pushedIntoHistory', function () {
+      syncBottomNavFromPath(true);
+      requestAnimationFrame(function () { window.syncSidebarGlide(true); });
+    });
+    document.body.addEventListener('htmx:afterSwap', function () {
+      window.RangkaiTactile.mountAll(document);
+      requestAnimationFrame(function () { window.syncSidebarGlide(true); });
+    });
+    document.body.addEventListener('htmx:afterSettle', function () {
+      window.RangkaiTactile.mountAll(document);
+      window.syncSidebarGlide(true);
+    });
+    window.addEventListener('popstate', function () {
+      syncBottomNavFromPath(true);
+      requestAnimationFrame(function () { window.syncSidebarGlide(true); });
+    });
+    window.addEventListener('resize', function () {
+      window.syncBottomNavBulge(false);
+      window.syncSidebarGlide(false);
+    }, { passive: true });
     document.addEventListener('focusin', function (e) {
       if (window.innerWidth <= 768 && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select')) document.body.classList.add('kbd-open');
     });
     document.addEventListener('focusout', function () { document.body.classList.remove('kbd-open'); });
-    // Initialize icons on DOM ready
+    // Initialize icons, bottom-nav bulge, sidebar glide & tactile tabs on DOM ready
     document.addEventListener('DOMContentLoaded', function () {
       if (window.lucide) lucide.createIcons();
+      window.syncBottomNavBulge(false);
+      window.syncSidebarGlide(false);
+      window.RangkaiTactile.mountAll(document);
+    });
+    document.addEventListener('alpine:initialized', function () {
+      window.RangkaiTactile.mountAll(document);
     });
 
     // Normalize Indonesian phone numbers (08xx -> 628xx) and open WhatsApp chat

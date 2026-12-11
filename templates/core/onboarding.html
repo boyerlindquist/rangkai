@@ -346,15 +346,39 @@
 
   @media (max-width: 680px) {
     .onb-mode-bar,
-    .onb-plan-grid,
+    .onb-plan-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .onb-mode-btn {
+      padding: 11px 10px;
+      gap: 8px;
+    }
+    .onb-mode-text strong { font-size: 0.8rem; }
+    .onb-mode-text span { font-size: 0.72rem; }
+    .onb-plan-opt {
+      padding: 13px 11px;
+      gap: 6px;
+    }
+    .onb-plan-top { gap: 4px; }
+    .onb-plan-top [data-slot="badge"] {
+      padding: 0 7px;
+      font-size: 0.72rem;
+      max-width: calc(100% - 22px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .onb-plan-title { font-size: 0.84rem; }
+    .onb-plan-price { font-size: 1.05rem; }
+    .onb-plan-period { font-size: 0.72rem; }
     .onb-role-compare {
       grid-template-columns: 1fr;
     }
     .onb-join-input-row {
       flex-direction: column;
     }
-    .onb-wrap { padding: 24px 16px 0; }
-    .onb-body { padding: 18px; }
+    .onb-wrap { padding: 20px 14px 0; }
+    .onb-body { padding: 16px; }
     .onb-action-row {
       flex-direction: column;
       align-items: stretch;
