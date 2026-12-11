@@ -186,7 +186,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=90">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=77">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=91">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -742,7 +742,10 @@
       } else {
         bulge.classList.add('is-animated');
       }
-      bulge.style.width = w + 'px';
+      // Only write width when it actually changes so transform stays 100% GPU compositor-bound
+      if (isNaN(prevW) || Math.abs(prevW - w) >= 0.5) {
+        bulge.style.width = w + 'px';
+      }
       bulge.style.transform = 'translate3d(' + x + 'px, 0, 0)';
       bulge.classList.add('is-visible');
       if (!animate) {
@@ -884,28 +887,68 @@
       }
     });
 
-    // Immediate 0ms spring slide when tapping a bottom-nav tab
-    document.addEventListener('click', function (e) {
-      var link = e.target && e.target.closest ? e.target.closest('.bottom-nav[data-slot="bottom-nav"] a') : null;
-      if (!link) return;
-      document.body.classList.remove('kbd-open');
-      // If tapping the tab that is already active on this exact route, just scroll smoothly to top without reloading
-      try {
-        var targetUrl = new URL(link.getAttribute('href'), window.location.origin);
-        if (targetUrl.pathname === window.location.pathname && !targetUrl.search && !window.location.search) {
-          e.preventDefault();
-          e.stopPropagation();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          window.syncBottomNavBulge(true);
-          return;
+    // Decoupled 0ms GPU glide on thumb-touch (pointerdown), completely independent of page fetch/load
+    (function () {
+      var tapState = null;
+
+      function activateBottomTab(link) {
+        if (!link) return;
+        document.body.classList.remove('kbd-open');
+        if (!link.classList.contains('active')) {
+          document.querySelectorAll('.bottom-nav[data-slot="bottom-nav"] a.active').forEach(function (a) {
+            a.classList.remove('active');
+          });
+          link.classList.add('active');
         }
-      } catch (err) {}
-      document.querySelectorAll('.bottom-nav[data-slot="bottom-nav"] a').forEach(function (a) {
-        a.classList.remove('active');
-      });
-      link.classList.add('active');
-      window.syncBottomNavBulge(true);
-    }, true);
+        window.syncBottomNavBulge(true);
+      }
+
+      document.addEventListener('pointerdown', function (e) {
+        if (e.button && e.button !== 0) return;
+        var link = e.target && e.target.closest ? e.target.closest('.bottom-nav[data-slot="bottom-nav"] a') : null;
+        if (!link) return;
+        tapState = { link: link, x: e.clientX, y: e.clientY, clicked: false };
+        activateBottomTab(link);
+      }, { passive: true, capture: true });
+
+      function cancelAbandonedTap() {
+        var st = tapState;
+        if (!st) return;
+        setTimeout(function () {
+          if (tapState === st && !st.clicked) {
+            tapState = null;
+            syncBottomNavFromPath(true);
+          }
+        }, 80);
+      }
+
+      document.addEventListener('pointercancel', cancelAbandonedTap, { passive: true });
+      document.addEventListener('pointerup', function (e) {
+        if (!tapState) return;
+        var dx = Math.abs(e.clientX - tapState.x);
+        var dy = Math.abs(e.clientY - tapState.y);
+        if (dx > 18 || dy > 18) cancelAbandonedTap();
+      }, { passive: true });
+
+      document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('.bottom-nav[data-slot="bottom-nav"] a') : null;
+        if (!link) return;
+        if (tapState) tapState.clicked = true;
+        tapState = null;
+        // If tapping the tab that is already active on this exact route, just scroll smoothly to top without reloading
+        try {
+          var targetUrl = new URL(link.getAttribute('href'), window.location.origin);
+          if (targetUrl.pathname === window.location.pathname && !targetUrl.search && !window.location.search) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            activateBottomTab(link);
+            return;
+          }
+        } catch (err) {}
+        activateBottomTab(link);
+      }, true);
+    })();
 
     document.body.addEventListener('htmx:pushedIntoHistory', function () {
       syncBottomNavFromPath(true);
@@ -988,6 +1031,7 @@
       var activeRequests = 0;
       var activeNavRequests = 0;
       var loaderTimer = null;
+      var pendingDelayTimer = null;
       var skeletonDelayTimer = null;
       function getLoader() { return document.getElementById('htmx-global-loader'); }
       function getInset() { return document.getElementById('wp-sidebar-inset'); }
@@ -1018,8 +1062,7 @@
         var targetHref = requestPath || (triggerEl && (triggerEl.getAttribute('href') || triggerEl.getAttribute('hx-get'))) || '/';
         var meta = resolveSkeletonKey(targetHref);
 
-        if (triggerEl) {
-          // Optimistically highlight clicked nav link right away
+        if (triggerEl && !triggerEl.classList.contains('active')) {
           var navContainer = triggerEl.closest('.sidebar-nav, .bottom-nav');
           if (navContainer) {
             navContainer.querySelectorAll('a.active').forEach(function (a) { a.classList.remove('active'); });
@@ -1027,26 +1070,28 @@
           }
         }
 
-        // Prepare matching skeleton template in the background (only reveal if network > 280ms)
-        skelRoot.querySelectorAll('.wp-skel-view').forEach(function (v) {
-          v.classList.toggle('is-visible', v.getAttribute('data-skel-view') === meta.key);
-        });
-
-        var crumbEl = document.getElementById('wp-skel-breadcrumb');
-        if (crumbEl) crumbEl.textContent = meta.crumb;
-        if (meta.portalTitle) {
-          var pTitle = document.getElementById('wp-skel-portal-title');
-          if (pTitle) pTitle.textContent = meta.portalTitle;
-        }
-
-        // Keep current screen smoothly visible (no layout collapse, no mobile viewport jump)
-        inset.classList.add('is-nav-pending');
+        // Zero synchronous skeleton/layout work on tap so bottom-nav bulge glides completely uninterrupted!
+        clearTimeout(pendingDelayTimer);
         clearTimeout(skeletonDelayTimer);
-        skeletonDelayTimer = setTimeout(function () {
+        pendingDelayTimer = setTimeout(function () {
           if (activeNavRequests > 0 && inset) {
+            inset.classList.add('is-nav-pending');
+          }
+        }, 120);
+        skeletonDelayTimer = setTimeout(function () {
+          if (activeNavRequests > 0 && inset && skelRoot) {
+            skelRoot.querySelectorAll('.wp-skel-view').forEach(function (v) {
+              v.classList.toggle('is-visible', v.getAttribute('data-skel-view') === meta.key);
+            });
+            var crumbEl = document.getElementById('wp-skel-breadcrumb');
+            if (crumbEl) crumbEl.textContent = meta.crumb;
+            if (meta.portalTitle) {
+              var pTitle = document.getElementById('wp-skel-portal-title');
+              if (pTitle) pTitle.textContent = meta.portalTitle;
+            }
             inset.classList.add('is-nav-loading');
           }
-        }, 280);
+        }, 420);
       }
 
       function finishNavRequest(evt, animateSwap) {
@@ -1057,6 +1102,7 @@
         }
         activeNavRequests = Math.max(0, activeNavRequests - 1);
         if (activeNavRequests > 0) return;
+        clearTimeout(pendingDelayTimer);
         clearTimeout(skeletonDelayTimer);
         var inset = getInset();
         if (inset) {
@@ -1129,6 +1175,7 @@
       });
       document.body.addEventListener('htmx:historyRestore', function () {
         activeNavRequests = 0;
+        clearTimeout(pendingDelayTimer);
         clearTimeout(skeletonDelayTimer);
         var inset = getInset();
         if (inset) {
@@ -1498,27 +1545,36 @@
     window.addEventListener('scroll', syncOpenDropdownPositions, { capture: true, passive: true });
     window.addEventListener('resize', syncOpenDropdownPositions, { passive: true });
 
-    // Re-initialize Alpine, icons, custom selects, and close mobile drawer after HTMX swaps
+    // Re-initialize Alpine, icons, custom selects, and close mobile drawer after HTMX swaps (non-blocking)
     document.body.addEventListener('htmx:afterSwap', function (evt) {
-      var target = evt.detail.target || evt.detail.elt;
-      if (window.Alpine && target) {
-        try {
-          window.Alpine.initTree(target);
-        } catch (e) {
-          console.warn('[Alpine] initTree afterSwap:', e);
-        }
-      }
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-      }
-      if (typeof window.enhanceNativeSelects === 'function') {
-        window.enhanceNativeSelects(target || document);
-      }
+      var swapped = (evt.detail.target && evt.detail.target.isConnected)
+        ? evt.detail.target
+        : (document.querySelector('.main-content') || evt.detail.elt);
       closeSidebarOnMobile();
+      requestAnimationFrame(function () {
+        if (window.Alpine && swapped && !swapped._x_dataStack) {
+          try {
+            window.Alpine.initTree(swapped);
+          } catch (e) {
+            console.warn('[Alpine] initTree afterSwap:', e);
+          }
+        }
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+        if (typeof window.enhanceNativeSelects === 'function') {
+          window.enhanceNativeSelects(swapped || document);
+        }
+      });
     });
 
     document.body.addEventListener('htmx:afterSettle', function (evt) {
-      window.enhanceNativeSelects(evt.detail.elt || document);
+      var scope = (evt.detail.elt && evt.detail.elt.isConnected) ? evt.detail.elt : document;
+      requestAnimationFrame(function () {
+        if (typeof window.enhanceNativeSelects === 'function') {
+          window.enhanceNativeSelects(scope);
+        }
+      });
     });
 
     // Add fresh CSRF token to all HTMX requests
