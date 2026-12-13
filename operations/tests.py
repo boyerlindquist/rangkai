@@ -59,3 +59,81 @@ class ChecklistCustomPhasesTests(TestCase):
         )
         self.assertEqual(guide_resp.status_code, 200)
         self.assertEqual(TaskMilestone.objects.filter(wedding=self.wedding, phase=phases[0].key).count(), 1)
+
+
+class ChecklistReorderTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='reorderbride', password='password123')
+        self.wedding = Wedding.objects.create(
+            groom_name='Andi',
+            bride_name='Rina',
+            total_budget=150_000_000,
+        )
+        WeddingMembership.objects.create(user=self.user, wedding=self.wedding, role='owner')
+        self.client.force_login(self.user)
+
+        self.t1 = TaskMilestone.objects.create(wedding=self.wedding, phase='d360', title='Pertama', sort_order=1)
+        self.t2 = TaskMilestone.objects.create(wedding=self.wedding, phase='d360', title='Kedua', sort_order=2)
+        self.t3 = TaskMilestone.objects.create(wedding=self.wedding, phase='d360', title='Ketiga', sort_order=3)
+        self.other_phase_task = TaskMilestone.objects.create(wedding=self.wedding, phase='d180', title='Fase Lain', sort_order=1)
+
+    def test_reorder_persists_across_requests_and_scopes_to_wedding_and_phase(self):
+        other_wedding = Wedding.objects.create(groom_name='X', bride_name='Y', total_budget=50_000_000)
+        foreign_task = TaskMilestone.objects.create(wedding=other_wedding, phase='d360', title='Foreign', sort_order=10)
+
+        resp = self.client.post(
+            reverse('operations-checklist:reorder_tasks'),
+            data={
+                'phase': 'd360',
+                'ordered_ids': [self.t3.pk, self.t1.pk, foreign_task.pk, self.other_phase_task.pk],
+            },
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body['ok'])
+        # t2 was omitted (simulating concurrent add) -> preserved cleanly at the end
+        self.assertEqual(body['ordered_ids'], [self.t3.pk, self.t1.pk, self.t2.pk])
+
+        ordered_titles = list(
+            TaskMilestone.objects.filter(wedding=self.wedding, phase='d360').values_list('title', flat=True)
+        )
+        self.assertEqual(ordered_titles, ['Ketiga', 'Pertama', 'Kedua'])
+
+        # Foreign task & other phase task remain untouched
+        foreign_task.refresh_from_db()
+        self.other_phase_task.refresh_from_db()
+        self.assertEqual(foreign_task.sort_order, 10)
+        self.assertEqual(self.other_phase_task.sort_order, 1)
+
+        # Rendered checklist page reflects exact saved order
+        page = self.client.get(reverse('operations-checklist:checklist'))
+        html = page.content.decode('utf-8')
+        self.assertLess(html.index('Ketiga'), html.index('Pertama'))
+        self.assertLess(html.index('Pertama'), html.index('Kedua'))
+
+    def test_new_custom_task_appends_after_reordered_tasks(self):
+        resp = self.client.post(
+            reverse('operations-checklist:add_task'),
+            {
+                'title': 'Tugas Baru Keempat',
+                'phase': 'd360',
+                'category': 'other',
+                'assignee': 'both',
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        new_task = TaskMilestone.objects.get(wedding=self.wedding, title='Tugas Baru Keempat')
+        self.assertEqual(new_task.sort_order, 4)
+
+    def test_crew_cannot_reorder_tasks(self):
+        crew = User.objects.create_user(username='crewuser', password='password123')
+        WeddingMembership.objects.create(user=crew, wedding=self.wedding, role='crew')
+        self.client.force_login(crew)
+
+        resp = self.client.post(
+            reverse('operations-checklist:reorder_tasks'),
+            data={'phase': 'd360', 'ordered_ids': [self.t3.pk, self.t2.pk, self.t1.pk]},
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 403)

@@ -2870,7 +2870,7 @@ body {
 
   /* Checklist Task Items -> Crisp 2-Column Mobile Grid (Checkbox | Title + Meta) */
   .task-item {
-    display: grid !important;
+    display: grid;
     grid-template-columns: 22px minmax(0, 1fr) !important;
     column-gap: 10px !important;
     row-gap: 8px !important;
@@ -4288,7 +4288,7 @@ body {
 }
 
 .cl-task-sheet .task-item {
-  display: flex !important;
+  display: flex;
   align-items: center !important;
   gap: 12px !important;
   padding: 11px 20px !important;
@@ -4657,7 +4657,7 @@ body {
   }
 
   .cl-task-sheet .task-item:has(.cl-task-main) {
-    display: grid !important;
+    display: grid;
     grid-template-columns: 20px minmax(0, 1fr) !important;
     column-gap: 10px !important;
     row-gap: 8px !important;
@@ -4665,15 +4665,36 @@ body {
     align-items: start !important;
   }
 
+  .cl-task-sheet .task-item:has(.cl-task-main):has(.task-drag-handle) {
+    grid-template-columns: 22px 20px minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+  }
+
+  .cl-task-sheet .task-item:has(.cl-task-main) .task-drag-handle {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    margin-top: 0 !important;
+    margin-left: -4px !important;
+    opacity: 0.72;
+  }
+
   .cl-task-sheet .task-item:has(.cl-task-main) .task-checkbox {
-    grid-column: 1;
-    grid-row: 1;
-    margin-top: 2px;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    margin-top: 2px !important;
+  }
+
+  .cl-task-sheet .task-item:has(.cl-task-main):has(.task-drag-handle) .task-checkbox {
+    grid-column: 2 !important;
   }
 
   .cl-task-sheet .task-item:has(.cl-task-main) .cl-task-main {
-    grid-column: 2;
-    grid-row: 1;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+
+  .cl-task-sheet .task-item:has(.cl-task-main):has(.task-drag-handle) .cl-task-main {
+    grid-column: 3 !important;
   }
 
   .cl-task-sheet .task-item:has(.cl-task-main) .task-meta {
@@ -4684,6 +4705,10 @@ body {
     justify-content: space-between !important;
     gap: 8px !important;
     flex-wrap: wrap !important;
+  }
+
+  .cl-task-sheet .task-item:has(.cl-task-main):has(.task-drag-handle) .task-meta {
+    grid-column: 2 / span 2 !important;
   }
 
   .cl-task-sheet .task-actions {
@@ -7403,5 +7428,145 @@ textarea {
   }
   .task-checkbox.checked svg polyline {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   CHECKLIST DRAG-AND-DROP REORDER (Soft Tactile Bento)
+   ========================================================================== */
+.task-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.48;
+  cursor: grab;
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.cl-task-sheet .task-item:hover .task-drag-handle,
+.task-drag-handle:focus-visible {
+  opacity: 1;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--muted) 75%, transparent);
+}
+
+.task-drag-handle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.task-drag-handle:active,
+body.cl-is-dragging-task,
+body.cl-is-dragging-task * {
+  cursor: grabbing !important;
+}
+
+body.cl-is-dragging-task {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cl-task-sheet .task-item.is-dragging {
+  background: var(--card) !important;
+  border: 1.5px solid color-mix(in srgb, var(--primary) 55%, var(--border)) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    0 18px 36px -10px rgba(15, 23, 42, 0.22),
+    0 6px 14px -4px rgba(16, 122, 87, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  will-change: transform;
+  transition: box-shadow 140ms ease, border-color 140ms ease !important;
+}
+
+[data-theme="dark"] .cl-task-sheet .task-item.is-dragging {
+  background: var(--popover) !important;
+  box-shadow:
+    0 20px 42px -10px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent) !important;
+}
+
+.cl-task-sheet .task-item.is-dragging .task-drag-handle {
+  opacity: 1;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.task-drag-placeholder {
+  margin: 4px 12px;
+  border-radius: 12px;
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 48%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  box-sizing: border-box;
+  transition: height 140ms ease;
+}
+
+.cl-task-sheet .task-item.is-just-dropped {
+  animation: clTaskDropSettle 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes clTaskDropSettle {
+  0% {
+    background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.cl-reorder-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 1400;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #134e3b 0%, #0b3427 100%);
+  color: #ecfdf5;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 12px 26px -6px rgba(6, 46, 34, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.96);
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cl-reorder-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.cl-reorder-toast.is-error {
+  background: linear-gradient(180deg, #b91c1c 0%, #881313 100%);
+  color: #fef2f2;
+}
+
+@media (max-width: 768px) {
+  .cl-reorder-toast {
+    right: auto;
+    left: 50%;
+    bottom: 88px;
+    transform: translate3d(-50%, 10px, 0) scale(0.96);
+  }
+  .cl-reorder-toast.is-visible {
+    transform: translate3d(-50%, 0, 0) scale(1);
   }
 }

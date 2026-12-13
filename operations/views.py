@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 from collections import defaultdict
 
@@ -488,6 +488,16 @@ def toggle_task_status(request, pk):
     return emit_tutorial_event(request, redirect('operations-checklist:checklist'), 'task_saved')
 
 
+def _next_task_sort_order(wedding, phase_key):
+    """Return the next sequential sort_order at the end of a phase."""
+    max_order = (
+        TaskMilestone.objects.filter(wedding=wedding, phase=phase_key)
+        .aggregate(max_order=Max('sort_order'))
+        .get('max_order')
+    )
+    return (max_order or 0) + 1
+
+
 @login_required
 @owner_required
 def add_task(request):
@@ -498,6 +508,7 @@ def add_task(request):
             task = form.save(commit=False)
             task.wedding = request.wedding
             task.is_custom = True
+            task.sort_order = _next_task_sort_order(request.wedding, task.phase)
             task.save()
             from core.tutorial import emit_tutorial_event
             if request.htmx:
@@ -512,6 +523,68 @@ def add_task(request):
                 )
             return emit_tutorial_event(request, redirect('operations-checklist:checklist'), 'task_saved')
     return redirect('operations-checklist:checklist')
+
+
+@login_required
+@owner_required
+@require_POST
+def reorder_tasks(request):
+    """Persist user-defined drag-and-drop task order within a phase across all devices."""
+    content_type = request.META.get('CONTENT_TYPE', '')
+    if 'application/json' in content_type:
+        try:
+            payload = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'ok': False, 'error': 'Payload JSON tidak valid.'}, status=400)
+        phase_key = str(payload.get('phase') or '').strip()
+        raw_ids = payload.get('ordered_ids') or []
+    else:
+        phase_key = (request.POST.get('phase') or '').strip()
+        raw_ids = request.POST.getlist('ordered_ids') or request.POST.getlist('ordered_ids[]')
+
+    if not phase_key or not isinstance(raw_ids, list):
+        return JsonResponse({'ok': False, 'error': 'Parameter fase atau urutan tidak valid.'}, status=400)
+
+    parsed_ids = []
+    seen_ids = set()
+    for item in raw_ids:
+        try:
+            pk = int(item)
+        except (TypeError, ValueError):
+            continue
+        if pk not in seen_ids:
+            seen_ids.add(pk)
+            parsed_ids.append(pk)
+
+    phase_tasks = list(
+        TaskMilestone.objects.filter(wedding=request.wedding, phase=phase_key)
+        .order_by('sort_order', 'title', 'id')
+    )
+    if not phase_tasks:
+        return JsonResponse({'ok': True, 'phase': phase_key, 'ordered_ids': []})
+
+    task_by_id = {t.pk: t for t in phase_tasks}
+    ordered_tasks = [task_by_id[pk] for pk in parsed_ids if pk in task_by_id]
+    ordered_set = {t.pk for t in ordered_tasks}
+    for t in phase_tasks:
+        if t.pk not in ordered_set:
+            ordered_tasks.append(t)
+
+    changed = []
+    for idx, t in enumerate(ordered_tasks, start=1):
+        if t.sort_order != idx:
+            t.sort_order = idx
+            changed.append(t)
+
+    if changed:
+        with transaction.atomic():
+            TaskMilestone.objects.bulk_update(changed, ['sort_order'])
+
+    return JsonResponse({
+        'ok': True,
+        'phase': phase_key,
+        'ordered_ids': [t.pk for t in ordered_tasks],
+    })
 
 
 @login_required
@@ -535,11 +608,10 @@ def add_guide_task(request):
                 t.lower().strip()
                 for t in TaskMilestone.objects.filter(wedding=wedding).values_list('title', flat=True)
             }
-            max_order = TaskMilestone.objects.filter(wedding=wedding, phase=target_phase).count()
+            next_order = _next_task_sort_order(wedding, target_phase)
             if item_idx == 'all':
                 for item in topic['items']:
                     if item['title'].lower().strip() not in existing_titles:
-                        max_order += 1
                         TaskMilestone.objects.create(
                             wedding=wedding,
                             phase=target_phase,
@@ -549,8 +621,9 @@ def add_guide_task(request):
                             is_critical=item.get('is_critical', False),
                             linked_tool=item.get('linked_tool', ''),
                             is_custom=False,
-                            sort_order=max_order,
+                            sort_order=next_order,
                         )
+                        next_order += 1
             else:
                 try:
                     item = topic['items'][int(item_idx)]
@@ -564,7 +637,7 @@ def add_guide_task(request):
                             is_critical=item.get('is_critical', False),
                             linked_tool=item.get('linked_tool', ''),
                             is_custom=False,
-                            sort_order=max_order + 1,
+                            sort_order=next_order,
                         )
                 except (ValueError, IndexError):
                     pass
@@ -1329,7 +1402,10 @@ def update_task(request, pk):
     if request.method == 'POST':
         form = TaskMilestoneForm(request.POST, instance=task)
         if form.is_valid():
-            updated_task = form.save()
+            updated_task = form.save(commit=False)
+            if old_phase != updated_task.phase:
+                updated_task.sort_order = _next_task_sort_order(request.wedding, updated_task.phase)
+            updated_task.save()
             if request.htmx:
                 ctx = _build_checklist_context(request.wedding)
                 if old_phase == updated_task.phase:

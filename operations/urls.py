@@ -8,6 +8,7 @@ urlpatterns = [
     path('', views.checklist_view, name='checklist'),
     path('task/add/', views.add_task, name='add_task'),
     path('task/add-guide/', views.add_guide_task, name='add_guide_task'),
+    path('task/reorder/', views.reorder_tasks, name='reorder_tasks'),
     path('task/<int:pk>/update/', views.update_task, name='update_task'),
     path('task/<int:pk>/toggle/', views.toggle_task_status, name='toggle_task'),
     path('task/<int:pk>/delete/', views.delete_task, name='delete_task'),

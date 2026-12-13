@@ -1,9 +1,27 @@
 <div class="task-item"
      data-task-id="{{ task.pk }}"
+     data-task-phase="{{ task.phase }}"
      data-task-status="{{ task.status }}"
      data-assignee="{{ task.assignee }}"
      data-search-title="{{ task.title|lower }}"
      x-show="matchesTask($el)">
+  {% if wedding_role != 'crew' %}
+  <button
+    type="button"
+    class="task-drag-handle"
+    title="Tahan & geser untuk ubah urutan (atau Panah Atas/Bawah)"
+    aria-label="Geser urutan tugas {{ task.title }}"
+  >
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+      <circle cx="5.5" cy="3.5" r="1.25"></circle>
+      <circle cx="10.5" cy="3.5" r="1.25"></circle>
+      <circle cx="5.5" cy="8" r="1.25"></circle>
+      <circle cx="10.5" cy="8" r="1.25"></circle>
+      <circle cx="5.5" cy="12.5" r="1.25"></circle>
+      <circle cx="10.5" cy="12.5" r="1.25"></circle>
+    </svg>
+  </button>
+  {% endif %}
   <button
     type="button"
     class="task-checkbox {% if task.status == 'done' %}done{% elif task.status == 'in_progress' %}in-progress{% endif %}"

@@ -118,7 +118,7 @@
 {% if oob_phase_list_key %}
   {% for phase_key, phase_data in grouped_tasks.items %}
     {% if phase_key == oob_phase_list_key or phase_key == oob_second_phase_list_key %}
-    <div id="phase-tasks-{{ phase_key }}" class="cl-task-list" hx-swap-oob="true">
+    <div id="phase-tasks-{{ phase_key }}" class="cl-task-list" data-phase-key="{{ phase_key }}" hx-swap-oob="true">
       {% for task in phase_data.tasks %}
         {% include 'operations/partials/task_item.html' with task=task %}
       {% empty %}
@@ -138,7 +138,7 @@
       </div>
       {% endfor %}
     </div>
-    <div id="all-phase-tasks-{{ phase_key }}" class="cl-task-list" hx-swap-oob="true">
+    <div id="all-phase-tasks-{{ phase_key }}" class="cl-task-list" data-phase-key="{{ phase_key }}" hx-swap-oob="true">
       {% for task in phase_data.tasks %}
         {% include 'operations/partials/task_item.html' with task=task %}
       {% empty %}
