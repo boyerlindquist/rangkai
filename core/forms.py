@@ -23,10 +23,14 @@ def resolve_invite_code(code):
     if inv:
         if not inv.is_valid:
             return None, None, inv, 'Kode undangan sudah tidak aktif, kedaluwarsa, atau mencapai batas pemakaian.'
+        if inv.wedding.status == 'archived':
+            return None, None, inv, 'Workspace pernikahan ini sudah diarsipkan dan tidak menerima anggota baru.'
         return inv.wedding, inv.resolve_role_for_join(), inv, None
 
     wedding = Wedding.objects.filter(invite_code=code).first()
     if wedding:
+        if wedding.status == 'archived':
+            return None, None, None, 'Workspace pernikahan ini sudah diarsipkan dan tidak menerima anggota baru.'
         return wedding, 'crew', None, None
 
     return None, None, None, 'Kode undangan tidak ditemukan. Periksa kembali kode dari pengantin atau WO.'

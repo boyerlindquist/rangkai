@@ -8,6 +8,7 @@
 <div class="bento-page" x-data="{
   createOpen: false,
   brandingOpen: false,
+  topupOpen: false,
   projectTab: 'active',
   copiedCode: '',
   brandName: '{{ profile.organization_name|default:request.user.username|escapejs }}',
@@ -83,8 +84,8 @@
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
   }
 }"
-@open-wo-create.window="createOpen = true; brandingOpen = false"
-@open-wo-branding.window="brandingOpen = !brandingOpen; if (brandingOpen) createOpen = false">
+@open-wo-create.window="createOpen = true; brandingOpen = false; topupOpen = false"
+@open-wo-branding.window="brandingOpen = !brandingOpen; if (brandingOpen) { createOpen = false; topupOpen = false; }">
 
   <header class="bento-head">
     <div class="bento-head-left">
@@ -95,11 +96,17 @@
     </div>
     <div class="bento-actions">
       <button type="button" data-slot="button" data-variant="outline" data-size="sm"
-        @click="brandingOpen = !brandingOpen; if (brandingOpen) createOpen = false">
+        @click="brandingOpen = !brandingOpen; if (brandingOpen) { createOpen = false; topupOpen = false; }">
         <i data-lucide="palette"></i> Branding WO
       </button>
+      {% if profile.remaining_quota is not None %}
+      <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+        @click="topupOpen = !topupOpen; if (topupOpen) { createOpen = false; brandingOpen = false; }">
+        <i data-lucide="plus-circle"></i> Top-Up Kuota
+      </button>
+      {% endif %}
       <button type="button" data-slot="button" data-variant="default" data-size="sm"
-        @click="createOpen = !createOpen; if (createOpen) brandingOpen = false">
+        @click="createOpen = !createOpen; if (createOpen) { brandingOpen = false; topupOpen = false; }">
         <i data-lucide="plus"></i> Buat Project Klien
       </button>
     </div>
@@ -126,7 +133,14 @@
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} / {{ profile.project_quota }}{% endif %}</span>
       </div>
-      <div class="bento-kpi-sub">kapasitas paket WO Manager</div>
+      <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span>kapasitas paket WO Manager</span>
+        {% if profile.remaining_quota is not None %}
+        <button type="button" class="wo-inline-topup-link" @click="topupOpen = true; createOpen = false; brandingOpen = false">
+          + Tambah slot
+        </button>
+        {% endif %}
+      </div>
     </div>
 
     <div class="bento-kpi">
@@ -140,6 +154,46 @@
       <div class="bento-kpi-sub">countdown acara terdekat</div>
     </div>
   </section>
+
+  <!-- WO Top-Up Project Quota Panel (Collapsible) -->
+  {% if profile.remaining_quota is not None %}
+  <div data-slot="card" style="margin-bottom: 20px;" x-show="topupOpen" x-transition x-cloak>
+    <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <h2 data-slot="card-title">Top-Up Kuota Project WO (Harga Early Bird)</h2>
+        <p data-slot="card-description">Butuh kapasitas klien lebih banyak di bulan ramai? Tambah slot project aktif kapan saja pakai tarif Early Bird (setara Rp 29.900/project) via QRIS instan.</p>
+      </div>
+      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="topupOpen = false" aria-label="Tutup top-up kuota">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div data-slot="card-content">
+      <div class="wo-topup-grid">
+        {% for pack in topup_packs %}
+        <form method="post" action="{% url 'core:wo_topup_checkout' %}" class="wo-topup-card {% if pack.key == 'slot_5' %}is-popular{% endif %}" hx-boost="false">
+          {% csrf_token %}
+          <input type="hidden" name="pack_key" value="{{ pack.key }}">
+          <div class="wo-topup-card-top">
+            <span class="wo-topup-name">{{ pack.name }}</span>
+            <span data-slot="badge" data-variant="{% if pack.key == 'slot_5' %}emerald{% else %}secondary{% endif %}">{{ pack.badge }}</span>
+          </div>
+          <div class="wo-topup-price font-mono">{{ pack.price_display }}</div>
+          <div class="wo-topup-unit font-mono">{{ pack.unit_display }}</div>
+          <p class="wo-topup-desc">{{ pack.summary }}</p>
+          <button type="submit" data-slot="button" data-variant="{% if pack.key == 'slot_5' %}default{% else %}outline{% endif %}" data-size="sm" style="width:100%;justify-content:center;margin-top:auto;">
+            <i data-lucide="qr-code"></i>
+            <span>{% if sumopod_enabled %}Top-Up via QRIS{% else %}Top-Up Sekarang{% endif %}</span>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+      <div style="margin-top:12px;font-size:0.78rem;color:var(--muted-foreground);display:flex;align-items:center;gap:6px;">
+        <i data-lucide="zap" style="width:14px;height:14px;color:var(--primary);flex-shrink:0;"></i>
+        <span>Slot tambahan langsung aktif otomatis di Portal WO begitu pembayaran QRIS terverifikasi.</span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- WO Whitelabel Branding Panel (Collapsible) -->
   <div data-slot="card" style="margin-bottom: 20px;" x-show="brandingOpen" x-transition x-cloak>
@@ -308,11 +362,16 @@
     </div>
     <div data-slot="card-content">
       {% if not profile.can_create_wo_project %}
-      <div data-slot="alert" data-variant="destructive" style="margin-bottom: 14px; font-size: 0.84rem;">
-        <i data-lucide="alert-circle"></i>
-        <div>
-          Kuota project aktif Anda (<strong>{{ profile.project_quota }} project</strong>) sedang penuh. Arsipkan project yang sudah selesai di daftar bawah untuk mengosongkan slot, atau hubungi admin untuk tambah kuota.
+      <div data-slot="alert" data-variant="destructive" style="margin-bottom: 14px; font-size: 0.84rem; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:220px;">
+          <i data-lucide="alert-circle" style="flex-shrink:0;margin-top:2px;"></i>
+          <div>
+            Kuota project aktif Anda (<strong>{{ profile.project_quota }} project</strong>) sedang penuh. Arsipkan project yang sudah selesai di daftar bawah, atau langsung tambah slot project.
+          </div>
         </div>
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="createOpen = false; topupOpen = true">
+          <i data-lucide="plus-circle"></i> Top-Up Kuota
+        </button>
       </div>
       {% endif %}
       <form method="post" action="{% url 'core:wo_create_project' %}" hx-boost="false">

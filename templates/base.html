@@ -185,8 +185,8 @@
 
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
-  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=77">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=97">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=99">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -651,6 +651,20 @@
           <a href="{% url 'core:exit_workspace' %}" data-slot="button" data-variant="outline" data-size="sm">
             Kembali ke Admin Console
           </a>
+        </div>
+        {% endif %}
+
+        {% if is_workspace_archived and '/platform-admin/' not in request.path and '/wo/' not in request.path %}
+        <div class="ui-admin-banner" style="background:var(--warning-soft);border-bottom:1px solid var(--warning-border);color:var(--warning);" hx-boost="false">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <i data-lucide="archive" style="width:15px;height:15px;flex-shrink:0;"></i>
+            <span><strong>Mode Arsip (Lihat Saja):</strong> Project <strong>{{ wedding }}</strong> telah diarsipkan. Data &amp; cetak PDF Rundown tetap dapat dilihat, namun perubahan data dinonaktifkan.</span>
+          </div>
+          {% if is_wo_account or is_platform_admin %}
+          <a href="{% url 'core:wo_portal' %}" data-slot="button" data-variant="outline" data-size="sm">
+            Kelola di Portal WO
+          </a>
+          {% endif %}
         </div>
         {% endif %}
 
@@ -1210,7 +1224,8 @@
         finishNavRequest(evt, false);
         var status = evt.detail && evt.detail.xhr ? evt.detail.xhr.status : 0;
         if (status === 403) {
-          window.showWpToast('Akses terbatas untuk peran akun Anda.', 'error');
+          var customMsg = evt.detail && evt.detail.xhr ? evt.detail.xhr.getResponseHeader('X-Rangkai-Toast') : '';
+          window.showWpToast(customMsg || 'Akses terbatas untuk peran akun Anda.', 'error');
         } else if (status === 404) {
           window.showWpToast('Data tidak ditemukan. Muat ulang halaman untuk menyinkronkan.', 'error');
         } else {

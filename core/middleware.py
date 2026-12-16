@@ -2,6 +2,8 @@
 Middleware for workspace & account profile injection into every request.
 Supports multi-workspace switching for WO Managers, multi-project Crew, and Platform Admin.
 """
+from django.contrib import messages
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from core.models import Wedding, WeddingMembership, get_or_create_profile
@@ -141,6 +143,29 @@ class WorkspaceMiddleware:
                     if profile.is_wo_account:
                         return redirect(reverse('core:wo_portal'))
                     return redirect(reverse('core:onboarding'))
+
+            # Archived Workspace Read-Only Enforcement:
+            # Prevents bypassing WO active-project quota via premature archiving while preserving
+            # full read access & Rundown PDF viewing for both WO and couple.
+            if (
+                request.wedding
+                and request.wedding.status == 'archived'
+                and request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
+                and not is_exempt
+                and not path.startswith('/tutorial/')
+            ):
+                archived_msg = 'Project ini sudah diarsipkan (mode lihat saja). Aktifkan kembali di Portal WO untuk mengubah data.'
+                is_ajax_or_htmx = (
+                    request.headers.get('HX-Request') == 'true'
+                    or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+                    or 'application/json' in (request.headers.get('Accept') or '')
+                )
+                if is_ajax_or_htmx:
+                    resp = JsonResponse({'ok': False, 'error': archived_msg}, status=403)
+                    resp['X-Rangkai-Toast'] = archived_msg
+                    return resp
+                messages.warning(request, archived_msg)
+                return redirect(request.META.get('HTTP_REFERER') or reverse('core:dashboard'))
 
             # Pop any pending cross-redirect tutorial event on GET page loads
             if request.method == 'GET' and request.wedding and request.session.get('tutorial_pending_event'):

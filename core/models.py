@@ -483,6 +483,7 @@ class Order(models.Model):
     PLAN_CHOICES = [
         ('wedding_owner', 'Paket Wedding Owner'),
         ('wo_manager', 'Paket WO Manager'),
+        ('wo_topup', 'Top-Up Kuota Project WO'),
     ]
     PAYMENT_METHOD_CHOICES = [
         ('qris', 'QRIS (Instan)'),
@@ -573,7 +574,10 @@ class ActivationCode(models.Model):
     plan_type = models.CharField(
         'Paket',
         max_length=20,
-        choices=Order.PLAN_CHOICES,
+        choices=[
+            ('wedding_owner', 'Paket Wedding Owner'),
+            ('wo_manager', 'Paket WO Manager'),
+        ],
         default='wedding_owner',
     )
     channel = models.CharField(

@@ -93,11 +93,45 @@ PRICING_PLANS = {
         'summary': 'Kelola banyak project pernikahan klien sekaligus dari satu Portal WO dengan privasi klien tetap terjaga.',
         'features': [
             'Whitelabel Portal Klien: logo, nama WO, 12 warna tema, & cetak PDF Rundown berlogo WO',
-            'Hingga 10 Workspace Pernikahan klien aktif bersamaan + arsip project selesai',
+            'Hingga 10 Workspace Pernikahan klien aktif bersamaan + Top-Up slot tambahan mulai Rp 29.900/project',
             'Portal WO Dashboard + Workspace Switcher instan di sidebar',
             'Link undangan privat Pengantin berlogo WO (data Tabungan klien tetap privat)',
             'Undang dan kelola Crew lapangan lintas project klien',
         ],
+    },
+}
+
+# Early Bird WO Top-Up packs (anchored to Early Bird Rp 299.000 / 10 projects = Rp 29.900 / slot)
+WO_TOPUP_PACKS = {
+    'slot_1': {
+        'key': 'slot_1',
+        'name': '+1 Slot Project',
+        'badge': 'Fleksibel',
+        'slots': 1,
+        'price': 29900,
+        'price_display': 'Rp 29.900',
+        'unit_display': 'Rp 29.900 / project',
+        'summary': 'Pas untuk tambahan 1 klien di luar kuota aktif saat ini.',
+    },
+    'slot_5': {
+        'key': 'slot_5',
+        'name': '+5 Slot Project',
+        'badge': 'Paling Populer',
+        'slots': 5,
+        'price': 149000,
+        'price_display': 'Rp 149.000',
+        'unit_display': 'Rp 29.800 / project',
+        'summary': 'Ideal untuk musim ramai nikahan, langsung menambah 5 kapasitas klien aktif.',
+    },
+    'slot_10': {
+        'key': 'slot_10',
+        'name': '+10 Slot Project',
+        'badge': 'Skala Agency',
+        'slots': 10,
+        'price': 299000,
+        'price_display': 'Rp 299.000',
+        'unit_display': 'Rp 29.900 / project',
+        'summary': 'Gandakan kapasitas Portal WO untuk menangani lebih banyak pasangan bersamaan.',
     },
 }
 
@@ -432,19 +466,33 @@ def _fulfill_paid_order(order, paid_at=None, fee=None, net_amount=None):
 
             profile = get_or_create_profile(user)
             meta = locked_order.metadata or {}
-            profile.account_type = plan_info['account_type']
-            custom_quota = meta.get('project_quota')
-            if custom_quota is not None:
+            if locked_order.plan_type == 'wo_topup':
                 try:
-                    profile.project_quota = max(0, int(custom_quota))
+                    added_slots = max(1, int(meta.get('topup_slots') or 1))
                 except (TypeError, ValueError):
-                    profile.project_quota = plan_info['quota']
+                    added_slots = 1
+                if not profile.is_platform_admin and profile.account_type != 'wo_manager':
+                    profile.account_type = 'wo_manager'
+                if profile.project_quota > 0:
+                    profile.project_quota += added_slots
+                elif not profile.is_platform_admin and profile.plan_status != 'active':
+                    profile.project_quota = added_slots
+                profile.plan_status = 'active'
+                profile.save(update_fields=['account_type', 'project_quota', 'plan_status'])
             else:
-                profile.project_quota = plan_info['quota']
-            profile.plan_status = 'active'
-            if meta.get('organization_name') and not profile.organization_name:
-                profile.organization_name = meta['organization_name']
-            profile.save(update_fields=['account_type', 'project_quota', 'plan_status', 'organization_name'])
+                profile.account_type = plan_info['account_type']
+                custom_quota = meta.get('project_quota')
+                if custom_quota is not None:
+                    try:
+                        profile.project_quota = max(0, int(custom_quota))
+                    except (TypeError, ValueError):
+                        profile.project_quota = plan_info['quota']
+                else:
+                    profile.project_quota = plan_info['quota']
+                profile.plan_status = 'active'
+                if meta.get('organization_name') and not profile.organization_name:
+                    profile.organization_name = meta['organization_name']
+                profile.save(update_fields=['account_type', 'project_quota', 'plan_status', 'organization_name'])
 
             if locked_order.plan_type == 'wedding_owner':
                 existing_membership = WeddingMembership.objects.filter(
@@ -726,13 +774,41 @@ def checkout_pay_view(request, order_code):
                 f'Pembayaran QRIS {order.order_code} terkonfirmasi! Selamat datang di workspace Rangkai.click.',
             )
             return redirect('core:dashboard')
+        if order.plan_type == 'wo_topup':
+            meta = order.metadata or {}
+            slots = int(meta.get('topup_slots') or 1)
+            prof = get_or_create_profile(user) if user else None
+            quota_now = f' (total kuota aktif sekarang: {prof.project_quota} project)' if (prof and prof.project_quota > 0) else ''
+            messages.success(
+                request,
+                f'Top-Up +{slots} slot project ({order.order_code}) berhasil!{quota_now}',
+            )
+            return redirect('core:wo_portal')
         messages.success(
             request,
             f'Pembayaran QRIS {order.order_code} terkonfirmasi! Selamat datang di Portal WO Rangkai.click.',
         )
         return redirect('core:wo_portal')
 
-    plan_info = PRICING_PLANS.get(order.plan_type, PRICING_PLANS['wedding_owner'])
+    if order.plan_type == 'wo_topup':
+        meta = order.metadata or {}
+        slots = int(meta.get('topup_slots') or 1)
+        plan_info = {
+            'slug': 'wo_topup',
+            'name': f'Top-Up +{slots} Slot Project WO',
+            'badge': 'Harga Early Bird',
+            'price': int(order.amount),
+            'price_display': f'Rp {int(order.amount):,}'.replace(',', '.'),
+            'period': 'penambahan kapasitas project aktif',
+            'summary': f'Menambahkan +{slots} kuota project klien aktif ke Portal WO Anda secara otomatis setelah QRIS terkonfirmasi.',
+            'features': [
+                f'Tambahan +{slots} slot workspace pernikahan klien aktif',
+                'Langsung aktif otomatis begitu pembayaran QRIS terverifikasi',
+                'Seluruh fitur Whitelabel WO & PDF Rundown berlaku di project tambahan',
+            ],
+        }
+    else:
+        plan_info = PRICING_PLANS.get(order.plan_type, PRICING_PLANS['wedding_owner'])
     return render(request, 'core/checkout_pay.html', {
         'order': order,
         'plan_info': plan_info,
@@ -1364,7 +1440,84 @@ def wo_portal_view(request):
         'branding_form': WOBrandingForm(instance=profile),
         'brand_accent_swatches': WO_ACCENT_SWATCHES,
         'wo_brand': profile.to_brand_dict() if profile.is_wo_account else None,
+        'topup_packs': list(WO_TOPUP_PACKS.values()),
+        'sumopod_enabled': sumopod.is_configured(),
     })
+
+
+@login_required
+@wo_portal_required
+@require_POST
+def wo_topup_checkout_view(request):
+    """Create a QRIS Order (or local dev simulation) to top up additional WO project slots."""
+    profile = get_or_create_profile(request.user)
+    if profile.is_platform_admin or profile.project_quota == 0:
+        messages.info(request, 'Akun Anda sudah memiliki kuota Tak Terbatas sehingga tidak perlu top-up slot.')
+        return redirect('core:wo_portal')
+
+    pack_key = (request.POST.get('pack_key') or '').strip()
+    pack = WO_TOPUP_PACKS.get(pack_key)
+    if not pack:
+        messages.error(request, 'Pilihan paket top-up kuota tidak valid.')
+        return redirect('core:wo_portal')
+
+    test_amount = getattr(settings, 'SUMOPOD_TEST_AMOUNT', 0) or 0
+    amount = test_amount if (sumopod.is_configured() and test_amount > 0) else pack['price']
+
+    Order.objects.filter(user=request.user, plan_type='wo_topup', status='pending').update(status='cancelled')
+    order = Order.objects.create(
+        user=request.user,
+        customer_email=request.user.email,
+        plan_type='wo_topup',
+        amount=amount,
+        payment_method='qris',
+        status='pending',
+        metadata={
+            'topup_slots': pack['slots'],
+            'pack_key': pack['key'],
+            'pack_name': pack['name'],
+            'organization_name': profile.organization_name,
+        },
+    )
+
+    if sumopod.is_configured():
+        pay_path = reverse('core:checkout_pay', kwargs={'order_code': order.order_code})
+        success_url = request.build_absolute_uri(f'{pay_path}?returned=1')
+        cancel_url = request.build_absolute_uri(f'{pay_path}?cancelled=1')
+        try:
+            payment = sumopod.create_payment(
+                order_id=order.order_code,
+                amount=int(order.amount),
+                success_return_url=success_url,
+                cancel_return_url=cancel_url,
+                payment_method_type_code='QRIS',
+            )
+        except sumopod.SumopodError as exc:
+            order.delete()
+            messages.error(request, f'Gagal membuat tagihan QRIS top-up: {exc}. Silakan coba lagi.')
+            return redirect('core:wo_portal')
+
+        order.gateway_ref = payment['payment_id']
+        order.payment_link_url = payment['payment_link_url']
+        order.expires_at = payment['expires_at']
+        order.gateway_fee = payment['fee']
+        order.net_amount = payment['net_amount']
+        order.save(update_fields=[
+            'gateway_ref', 'payment_link_url', 'expires_at', 'gateway_fee', 'net_amount',
+        ])
+        request.session['pending_order_code'] = order.order_code
+        return redirect('core:checkout_pay', order_code=order.order_code)
+
+    # Local dev simulation fallback when SUMOPOD_API_KEY is not configured
+    order.gateway_ref = f'SIM-TOPUP-{timezone.now().strftime("%H%M%S")}'
+    order.save(update_fields=['gateway_ref'])
+    order, _, _ = _fulfill_paid_order(order)
+    profile.refresh_from_db()
+    messages.success(
+        request,
+        f'Top-Up simulasi {pack["name"]} ({order.order_code}) berhasil! Kuota aktif Anda sekarang {profile.project_quota} project.',
+    )
+    return redirect('core:wo_portal')
 
 
 def brand_logo_view(request, profile_id):
@@ -1858,7 +2011,10 @@ def admin_console_view(request):
         'unused_codes_count': unused_codes_count,
         'redeemed_codes_count': redeemed_codes_count,
         'code_channel_choices': ActivationCode.CHANNEL_CHOICES,
-        'plan_choices': Order.PLAN_CHOICES,
+        'plan_choices': [
+            ('wedding_owner', 'Paket Wedding Owner'),
+            ('wo_manager', 'Paket WO Manager'),
+        ],
         'pricing_plans': PRICING_PLANS,
         'total_weddings': weddings.count(),
         'total_users': len(users),

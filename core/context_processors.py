@@ -64,6 +64,7 @@ def workspace_context(request):
     ctx = {
         'wedding': wedding,
         'wedding_role': role,
+        'is_workspace_archived': bool(wedding and wedding.status == 'archived'),
         'account_profile': profile,
         'wo_brand': wo_brand,
         'is_platform_admin': is_platform_admin,

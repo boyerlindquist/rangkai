@@ -36,12 +36,12 @@ html {
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(18, 110, 81, 0.24); border-radius: 4px; }
-*:hover::-webkit-scrollbar-thumb { background: var(--wp-sage-main); }
-*:hover::-webkit-scrollbar-thumb:hover { background: var(--wp-gold-main); }
+::-webkit-scrollbar-thumb { background: var(--primary-border); border-radius: 4px; }
+*:hover::-webkit-scrollbar-thumb { background: var(--primary); }
+*:hover::-webkit-scrollbar-thumb:hover { background: var(--primary-hover); }
 
-* { scrollbar-width: thin; scrollbar-color: rgba(18, 110, 81, 0.24) transparent; }
-*:hover { scrollbar-color: var(--wp-sage-main) transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--primary-border) transparent; }
+*:hover { scrollbar-color: var(--primary) transparent; }
 
 /* ── BODY — Botanical Alabaster Ambient Surface ── */
 body {
@@ -280,9 +280,9 @@ p, li, dd, .page-subtitle, .form-help-text {
 }
 
 .sidebar-nav a.active {
-  color: #A7F3D0;
-  background: rgba(52, 199, 150, 0.16);
-  border-left-color: #34C796;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-left-color: var(--primary);
   font-weight: 600;
 }
 
@@ -3277,9 +3277,9 @@ textarea.wp-input {
 }
 
 [data-theme="dark"] .sidebar-nav a.active {
-  color: #A7F3D0;
-  background: rgba(52, 199, 150, 0.16);
-  border-left-color: #34C796;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-left-color: var(--primary);
 }
 
 [data-theme="dark"] .sidebar-nav a:hover {

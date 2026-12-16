@@ -1605,13 +1605,43 @@ class WOWhitelabelAndFlowTests(TestCase):
         })
         self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user).count(), 2)
 
-        # Archive 1st project -> frees 1 slot
+        # Archive 1st project -> frees 1 slot AND puts project into Read-Only Mode
         w1 = Wedding.objects.get(groom_name='Andi')
+        w1_inv = WorkspaceInvitation.objects.get(wedding=w1, role='owner')
         r_arch = self.client.post(reverse('core:wo_toggle_project_status', args=[w1.pk]))
         self.assertRedirects(r_arch, reverse('core:wo_portal'))
         w1.refresh_from_db()
         self.assertEqual(w1.status, 'archived')
         self.assertEqual(self.wo_profile.remaining_quota, 1)
+
+        # Archived workspace: GET dashboard & Rundown print still work and show archive banner
+        self.client.get(reverse('core:switch_workspace', args=[w1.pk]))
+        r_dash_arch = self.client.get(reverse('core:dashboard'))
+        self.assertEqual(r_dash_arch.status_code, 200)
+        self.assertContains(r_dash_arch, 'Mode Arsip (Lihat Saja)')
+        r_print_arch = self.client.get(reverse('operations-hub:rundown_print'))
+        self.assertEqual(r_print_arch.status_code, 200)
+
+        # Archived workspace: POST mutations blocked (HTMX -> 403, regular form -> redirect)
+        from operations.models import TaskMilestone
+        before_tasks = TaskMilestone.objects.filter(wedding=w1).count()
+        r_htmx_block = self.client.post(
+            reverse('operations-checklist:add_task'),
+            {'title': 'Should Be Blocked', 'phase': 'd360', 'category': 'other', 'assignee': 'both'},
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertEqual(r_htmx_block.status_code, 403)
+        self.assertEqual(TaskMilestone.objects.filter(wedding=w1).count(), before_tasks)
+
+        r_form_block = self.client.post(reverse('core:settings'), {'groom_name': 'Hacked', 'bride_name': 'Siti'})
+        self.assertEqual(r_form_block.status_code, 302)
+        w1.refresh_from_db()
+        self.assertEqual(w1.groom_name, 'Andi')
+
+        # Archived workspace: invite link no longer accepts new members
+        from core.forms import resolve_invite_code
+        _, _, _, inv_err = resolve_invite_code(w1_inv.code)
+        self.assertIn('diarsipkan', inv_err)
 
         # Now 3rd project succeeds!
         self.client.post(reverse('core:wo_create_project'), {
@@ -1726,6 +1756,38 @@ class WOWhitelabelAndFlowTests(TestCase):
         self.assertFalse(ActivationCode.objects.filter(pk=c2.pk).exists())
         # Redeemed code `ac` is preserved
         self.assertTrue(ActivationCode.objects.filter(pk=ac.pk).exists())
+
+    def test_wo_slot_topup_order_and_idempotent_fulfillment(self):
+        from unittest.mock import patch
+        from core.models import Order
+        from core.views import _fulfill_paid_order
+
+        self.client.login(username='wo_aurora', password='Password123!')
+        self.assertEqual(self.wo_profile.project_quota, 2)
+
+        # Simulated dev mode top-up +5 slots (Rp 149.000)
+        with patch('core.services.sumopod.is_configured', return_value=False):
+            r1 = self.client.post(reverse('core:wo_topup_checkout'), {'pack_key': 'slot_5'})
+        self.assertRedirects(r1, reverse('core:wo_portal'))
+
+        self.wo_profile.refresh_from_db()
+        self.assertEqual(self.wo_profile.project_quota, 7)
+
+        order = Order.objects.get(user=self.wo_user, plan_type='wo_topup')
+        self.assertEqual(int(order.amount), 149000)
+        self.assertEqual(order.status, 'paid')
+
+        # Re-calling _fulfill_paid_order is strictly idempotent (never double-credits slots)
+        _fulfill_paid_order(order)
+        self.wo_profile.refresh_from_db()
+        self.assertEqual(self.wo_profile.project_quota, 7)
+
+        # Top-up +1 slot (Rp 29.900)
+        with patch('core.services.sumopod.is_configured', return_value=False):
+            r2 = self.client.post(reverse('core:wo_topup_checkout'), {'pack_key': 'slot_1'})
+        self.assertRedirects(r2, reverse('core:wo_portal'))
+        self.wo_profile.refresh_from_db()
+        self.assertEqual(self.wo_profile.project_quota, 8)
 
 
 
