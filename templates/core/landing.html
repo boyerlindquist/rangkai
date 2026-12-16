@@ -1533,6 +1533,197 @@
     .lp-faq-list { padding: 4px 16px; }
   }
 
+  /* WO Whitelabel Showcase */
+  .lp-wl-wrap {
+    margin-top: 56px;
+    padding-top: 52px;
+    border-top: 1px solid var(--border);
+    scroll-margin-top: 84px;
+  }
+
+  .lp-wl-head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .lp-wl-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 5px;
+    border-radius: 14px;
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .lp-wl-tab {
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .lp-wl-tab:hover {
+    color: var(--foreground);
+  }
+
+  .lp-wl-tab.is-active {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .lp-wl-stage {
+    border-radius: 20px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lp-wl-browser {
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+  }
+
+  .lp-wl-browser-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    background: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.74rem;
+    color: var(--muted-foreground);
+  }
+
+  .lp-wl-url-pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .lp-wl-theme-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .lp-wl-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    background: #b54865;
+    display: inline-block;
+  }
+
+  .lp-wl-img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .lp-wl-img.lp-shot-dark { display: none; }
+  [data-theme="dark"] .lp-wl-img.lp-shot-light { display: none; }
+  [data-theme="dark"] .lp-wl-img.lp-shot-dark { display: block; }
+
+  .lp-wl-foot {
+    margin-top: 14px;
+    padding: 4px 6px 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .lp-wl-caption {
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+    line-height: 1.5;
+    max-width: 680px;
+  }
+
+  .lp-wl-caption strong {
+    color: var(--foreground);
+  }
+
+  .lp-wl-highlights {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .lp-wl-hl {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .lp-wl-hl-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--foreground);
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .lp-wl-hl-title i,
+  .lp-wl-hl-title svg {
+    width: 15px;
+    height: 15px;
+    color: #b54865;
+    flex-shrink: 0;
+  }
+
+  .lp-wl-hl p {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+    line-height: 1.48;
+  }
+
+  @media (max-width: 900px) {
+    .lp-wl-highlights {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lp-wl-wrap { margin-top: 34px; padding-top: 32px; }
+    .lp-wl-stage { padding: 10px; border-radius: 16px; }
+    .lp-wl-tabs { width: 100%; }
+    .lp-wl-tab { flex: 1 1 auto; text-align: center; font-size: 0.76rem; padding: 7px 9px; }
+    .lp-wl-highlights { grid-template-columns: 1fr; }
+    .lp-wl-browser-bar { flex-wrap: wrap; gap: 6px; }
+  }
+
   /* Interactive Budget & Catering Mini-Calculator */
   .lp-calc-shell {
     display: grid;
@@ -2389,11 +2580,11 @@
         <div class="lp-role-col">
           <div><span data-slot="badge" data-variant="outline">WO Manager</span></div>
           <h3>Wedding Organizer</h3>
-          <p>Kelola banyak project pernikahan klien dari satu Portal WO sambil menjaga privasi tiap pasangan.</p>
+          <p>Kelola banyak project pernikahan klien dari satu Portal WO berlogo brand-mu sendiri sambil menjaga privasi tiap pasangan.</p>
           <ul class="lp-checklist">
+            <li><i data-lucide="check"></i><span><strong>Whitelabel Portal Klien:</strong> tampilkan logo, nama WO, 12 pilihan warna tema, dan cetak PDF Rundown berlogo WO-mu.</span></li>
             <li><i data-lucide="check"></i><span>Portal WO Dashboard + Workspace Switcher untuk berpindah antar klien dalam 1 klik.</span></li>
-            <li><i data-lucide="check"></i><span>Buat project baru dan bagikan link undangan khusus pengantin secara instan.</span></li>
-            <li><i data-lucide="check"></i><span>Kelola Vendor, Tamu, Kalender Fase, Checklist, dan Rundown lintas klien.</span></li>
+            <li><i data-lucide="check"></i><span>Buat project baru, arsipkan yang selesai, dan bagikan link undangan pengantin langsung ke WhatsApp.</span></li>
           </ul>
         </div>
 
@@ -2406,6 +2597,84 @@
             <li><i data-lucide="check"></i><span>Modul Keuangan, Tabungan, Vendor, dan Pengaturan otomatis tersembunyi.</span></li>
             <li><i data-lucide="check"></i><span>Satu akun Crew bisa bergabung ke banyak project klien sekaligus.</span></li>
           </ul>
+        </div>
+      </div>
+
+      <!-- WO Whitelabel Interactive Showcase -->
+      <div class="lp-wl-wrap" id="whitelabel-wo" x-data="{ wlTab: 'dashboard' }">
+        <div class="lp-wl-head-row">
+          <div class="lp-section-head" style="margin-bottom: 0;">
+            <h2>Punya WO? Tampil profesional dengan branding WO-mu sendiri</h2>
+            <p>Khusus <strong>Paket WO Manager</strong>, seluruh ruang kerja klien, halaman undangan pengantin, hingga dokumen cetak Rundown PDF otomatis memakai logo, nama, kontak, dan warna tema WO-mu. Simulasi di bawah menampilkan contoh <strong>Seruni Wedding Organizer</strong> dengan tema <strong>Dusty Rose</strong>.</p>
+          </div>
+          <div class="lp-wl-tabs" role="tablist" aria-label="Pilih pratinjau whitelabel WO">
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'dashboard' }" @click="wlTab = 'dashboard'">Workspace Klien</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'portal' }" @click="wlTab = 'portal'">Pengaturan Branding</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'invite' }" @click="wlTab = 'invite'">Undangan Pengantin</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'rundown' }" @click="wlTab = 'rundown'">PDF Rundown</button>
+          </div>
+        </div>
+
+        <div class="lp-wl-stage">
+          <div class="lp-wl-browser">
+            <div class="lp-wl-browser-bar">
+              <span class="lp-wl-url-pill" x-text="wlTab === 'dashboard' ? 'rangkai.click/dashboard/' : (wlTab === 'portal' ? 'rangkai.click/wo/' : (wlTab === 'invite' ? 'rangkai.click/join/?code=...' : 'rangkai.click/operations/rundown/print/'))">rangkai.click/dashboard/</span>
+              <span class="lp-wl-theme-chip">
+                <span class="lp-wl-swatch" aria-hidden="true"></span>
+                <span>Simulasi Brand: Seruni Wedding Organizer · Tema Dusty Rose</span>
+              </span>
+            </div>
+
+            <div x-show="wlTab === 'dashboard'">
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=1" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer tema Dusty Rose" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=1" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer mode gelap" loading="lazy" />
+            </div>
+
+            <div x-show="wlTab === 'portal'" x-cloak>
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=1" alt="Pengaturan Branding WO dengan 12 pilihan warna tema dan upload logo di Portal WO" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=1" alt="Pengaturan Branding WO mode gelap di Portal WO" loading="lazy" />
+            </div>
+
+            <div x-show="wlTab === 'invite'" x-cloak>
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=1" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=1" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer mode gelap" loading="lazy" />
+            </div>
+
+            <div x-show="wlTab === 'rundown'" x-cloak>
+              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=1" alt="Dokumen cetak PDF Rundown Hari-H berlogo Seruni Wedding Organizer" loading="lazy" />
+            </div>
+          </div>
+
+          <div class="lp-wl-foot">
+            <div class="lp-wl-caption">
+              <span x-show="wlTab === 'dashboard'"><strong>Workspace Klien Berlogo WO:</strong> Pengantin dan crew melihat logo, nama, dan warna aksen WO-mu di sidebar serta seluruh antarmuka, sementara Anggaran &amp; Tabungan pribadi tetap terkunci aman.</span>
+              <span x-show="wlTab === 'portal'" x-cloak><strong>Atur Branding dalam 1 Menit:</strong> Upload logo PNG/JPG, pilih dari 12 palet warna tema elegan (Light &amp; Dark mode), dan lihat pratinjau langsung sebelum disimpan.</span>
+              <span x-show="wlTab === 'invite'" x-cloak><strong>Kesan Pertama Eksklusif untuk Klien:</strong> Saat calon pengantin membuka link undangan dari WhatsApp, mereka langsung disambut portal persiapan nikah berlogo WO-mu dan bergabung gratis.</span>
+              <span x-show="wlTab === 'rundown'" x-cloak><strong>Cetak / Simpan PDF Rundown Siap Kirim:</strong> Dokumen A4 rapi berisi jadwal acara, lokasi, PIC teknis, dan daftar aset kritis lengkap dengan kop logo &amp; kontak WO-mu.</span>
+            </div>
+            <a href="#harga" @click="selectedPlan = 'wo_manager'" data-slot="button" data-variant="default" data-size="sm">
+              Lihat Paket WO Manager <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+
+          <div class="lp-wl-highlights">
+            <div class="lp-wl-hl">
+              <h4 class="lp-wl-hl-title"><i data-lucide="image"></i> Logo &amp; Identitas WO</h4>
+              <p>Tampil otomatis di sidebar workspace klien, breadcrumb, halaman gabung, dan dokumen cetak.</p>
+            </div>
+            <div class="lp-wl-hl">
+              <h4 class="lp-wl-hl-title"><i data-lucide="palette"></i> 12 Pilihan Warna Tema</h4>
+              <p>Dari Dusty Rose, Midnight Navy, Wine Burgundy, hingga Champagne Gold yang rapi di Light &amp; Dark mode.</p>
+            </div>
+            <div class="lp-wl-hl">
+              <h4 class="lp-wl-hl-title"><i data-lucide="printer"></i> PDF Rundown Berlogo</h4>
+              <p>Cetak atau simpan PDF jadwal hari-H &amp; aset kritis langsung dengan kop logo dan kontak WO.</p>
+            </div>
+            <div class="lp-wl-hl">
+              <h4 class="lp-wl-hl-title"><i data-lucide="send"></i> Kirim Link 1 Klik ke WA</h4>
+              <p>Undang pengantin langsung lewat WhatsApp dengan pesan rapi dan akses gratis tanpa batas waktu.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2504,9 +2773,10 @@
             Jadikan Rangkai sebagai fasilitas resmi layanan WO-mu. Tangani banyak pernikahan klien dari satu Portal WO sambil menjaga privasi klien.
           </p>
           <ul class="lp-checklist">
-            <li><i data-lucide="check"></i><span>Kelola <strong>hingga 10 Workspace Klien</strong> aktif bersamaan + pindah project instan</span></li>
+            <li><i data-lucide="check"></i><span><strong>Whitelabel Branding WO:</strong> pasang logo, nama, kontak, <strong>12 warna tema</strong>, &amp; cetak <strong>PDF Rundown</strong> berlogo WO-mu</span></li>
+            <li><i data-lucide="check"></i><span>Kelola <strong>hingga 10 Workspace Klien</strong> aktif bersamaan + pindah project instan &amp; arsipkan acara selesai</span></li>
             <li><i data-lucide="check"></i><span><strong>Portal WO Dashboard</strong> untuk pantau progres, fase aktif, dan countdown semua klien</span></li>
-            <li><i data-lucide="check"></i><span>Generate <strong>link undangan khusus Pengantin</strong> (data Tabungan klien tetap 100% privat)</span></li>
+            <li><i data-lucide="check"></i><span>Generate <strong>link undangan khusus Pengantin</strong> berlogo WO (data Tabungan klien tetap 100% privat)</span></li>
             <li><i data-lucide="check"></i><span>Undang &amp; atur <strong>Crew Operasional</strong> lintas project pernikahan klien</span></li>
           </ul>
           <div class="lp-plan-foot">

@@ -1,0 +1,386 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rundown Hari-H | {{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}{% if wo_brand %} | {{ wo_brand.name }}{% endif %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand: {{ accent_hex }};
+      --ink: #11181c;
+      --muted: #5a6662;
+      --line: #e2e8f0;
+      --surface: #f8faf9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background: #eef2f1;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .print-toolbar {
+      max-width: 820px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .toolbar-left {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+    }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--line);
+    }
+    .sheet-accent-bar {
+      height: 6px;
+      background: var(--brand);
+    }
+    .sheet-body {
+      padding: 28px 34px 32px;
+    }
+    .doc-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--line);
+      margin-bottom: 22px;
+    }
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .brand-monogram {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .brand-contact {
+      font-size: 0.76rem;
+      color: var(--brand);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+    .doc-meta {
+      text-align: right;
+    }
+    .doc-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand);
+    }
+    .couple-title {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 4px 0 3px;
+    }
+    .wedding-date {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand);
+      margin: 0 0 10px;
+    }
+    .section-count {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 0.84rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 9px 10px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-top: 1px solid var(--line);
+      border-bottom: 1.5px solid var(--line);
+    }
+    tbody td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .time-cell {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .dur-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    .activity-title {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .activity-notes {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .empty-box {
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 24px;
+    }
+    .doc-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #ffffff; padding: 0; }
+      .print-toolbar { display: none !important; }
+      .sheet { max-width: none; border: none; border-radius: 0; box-shadow: none; }
+      .sheet-body { padding: 14px 4px 10px; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div class="toolbar-left">
+      Siap dicetak atau disimpan sebagai <strong>PDF</strong> (pilih tujuan <em>Save as PDF</em> di dialog cetak).
+    </div>
+    <div class="toolbar-actions">
+      <a href="{% url 'operations-hub:operations_hub' %}" class="btn">Kembali</a>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+  </div>
+
+  <article class="sheet">
+    <div class="sheet-accent-bar"></div>
+    <div class="sheet-body">
+      <header class="doc-header">
+        <div class="brand-block">
+          {% if wo_brand %}
+            {% if wo_brand.logo_data %}
+            <img src="{{ wo_brand.logo_data }}" alt="{{ wo_brand.name }}" class="brand-logo" />
+            {% else %}
+            <span class="brand-monogram">{{ wo_brand.initials }}</span>
+            {% endif %}
+            <div>
+              <div class="brand-name">{{ wo_brand.name }}</div>
+              {% if wo_brand.tagline %}<div class="brand-sub">{{ wo_brand.tagline }}</div>{% endif %}
+              {% if wo_brand.contact %}<div class="brand-contact">{{ wo_brand.contact }}</div>{% endif %}
+            </div>
+          {% else %}
+            <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-logo" style="width:40px;height:40px;" />
+            <div>
+              <div class="brand-name">Rangkai.click</div>
+              <div class="brand-sub">Dokumen Operasional Pernikahan</div>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="doc-meta">
+          <div class="doc-eyebrow">Rundown Hari-H</div>
+          <div class="couple-title">{{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}</div>
+          <div class="wedding-date">
+            {% if wedding.wedding_date %}{{ wedding.wedding_date|date:"l, d F Y" }}{% else %}Tanggal belum ditentukan{% endif %}
+          </div>
+        </div>
+      </header>
+
+      <h2 class="section-title">
+        <span>Jadwal Acara &amp; PIC</span>
+        <span class="section-count">{{ rundown|length }} sesi agenda</span>
+      </h2>
+
+      {% if rundown %}
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 118px;">Waktu</th>
+            <th>Agenda &amp; Catatan</th>
+            <th style="width: 155px;">Lokasi</th>
+            <th style="width: 155px;">PIC Teknis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in rundown %}
+          <tr>
+            <td class="mono time-cell">
+              {{ ev.start_time|time:"H:i" }} - {{ ev.end_time|time:"H:i" }}
+              <span class="dur-sub">{{ ev.duration_minutes }} menit</span>
+            </td>
+            <td>
+              <div class="activity-title">{{ ev.activity }}</div>
+              {% if ev.notes %}<div class="activity-notes">{{ ev.notes }}</div>{% endif %}
+            </td>
+            <td>{{ ev.location|default:"-" }}</td>
+            <td>{{ ev.pic|default:"-" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-box">Belum ada sesi agenda di Rundown Hari-H. Tambahkan agenda terlebih dahulu di halaman Rundown &amp; Hari-H.</div>
+      {% endif %}
+
+      {% if critical_assets %}
+      <h2 class="section-title">
+        <span>Aset Kritis &amp; Penanggung Jawab</span>
+        <span class="section-count">{{ critical_assets|length }} barang kritis</span>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Barang</th>
+            <th style="width: 165px;">PIC Pembawa</th>
+            <th style="width: 140px;">Kontak WA</th>
+            <th style="width: 145px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in critical_assets %}
+          <tr>
+            <td>
+              <div class="activity-title">{{ a.name }}</div>
+              {% if a.vehicle_info or a.notes %}
+              <div class="activity-notes">{% if a.vehicle_info %}Kendaraan: {{ a.vehicle_info }}{% endif %}{% if a.vehicle_info and a.notes %} · {% endif %}{{ a.notes }}</div>
+              {% endif %}
+            </td>
+            <td>{{ a.pic_name }}</td>
+            <td class="mono">{{ a.pic_contact|default:"-" }}</td>
+            <td>{{ a.get_status_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      <footer class="doc-footer">
+        <span>Dicetak {{ printed_at|date:"d M Y, H:i" }} WIB</span>
+        {% if wo_brand %}
+          {% if not wo_brand.hide_rangkai_branding %}
+          <span>{{ wo_brand.name }} · Powered by Rangkai.click</span>
+          {% else %}
+          <span>{{ wo_brand.name }}</span>
+          {% endif %}
+        {% else %}
+          <span>Rangkai.click</span>
+        {% endif %}
+      </footer>
+    </div>
+  </article>
+</body>
+</html>

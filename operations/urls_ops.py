@@ -6,6 +6,7 @@ app_name = 'operations'
 
 urlpatterns = [
     path('', views.operations_hub, name='operations_hub'),
+    path('rundown/print/', views.rundown_print_view, name='rundown_print'),
     path('rundown/add/', views.add_rundown_event, name='add_rundown'),
     path('rundown/<int:pk>/update/', views.update_rundown_event, name='update_rundown'),
     path('rundown/<int:pk>/delete/', views.delete_rundown_event, name='delete_rundown'),

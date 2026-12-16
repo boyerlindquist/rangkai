@@ -14,8 +14,8 @@ class InvitationInline(admin.TabularInline):
 
 @admin.register(AccountProfile)
 class AccountProfileAdmin(admin.ModelAdmin):
-    list_display = ['user', 'account_type', 'organization_name', 'project_quota', 'plan_status']
-    list_filter = ['account_type', 'plan_status']
+    list_display = ['user', 'account_type', 'organization_name', 'brand_accent', 'hide_rangkai_branding', 'project_quota', 'plan_status']
+    list_filter = ['account_type', 'plan_status', 'brand_accent', 'hide_rangkai_branding']
     search_fields = ['user__username', 'user__email', 'organization_name']
 
 
@@ -49,7 +49,7 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(ActivationCode)
 class ActivationCodeAdmin(admin.ModelAdmin):
-    list_display = ['code', 'plan_type', 'channel', 'amount', 'status', 'locked_email', 'redeemed_by', 'created_at']
+    list_display = ['code', 'plan_type', 'project_quota', 'channel', 'amount', 'status', 'locked_email', 'redeemed_by', 'created_at']
     list_filter = ['status', 'plan_type', 'channel']
     search_fields = ['code', 'locked_email', 'note', 'redeemed_by__username']
     readonly_fields = ['redeemed_by', 'redeemed_at', 'order', 'created_at']

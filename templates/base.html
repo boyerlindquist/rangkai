@@ -1,7 +1,7 @@
 {% load static %}
 {% load humanize %}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id"{% if wo_brand and wo_brand.accent != 'emerald' %} data-brand-accent="{{ wo_brand.accent }}"{% endif %}>
 
 <head>
   <meta charset="UTF-8">
@@ -184,9 +184,9 @@
     rel="stylesheet">
 
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
-  <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=90">
+  <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=77">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=94">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=97">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -385,6 +385,21 @@
       @touchend.passive="if (isMobile && touchX !== null && touchX - $event.changedTouches[0].clientX > 60) drawerOpen = false; touchX = null">
 
       <div data-slot="sidebar-header">
+        {% if wo_brand %}
+        <a href="{% if is_wo_account and not wedding %}{% url 'core:wo_portal' %}{% else %}{% url 'core:dashboard' %}{% endif %}" class="ui-brand-link wo-sidebar-brand" title="{{ wo_brand.name }}">
+          {% if wo_brand.logo_url %}
+          <img src="{{ wo_brand.logo_url }}" alt="{{ wo_brand.name }}" class="wo-sidebar-logo-img" />
+          {% else %}
+          <span class="wo-sidebar-monogram">{{ wo_brand.initials }}</span>
+          {% endif %}
+          <span class="wo-sidebar-brand-text" x-show="!rail">
+            <span class="wo-sidebar-brand-name">{{ wo_brand.name }}</span>
+            {% if wo_brand.tagline %}
+            <span class="wo-sidebar-brand-sub">{{ wo_brand.tagline }}</span>
+            {% endif %}
+          </span>
+        </a>
+        {% else %}
         <a href="{% url 'core:dashboard' %}" class="ui-brand-link brand-lockup" title="Rangkai.click">
           <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
           <span class="brand-lockup-text" x-show="!rail">
@@ -392,6 +407,7 @@
             <span class="brand-lockup-tld">.click</span>
           </span>
         </a>
+        {% endif %}
         <button type="button" class="ui-drawer-close" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="drawerOpen = false" aria-label="Tutup menu navigasi">
           <i data-lucide="x"></i>
         </button>
@@ -583,6 +599,12 @@
           </div>
         </div>
         {% endif %}
+        {% if wo_brand and not wo_brand.hide_rangkai_branding %}
+        <div class="wo-powered-by" x-show="!rail">
+          <span>Powered by</span>
+          <a href="{% url 'core:landing' %}" target="_blank" rel="noopener">Rangkai.click</a>
+        </div>
+        {% endif %}
       </div>
     </aside>
 
@@ -609,7 +631,7 @@
             <span data-slot="separator" data-orientation="vertical" aria-hidden="true"></span>
             <nav aria-label="Breadcrumb">
               <ol data-slot="breadcrumb-list">
-                <li><a href="{% url 'core:dashboard' %}" data-slot="breadcrumb-link">Rangkai.click</a></li>
+                <li><a href="{% url 'core:dashboard' %}" data-slot="breadcrumb-link">{% if wo_brand %}{{ wo_brand.name }}{% else %}Rangkai.click{% endif %}</a></li>
                 <li data-slot="breadcrumb-separator" aria-hidden="true"><i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i></li>
                 <li><span data-slot="breadcrumb-page">{% block breadcrumb %}Workspace{% endblock %}</span></li>
               </ol>

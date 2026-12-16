@@ -107,7 +107,7 @@
         <section data-slot="card" class="cl-drawer-card" x-data="{
           copiedCode: '',
           copyLink(code) {
-            const url = window.location.origin + '/register/?mode=join&code=' + code;
+            const url = window.location.origin + '/join/?code=' + code;
             navigator.clipboard.writeText(url).then(() => {
               this.copiedCode = code;
               setTimeout(() => { if (this.copiedCode === code) this.copiedCode = ''; }, 2200);

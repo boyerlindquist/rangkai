@@ -1455,4 +1455,279 @@ class ActivationCodeRedeemTests(TestCase):
         self.assertEqual(self.other_user.profile.organization_name, 'Surya Wedding Organizer')
 
 
+class WOWhitelabelAndFlowTests(TestCase):
+    """End-to-end tests for Level-1 WO Whitelabel branding, invite flow, archive/quota, and Rundown PDF."""
+
+    def setUp(self):
+        self.wo_user = User.objects.create_user(
+            username='wo_aurora',
+            email='aurora@wo.id',
+            password='Password123!',
+        )
+        self.wo_profile = AccountProfile.objects.create(
+            user=self.wo_user,
+            account_type='wo_manager',
+            organization_name='Aurora Wedding Planner',
+            project_quota=2,
+            plan_status='active',
+        )
+
+    def _make_png_upload(self, filename='logo.png'):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        img = Image.new('RGBA', (400, 200), (181, 72, 101, 255))
+        buf = io.BytesIO()
+        img.save(buf, format='PNG')
+        return SimpleUploadedFile(filename, buf.getvalue(), content_type='image/png')
+
+    def test_wo_branding_upload_serve_and_propagation(self):
+        from operations.models import RundownEvent, AssetCustodian
+        from datetime import time
+
+        self.client.login(username='wo_aurora', password='Password123!')
+
+        # 1. Save WO branding with logo + rose accent
+        resp = self.client.post(reverse('core:wo_update_branding'), {
+            'organization_name': 'Aurora Bespoke WO',
+            'brand_tagline': 'Wedding Planner · Bandung',
+            'brand_contact': 'WA 0812-0000-1111 · @aurorawo',
+            'brand_accent': 'rose',
+            'brand_logo_file': self._make_png_upload(),
+        })
+        self.assertRedirects(resp, reverse('core:wo_portal'))
+
+        self.wo_profile.refresh_from_db()
+        self.assertEqual(self.wo_profile.organization_name, 'Aurora Bespoke WO')
+        self.assertEqual(self.wo_profile.brand_accent, 'rose')
+        self.assertTrue(self.wo_profile.has_brand_logo)
+
+        # 2. Public logo endpoint serves PNG even to anonymous invited couples
+        self.client.logout()
+        logo_resp = self.client.get(reverse('core:brand_logo', args=[self.wo_profile.pk]))
+        self.assertEqual(logo_resp.status_code, 200)
+        self.assertEqual(logo_resp['Content-Type'], 'image/png')
+        self.assertTrue(logo_resp.content.startswith(b'\x89PNG'))
+
+        # 3. Create client project & verify branding inside workspace + Rundown print
+        self.client.login(username='wo_aurora', password='Password123!')
+        r_create = self.client.post(reverse('core:wo_create_project'), {
+            'groom_name': 'Raka',
+            'bride_name': 'Dina',
+            'wedding_date': '2027-06-20',
+            'budget_style': 'balanced',
+        })
+        self.assertRedirects(r_create, reverse('core:wo_portal'))
+        wedding = Wedding.objects.get(groom_name='Raka', bride_name='Dina')
+
+        self.client.get(reverse('core:switch_workspace', args=[wedding.pk]))
+        dash = self.client.get(reverse('core:dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, 'data-brand-accent="rose"')
+        self.assertContains(dash, 'Aurora Bespoke WO')
+        self.assertContains(dash, 'Powered by')
+
+        # 4. Branded Print Rundown
+        RundownEvent.objects.create(
+            wedding=wedding,
+            start_time=time(8, 0),
+            end_time=time(9, 30),
+            activity='Akad Nikah',
+            location='Ballroom Utama',
+            pic='WO Lead',
+        )
+        AssetCustodian.objects.create(
+            wedding=wedding,
+            name='Cincin & Mahar',
+            asset_category='critical',
+            pic_name='Budi (Kakak)',
+            pic_contact='08123456789',
+        )
+        r_print = self.client.get(reverse('operations-hub:rundown_print'))
+        self.assertEqual(r_print.status_code, 200)
+        self.assertContains(r_print, 'Aurora Bespoke WO')
+        self.assertContains(r_print, 'WA 0812-0000-1111 · @aurorawo')
+        self.assertContains(r_print, '#b54865')
+        self.assertContains(r_print, 'Akad Nikah')
+        self.assertContains(r_print, 'Cincin &amp; Mahar')
+
+        # 5. Invited couple flow: /join/?code=... -> /register/?next=... -> auto-branded -> joins free
+        couple_inv = WorkspaceInvitation.objects.get(wedding=wedding, role='owner')
+        self.client.logout()
+
+        r_join_anon = self.client.get(f"{reverse('core:join_workspace')}?code={couple_inv.code}")
+        self.assertEqual(r_join_anon.status_code, 302)
+        self.assertIn('/register/?next=', r_join_anon['Location'])
+
+        r_reg_page = self.client.get(r_join_anon['Location'])
+        self.assertEqual(r_reg_page.status_code, 200)
+        self.assertContains(r_reg_page, 'Aurora Bespoke WO')
+        self.assertContains(r_reg_page, 'data-brand-accent="rose"')
+        self.assertContains(r_reg_page, 'Raka &amp; Dina')
+
+        # Submitting registration redirects directly to /join/?code=..., NOT /onboarding/
+        r_reg_post = self.client.post(r_join_anon['Location'], {
+            'username': 'raka_pengantin',
+            'email': 'raka@example.com',
+            'password': 'Password123!',
+            'password_confirm': 'Password123!',
+            'next': f'/join/?code={couple_inv.code}',
+        })
+        self.assertRedirects(r_reg_post, f'/join/?code={couple_inv.code}')
+
+        # Joining workspace activates couple for free and inherits WO branding
+        r_join_post = self.client.post(f'/join/?code={couple_inv.code}', {'invite_code': couple_inv.code})
+        self.assertRedirects(r_join_post, reverse('core:dashboard'))
+        r_couple_dash = self.client.get(reverse('core:dashboard'))
+        self.assertContains(r_couple_dash, 'Aurora Bespoke WO')
+        self.assertContains(r_couple_dash, 'data-brand-accent="rose"')
+
+        # 6. hide_rangkai_branding=True hides Powered by Rangkai.click
+        self.wo_profile.hide_rangkai_branding = True
+        self.wo_profile.save(update_fields=['hide_rangkai_branding'])
+        r_pro_dash = self.client.get(reverse('core:dashboard'))
+        self.assertNotContains(r_pro_dash, 'Powered by')
+
+    def test_wo_quota_and_archive_frees_slot(self):
+        self.client.login(username='wo_aurora', password='Password123!')
+
+        # Create 2 projects (quota=2)
+        for g, b in [('Andi', 'Siti'), ('Bima', 'Laras')]:
+            self.client.post(reverse('core:wo_create_project'), {
+                'groom_name': g, 'bride_name': b, 'budget_style': 'balanced',
+            })
+        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user, status='active').count(), 2)
+
+        # 3rd project blocked because quota=2
+        self.client.post(reverse('core:wo_create_project'), {
+            'groom_name': 'Candra', 'bride_name': 'Maya', 'budget_style': 'balanced',
+        })
+        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user).count(), 2)
+
+        # Archive 1st project -> frees 1 slot
+        w1 = Wedding.objects.get(groom_name='Andi')
+        r_arch = self.client.post(reverse('core:wo_toggle_project_status', args=[w1.pk]))
+        self.assertRedirects(r_arch, reverse('core:wo_portal'))
+        w1.refresh_from_db()
+        self.assertEqual(w1.status, 'archived')
+        self.assertEqual(self.wo_profile.remaining_quota, 1)
+
+        # Now 3rd project succeeds!
+        self.client.post(reverse('core:wo_create_project'), {
+            'groom_name': 'Candra', 'bride_name': 'Maya', 'budget_style': 'balanced',
+        })
+        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user, status='active').count(), 2)
+
+    def test_admin_quota_adjust_and_wo_code_custom_quota(self):
+        from core.models import ActivationCode
+
+        admin_user = User.objects.create_superuser('admin_boss', 'admin@rangkai.click', 'AdminPass123!')
+        AccountProfile.objects.create(user=admin_user, account_type='admin', project_quota=0, plan_status='active')
+
+        self.client.login(username='admin_boss', password='AdminPass123!')
+
+        # 1. Admin generates a WO Manager activation code with custom quota=2
+        r_gen = self.client.post(reverse('core:admin_console'), {
+            'action': 'generate_codes',
+            'plan_type': 'wo_manager',
+            'channel': 'partner',
+            'quantity': '1',
+            'amount': '0',
+            'project_quota': '2',
+            'note': 'Early Partner 2 Project',
+        })
+        self.assertRedirects(r_gen, f"{reverse('core:admin_console')}?tab=codes")
+        ac = ActivationCode.objects.get(note='Early Partner 2 Project')
+        self.assertEqual(ac.project_quota, 2)
+        self.assertEqual(ac.effective_quota, 2)
+
+        # Preview API exposes custom quota
+        prev = self.client.get(f"{reverse('core:redeem_code_preview')}?code={ac.code}").json()
+        self.assertTrue(prev['found'])
+        self.assertEqual(prev['project_quota'], 2)
+        self.assertIn('2 project aktif', prev['message'])
+
+        # 2. A fresh WO redeems the code -> receives exact quota=2 (not default 10)
+        new_wo = User.objects.create_user('wo_partner', 'partner@wo.id', 'Password123!')
+        AccountProfile.objects.create(user=new_wo, account_type='couple', project_quota=0, plan_status='pending')
+        self.client.logout()
+        self.client.login(username='wo_partner', password='Password123!')
+
+        r_redeem = self.client.post(reverse('core:redeem_code'), {
+            'code': ac.code,
+            'organization_name': 'Partner WO',
+        })
+        self.assertRedirects(r_redeem, reverse('core:wo_portal'))
+        new_wo.profile.refresh_from_db()
+        self.assertEqual(new_wo.profile.account_type, 'wo_manager')
+        self.assertEqual(new_wo.profile.project_quota, 2)
+
+        # 3. Admin freely adds (+1, +5) and subtracts (-1) quota via adjust_quota
+        self.client.logout()
+        self.client.login(username='admin_boss', password='AdminPass123!')
+
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'adjust_quota', 'user_id': new_wo.pk, 'delta': '1',
+        })
+        new_wo.profile.refresh_from_db()
+        self.assertEqual(new_wo.profile.project_quota, 3)
+
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'adjust_quota', 'user_id': new_wo.pk, 'delta': '-2',
+        })
+        new_wo.profile.refresh_from_db()
+        self.assertEqual(new_wo.profile.project_quota, 1)
+
+        # Subtracting below 1 stays safely at 1 (never accidentally flips to 0 = Unlimited)
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'adjust_quota', 'user_id': new_wo.pk, 'delta': '-1',
+        })
+        new_wo.profile.refresh_from_db()
+        self.assertEqual(new_wo.profile.project_quota, 1)
+
+        # 4. Bulk users: quota_set, quota_delta, and safe delete (protects admin)
+        u_extra = User.objects.create_user('wo_extra', 'extra@wo.id', 'Password123!')
+        AccountProfile.objects.create(user=u_extra, account_type='wo_manager', project_quota=2, plan_status='active')
+
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'bulk_users', 'bulk_op': 'quota_set', 'quota_value': '4',
+            'user_ids': [str(new_wo.pk), str(u_extra.pk)],
+        })
+        new_wo.profile.refresh_from_db()
+        u_extra.profile.refresh_from_db()
+        self.assertEqual(new_wo.profile.project_quota, 4)
+        self.assertEqual(u_extra.profile.project_quota, 4)
+
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'bulk_users', 'bulk_op': 'delete',
+            'user_ids': [str(u_extra.pk), str(admin_user.pk)],
+        })
+        self.assertFalse(User.objects.filter(pk=u_extra.pk).exists())
+        self.assertTrue(User.objects.filter(pk=admin_user.pk).exists())
+
+        # 5. Bulk codes: set_quota, revoke, delete (protects redeemed code)
+        c1 = ActivationCode.objects.create(plan_type='wo_manager', project_quota=2, channel='partner', amount=0)
+        c2 = ActivationCode.objects.create(plan_type='wo_manager', project_quota=2, channel='partner', amount=0)
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'bulk_codes', 'bulk_op': 'set_quota', 'quota_value': '5',
+            'code_ids': [str(c1.pk), str(c2.pk)],
+        })
+        c1.refresh_from_db()
+        c2.refresh_from_db()
+        self.assertEqual(c1.project_quota, 5)
+        self.assertEqual(c2.project_quota, 5)
+
+        self.client.post(reverse('core:admin_console'), {
+            'action': 'bulk_codes', 'bulk_op': 'delete',
+            'code_ids': [str(c1.pk), str(c2.pk), str(ac.pk)],
+        })
+        self.assertFalse(ActivationCode.objects.filter(pk=c1.pk).exists())
+        self.assertFalse(ActivationCode.objects.filter(pk=c2.pk).exists())
+        # Redeemed code `ac` is preserved
+        self.assertTrue(ActivationCode.objects.filter(pk=ac.pk).exists())
+
+
+
+
 

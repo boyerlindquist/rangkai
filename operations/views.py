@@ -1211,6 +1211,47 @@ def operations_hub(request):
     return render(request, 'operations/operations_hub.html', context)
 
 
+@login_required
+@workspace_required
+def rundown_print_view(request):
+    """A4 Print / Save-as-PDF Rundown & Critical Assets sheet with Level-1 WO Whitelabel branding."""
+    from django.utils import timezone
+
+    wedding = request.wedding
+    rundown = list(RundownEvent.objects.filter(wedding=wedding))
+    assets = list(AssetCustodian.objects.filter(wedding=wedding))
+    critical_assets = [a for a in assets if a.asset_category == 'critical']
+    equipment_assets = [a for a in assets if a.asset_category == 'equipment']
+
+    accent_hex_map = {
+        'emerald': '#107a57',
+        'sage': '#4f7a65',
+        'teal': '#0d7490',
+        'navy': '#1e4b85',
+        'indigo': '#4348a8',
+        'plum': '#73388c',
+        'rose': '#b54865',
+        'burgundy': '#8f243e',
+        'terracotta': '#b85535',
+        'gold': '#9e6e1b',
+        'mocha': '#7a543e',
+        'slate': '#334155',
+    }
+    from core.models import resolve_wo_brand
+    wo_brand = resolve_wo_brand(wedding=wedding, viewer_profile=getattr(request, 'account_profile', None))
+    accent_key = wo_brand['accent'] if wo_brand else 'emerald'
+
+    return render(request, 'operations/rundown_print.html', {
+        'wedding': wedding,
+        'rundown': rundown,
+        'critical_assets': critical_assets,
+        'equipment_assets': equipment_assets,
+        'wo_brand': wo_brand,
+        'accent_hex': accent_hex_map.get(accent_key, '#107a57'),
+        'printed_at': timezone.localtime(timezone.now()),
+    })
+
+
 def _check_rundown_sanity(rundown_events):
     """Run automated sanity checks on the rundown."""
     warnings = []

@@ -10,7 +10,49 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page" x-data="{ tab: '{{ initial_tab|default:"workspaces" }}', actFilter: 'all', codeFilter: 'unused', showNewAccount: false, copiedKey: '' }">
+<div class="bento-page" x-data="{
+  tab: '{{ initial_tab|default:"workspaces" }}',
+  actFilter: 'all',
+  codeFilter: 'unused',
+  showNewAccount: false,
+  copiedKey: '',
+  selectedUsers: [],
+  bulkUserQuota: 2,
+  selectedActUsers: [],
+  selectedCodes: [],
+  bulkCodeQuota: 2,
+  allUserIds: [{% for u in users %}'{{ u.pk }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+  actUserMeta: [{% for u in users %}{ id: '{{ u.pk }}', admin: {{ u.profile.is_platform_admin|yesno:'true,false' }}, status: '{{ u.profile.plan_status }}' }{% if not forloop.last %},{% endif %}{% endfor %}],
+  codeMeta: [{% for ac in activation_codes %}{ id: '{{ ac.pk }}', code: '{{ ac.code|escapejs }}', status: '{{ ac.status }}' }{% if not forloop.last %},{% endif %}{% endfor %}],
+  toggleAllUsers(checked) {
+    this.selectedUsers = checked ? [...this.allUserIds] : [];
+  },
+  get visibleActUserIds() {
+    return this.actUserMeta
+      .filter(u => !u.admin && (this.actFilter === 'all' || (this.actFilter === 'pending' && u.status !== 'active') || (this.actFilter === 'active' && u.status === 'active')))
+      .map(u => u.id);
+  },
+  toggleAllActUsers(checked) {
+    this.selectedActUsers = checked ? [...this.visibleActUserIds] : [];
+  },
+  get visibleCodeIds() {
+    return this.codeMeta
+      .filter(c => this.codeFilter === 'all' || c.status === this.codeFilter)
+      .map(c => c.id);
+  },
+  toggleAllCodes(checked) {
+    this.selectedCodes = checked ? [...this.visibleCodeIds] : [];
+  },
+  copySelectedCodes() {
+    const set = new Set(this.selectedCodes);
+    const list = this.codeMeta.filter(c => set.has(c.id)).map(c => c.code);
+    if (!list.length) return;
+    navigator.clipboard.writeText(list.join('\n')).then(() => {
+      this.copiedKey = 'bulk-codes';
+      setTimeout(() => { if (this.copiedKey === 'bulk-codes') this.copiedKey = ''; }, 2000);
+    });
+  }
+}">
   <header class="bento-head">
     <div class="bento-head-left">
       <h1 class="bento-title">Platform Admin Console</h1>
@@ -214,10 +256,63 @@
 
   <!-- TAB 2: All Users & Roles -->
   <div x-show="tab === 'users'" x-cloak hx-boost="false">
+    <!-- Bulk Action Bar (Users) -->
+    <div class="admin-bulk-bar" x-show="selectedUsers.length > 0" x-transition x-cloak>
+      <div class="admin-bulk-left">
+        <span data-slot="badge" data-variant="emerald" class="tabular-nums" x-text="selectedUsers.length + ' akun dipilih'"></span>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectedUsers = []">Batal</button>
+      </div>
+      <div class="admin-bulk-actions">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline-flex;gap:4px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_users" />
+          <input type="hidden" name="return_tab" value="users" />
+          <input type="hidden" name="bulk_op" value="quota_delta" />
+          <template x-for="uid in selectedUsers" :key="'qd-' + uid"><input type="hidden" name="user_ids" :value="uid" /></template>
+          <button type="submit" name="delta" value="-1" data-slot="button" data-variant="outline" data-size="sm">-1 Kuota</button>
+          <button type="submit" name="delta" value="1" data-slot="button" data-variant="outline" data-size="sm">+1 Kuota</button>
+          <button type="submit" name="delta" value="5" data-slot="button" data-variant="outline" data-size="sm">+5 Kuota</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline-flex;gap:4px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_users" />
+          <input type="hidden" name="return_tab" value="users" />
+          <input type="hidden" name="bulk_op" value="quota_set" />
+          <template x-for="uid in selectedUsers" :key="'qs-' + uid"><input type="hidden" name="user_ids" :value="uid" /></template>
+          <input type="number" name="quota_value" min="0" x-model.number="bulkUserQuota" class="wp-input font-mono" style="width:66px;height:32px;font-size:0.8rem;" title="0 = Tak Terbatas" />
+          <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Set Kuota</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline-flex;gap:4px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_users" />
+          <input type="hidden" name="return_tab" value="users" />
+          <template x-for="uid in selectedUsers" :key="'qa-' + uid"><input type="hidden" name="user_ids" :value="uid" /></template>
+          <button type="submit" name="bulk_op" value="activate" data-slot="button" data-variant="outline" data-size="sm">Aktifkan</button>
+          <button type="submit" name="bulk_op" value="deactivate" data-slot="button" data-variant="outline" data-size="sm">Nonaktifkan</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Hapus permanen akun yang dipilih? (Akun Platform Admin tetap dilindungi.)');">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_users" />
+          <input type="hidden" name="return_tab" value="users" />
+          <input type="hidden" name="bulk_op" value="delete" />
+          <template x-for="uid in selectedUsers" :key="'qdel-' + uid"><input type="hidden" name="user_ids" :value="uid" /></template>
+          <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" style="color:var(--destructive);">
+            <i data-lucide="trash-2"></i> Hapus
+          </button>
+        </form>
+      </div>
+    </div>
+
     <div class="portal-table-wrap">
       <table class="portal-table">
         <thead>
           <tr>
+            <th style="width:36px;text-align:center;">
+              <input type="checkbox" class="admin-check"
+                :checked="allUserIds.length > 0 && selectedUsers.length === allUserIds.length"
+                @change="toggleAllUsers($event.target.checked)"
+                aria-label="Pilih semua user" />
+            </th>
             <th>User</th>
             <th>Tipe Akun</th>
             <th>Nama WO / Brand</th>
@@ -227,28 +322,65 @@
         </thead>
         <tbody>
           {% for u in users %}
-          <tr>
+          <tr :class="{ 'is-selected': selectedUsers.includes('{{ u.pk }}') }">
+            <td style="text-align:center;">
+              <input type="checkbox" class="admin-check" value="{{ u.pk }}" x-model="selectedUsers" aria-label="Pilih {{ u.username }}" />
+            </td>
             <td>
               <strong>{{ u.username }}</strong>
               <div style="font-size:0.75rem;color:var(--muted-foreground);">{{ u.email|default:"-" }}</div>
+              {% if u.profile.account_type == 'wo_manager' %}
+              <div style="font-size:0.72rem;color:var(--primary);font-weight:600;margin-top:2px;" class="font-mono">
+                {% if u.profile.project_quota == 0 %}
+                {{ u.active_managed_count }} aktif &middot; Tak Terbatas
+                {% else %}
+                {{ u.active_managed_count }} / {{ u.profile.project_quota }} project aktif
+                {% endif %}
+              </div>
+              {% endif %}
             </td>
             <td colspan="4" style="padding:8px 14px;" x-data="{ showReset: false }">
-              <form method="post" action="{% url 'core:admin_console' %}" style="display:grid;grid-template-columns:150px 1fr 80px auto auto;gap:8px;align-items:center;">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="update_profile" />
-                <input type="hidden" name="user_id" value="{{ u.pk }}" />
-                <select name="account_type" class="wp-input" style="height:34px;font-size:0.8rem;">
-                  {% for val, label in account_type_choices %}
-                  <option value="{{ val }}" {% if u.profile.account_type == val %}selected{% endif %}>{{ label }}</option>
-                  {% endfor %}
-                </select>
-                <input type="text" name="organization_name" class="wp-input" style="height:34px;font-size:0.8rem;" value="{{ u.profile.organization_name }}" placeholder="Nama WO (opsional)" />
-                <input type="number" name="project_quota" class="wp-input font-mono" style="height:34px;font-size:0.8rem;" value="{{ u.profile.project_quota }}" min="0" />
-                <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Update</button>
-                <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showReset = !showReset" title="Reset Password {{ u.username }}" aria-label="Reset Password">
-                  <i data-lucide="key-round"></i>
-                </button>
-              </form>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <form method="post" action="{% url 'core:admin_console' %}" style="display:grid;grid-template-columns:145px minmax(140px,1fr) 78px auto;gap:8px;align-items:center;flex:1;min-width:380px;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_profile" />
+                  <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                  <select name="account_type" class="wp-input" style="height:34px;font-size:0.8rem;">
+                    {% for val, label in account_type_choices %}
+                    <option value="{{ val }}" {% if u.profile.account_type == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <input type="text" name="organization_name" class="wp-input" style="height:34px;font-size:0.8rem;" value="{{ u.profile.organization_name }}" placeholder="Nama WO (opsional)" />
+                  <input type="number" name="project_quota" class="wp-input font-mono" style="height:34px;font-size:0.8rem;" value="{{ u.profile.project_quota }}" min="0" title="0 = Tak Terbatas" />
+                  <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Update</button>
+                </form>
+                <div style="display:inline-flex;align-items:center;gap:4px;" title="Tambah atau kurangi kuota project cepat">
+                  <form method="post" action="{% url 'core:admin_console' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="adjust_quota" />
+                    <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                    <input type="hidden" name="delta" value="-1" />
+                    <button type="submit" data-slot="button" data-variant="outline" data-size="sm" style="min-width:34px;padding:0 8px;" title="Kurangi 1 kuota project">-1</button>
+                  </form>
+                  <form method="post" action="{% url 'core:admin_console' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="adjust_quota" />
+                    <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                    <input type="hidden" name="delta" value="1" />
+                    <button type="submit" data-slot="button" data-variant="outline" data-size="sm" style="min-width:34px;padding:0 8px;" title="Tambah 1 kuota project">+1</button>
+                  </form>
+                  <form method="post" action="{% url 'core:admin_console' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="adjust_quota" />
+                    <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                    <input type="hidden" name="delta" value="5" />
+                    <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" style="min-width:34px;padding:0 8px;color:var(--primary);" title="Tambah 5 kuota project">+5</button>
+                  </form>
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showReset = !showReset" title="Reset Password {{ u.username }}" aria-label="Reset Password">
+                    <i data-lucide="key-round"></i>
+                  </button>
+                </div>
+              </div>
               <form method="post" action="{% url 'core:admin_console' %}" x-show="showReset" x-cloak style="display:flex;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="reset_password" />
@@ -284,10 +416,38 @@
       </div>
     </div>
 
+    <!-- Bulk Action Bar (Activation) -->
+    <div class="admin-bulk-bar" x-show="selectedActUsers.length > 0" x-transition x-cloak>
+      <div class="admin-bulk-left">
+        <span data-slot="badge" data-variant="emerald" class="tabular-nums" x-text="selectedActUsers.length + ' akun dipilih'"></span>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectedActUsers = []">Batal</button>
+      </div>
+      <div class="admin-bulk-actions">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline-flex;gap:6px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_users" />
+          <input type="hidden" name="return_tab" value="activation" />
+          <template x-for="uid in selectedActUsers" :key="'act-' + uid"><input type="hidden" name="user_ids" :value="uid" /></template>
+          <button type="submit" name="bulk_op" value="activate" data-slot="button" data-variant="default" data-size="sm">
+            <i data-lucide="check-circle-2"></i> Aktifkan Terpilih
+          </button>
+          <button type="submit" name="bulk_op" value="deactivate" data-slot="button" data-variant="outline" data-size="sm">
+            Nonaktifkan Terpilih
+          </button>
+        </form>
+      </div>
+    </div>
+
     <div class="portal-table-wrap">
       <table class="portal-table">
         <thead>
           <tr>
+            <th style="width:36px;text-align:center;">
+              <input type="checkbox" class="admin-check"
+                :checked="visibleActUserIds.length > 0 && visibleActUserIds.every(id => selectedActUsers.includes(id))"
+                @change="toggleAllActUsers($event.target.checked)"
+                aria-label="Pilih semua akun tampil" />
+            </th>
             <th>Akun</th>
             <th>Tipe</th>
             <th>Terdaftar</th>
@@ -298,7 +458,12 @@
         </thead>
         <tbody>
           {% for u in users %}
-          <tr x-show="actFilter === 'all' || (actFilter === 'pending' && {{ u.profile.is_platform_admin|yesno:'false,true' }} && '{{ u.profile.plan_status }}' !== 'active') || (actFilter === 'active' && ({{ u.profile.is_platform_admin|yesno:'true,false' }} || '{{ u.profile.plan_status }}' === 'active'))">
+          <tr :class="{ 'is-selected': selectedActUsers.includes('{{ u.pk }}') }" x-show="actFilter === 'all' || (actFilter === 'pending' && {{ u.profile.is_platform_admin|yesno:'false,true' }} && '{{ u.profile.plan_status }}' !== 'active') || (actFilter === 'active' && ({{ u.profile.is_platform_admin|yesno:'true,false' }} || '{{ u.profile.plan_status }}' === 'active'))">
+            <td style="text-align:center;">
+              {% if not u.profile.is_platform_admin %}
+              <input type="checkbox" class="admin-check" value="{{ u.pk }}" x-model="selectedActUsers" aria-label="Pilih {{ u.username }}" />
+              {% endif %}
+            </td>
             <td>
               <strong>{{ u.username }}</strong>
               <div style="font-size:0.75rem;color:var(--muted-foreground);">{{ u.email|default:"-" }}</div>
@@ -343,7 +508,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="6" style="text-align:center;color:var(--muted-foreground);padding:24px;">Belum ada akun terdaftar.</td>
+            <td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px;">Belum ada akun terdaftar.</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -354,7 +519,7 @@
   <!-- TAB 4: Activation Codes (Clicky.id / Partner / WA) -->
   <div x-show="tab === 'codes'" x-cloak hx-boost="false">
     <!-- Batch Generator Card -->
-    <div data-slot="card" style="margin-bottom:16px;" x-data="{ genPlan: 'wedding_owner', genQty: 10, genAmount: 99000 }">
+    <div data-slot="card" style="margin-bottom:16px;" x-data="{ genPlan: 'wedding_owner', genQty: 10, genAmount: 99000, genQuota: 2 }">
       <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
           <h2 data-slot="card-title">Generate Stok Kode Aktivasi</h2>
@@ -369,7 +534,7 @@
         <form method="post" action="{% url 'core:admin_console' %}">
           {% csrf_token %}
           <input type="hidden" name="action" value="generate_codes" />
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;align-items:end;">
             <div class="form-group" style="margin-bottom:0;">
               <label>Paket</label>
               <select name="plan_type" class="wp-input" x-model="genPlan" @change="genAmount = (genPlan === 'wo_manager' ? 299000 : 99000)">
@@ -377,6 +542,10 @@
                 <option value="{{ val }}">{{ label }}</option>
                 {% endfor %}
               </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;" x-show="genPlan === 'wo_manager'" x-cloak>
+              <label title="Isi 0 untuk Tak Terbatas">Kuota Project</label>
+              <input type="number" name="project_quota" class="wp-input font-mono" min="0" x-model.number="genQuota" :disabled="genPlan !== 'wo_manager'" placeholder="0 = Unlimited" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Channel</label>
@@ -400,7 +569,7 @@
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Catatan / Batch (Opsional)</label>
-              <input type="text" name="note" class="wp-input" placeholder="Misal: Stok Clicky Des 2026" />
+              <input type="text" name="note" class="wp-input" placeholder="Misal: Early Partner WO 2 Project" />
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;">
@@ -433,10 +602,54 @@
       </div>
     </div>
 
+    <!-- Bulk Action Bar (Activation Codes) -->
+    <div class="admin-bulk-bar" x-show="selectedCodes.length > 0" x-transition x-cloak>
+      <div class="admin-bulk-left">
+        <span data-slot="badge" data-variant="emerald" class="tabular-nums" x-text="selectedCodes.length + ' kode dipilih'"></span>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectedCodes = []">Batal</button>
+      </div>
+      <div class="admin-bulk-actions">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copySelectedCodes()">
+          <i data-lucide="copy"></i>
+          <span x-text="copiedKey === 'bulk-codes' ? 'Tersalin!' : 'Copy Kode'">Copy Kode</span>
+        </button>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline-flex;gap:4px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_codes" />
+          <input type="hidden" name="bulk_op" value="set_quota" />
+          <template x-for="cid in selectedCodes" :key="'cq-' + cid"><input type="hidden" name="code_ids" :value="cid" /></template>
+          <input type="number" name="quota_value" min="0" x-model.number="bulkCodeQuota" class="wp-input font-mono" style="width:66px;height:32px;font-size:0.8rem;" title="0 = Unlimited" />
+          <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Set Kuota WO</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Cabut semua kode belum dipakai yang dipilih?');">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_codes" />
+          <input type="hidden" name="bulk_op" value="revoke" />
+          <template x-for="cid in selectedCodes" :key="'cr-' + cid"><input type="hidden" name="code_ids" :value="cid" /></template>
+          <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Cabut</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Hapus permanen kode yang dipilih? (Kode yang sudah dipakai tetap dipertahankan untuk riwayat order.)');">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bulk_codes" />
+          <input type="hidden" name="bulk_op" value="delete" />
+          <template x-for="cid in selectedCodes" :key="'cd-' + cid"><input type="hidden" name="code_ids" :value="cid" /></template>
+          <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" style="color:var(--destructive);">
+            <i data-lucide="trash-2"></i> Hapus
+          </button>
+        </form>
+      </div>
+    </div>
+
     <div class="portal-table-wrap">
       <table class="portal-table">
         <thead>
           <tr>
+            <th style="width:36px;text-align:center;">
+              <input type="checkbox" class="admin-check"
+                :checked="visibleCodeIds.length > 0 && visibleCodeIds.every(id => selectedCodes.includes(id))"
+                @change="toggleAllCodes($event.target.checked)"
+                aria-label="Pilih semua kode tampil" />
+            </th>
             <th>Kode Aktivasi</th>
             <th>Paket &amp; Channel</th>
             <th>Kunci Email / Catatan</th>
@@ -446,14 +659,24 @@
         </thead>
         <tbody>
           {% for ac in activation_codes %}
-          <tr x-show="codeFilter === 'all' || codeFilter === '{{ ac.status }}'" x-data="{ editing: false }">
+          <tr :class="{ 'is-selected': selectedCodes.includes('{{ ac.pk }}') }" x-show="codeFilter === 'all' || codeFilter === '{{ ac.status }}'" x-data="{ editing: false }">
+            <td style="text-align:center;">
+              <input type="checkbox" class="admin-check" value="{{ ac.pk }}" x-model="selectedCodes" aria-label="Pilih {{ ac.code }}" />
+            </td>
             <td>
               <strong class="font-mono" style="font-size:0.88rem;letter-spacing:0.5px;">{{ ac.code }}</strong>
               <div style="font-size:0.74rem;color:var(--muted-foreground);" class="font-mono">Rp {{ ac.amount|floatformat:0|intcomma }} &middot; {{ ac.created_at|date:"d M Y" }}</div>
             </td>
             <td>
               <div style="font-size:0.82rem;font-weight:600;">{{ ac.get_plan_type_display }}</div>
-              <span data-slot="badge" data-variant="outline" style="margin-top:3px;">{{ ac.get_channel_display }}</span>
+              <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:3px;">
+                <span data-slot="badge" data-variant="outline">{{ ac.get_channel_display }}</span>
+                {% if ac.plan_type == 'wo_manager' %}
+                <span data-slot="badge" data-variant="secondary" class="font-mono">
+                  {% if ac.effective_quota == 0 %}Kuota: Unlimited{% else %}Kuota: {{ ac.effective_quota }} project{% endif %}
+                </span>
+                {% endif %}
+              </div>
             </td>
             <td style="min-width:190px;">
               <div x-show="!editing">
@@ -472,6 +695,9 @@
                 {% csrf_token %}
                 <input type="hidden" name="action" value="update_code" />
                 <input type="hidden" name="code_id" value="{{ ac.pk }}" />
+                {% if ac.plan_type == 'wo_manager' %}
+                <input type="number" name="project_quota" class="wp-input font-mono" style="height:30px;font-size:0.78rem;" min="0" value="{{ ac.effective_quota }}" placeholder="Kuota WO (0 = Unlimited)" />
+                {% endif %}
                 <input type="email" name="locked_email" class="wp-input" style="height:30px;font-size:0.78rem;" value="{{ ac.locked_email }}" placeholder="Kunci email pembeli (opsional)" />
                 <input type="text" name="note" class="wp-input" style="height:30px;font-size:0.78rem;" value="{{ ac.note }}" placeholder="Catatan / Order Clicky #" />
                 <div style="display:flex;gap:6px;">
@@ -560,7 +786,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="5" style="text-align:center;color:var(--muted-foreground);padding:24px;">Belum ada kode aktivasi. Gunakan form di atas untuk generate stok kode pertama Anda.</td>
+            <td colspan="6" style="text-align:center;color:var(--muted-foreground);padding:24px;">Belum ada kode aktivasi. Gunakan form di atas untuk generate stok kode pertama Anda.</td>
           </tr>
           {% endfor %}
         </tbody>

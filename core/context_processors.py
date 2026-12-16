@@ -3,7 +3,7 @@ Context processor to inject workspace, role, privacy flags, and switcher data in
 """
 import json
 from django.conf import settings
-from core.models import Wedding, WeddingMembership
+from core.models import Wedding, WeddingMembership, resolve_wo_brand
 from core.tutorial import get_tutorial_context
 
 
@@ -57,10 +57,15 @@ def workspace_context(request):
         if isinstance(raw_events, list):
             pending_track_events = raw_events
 
+    wo_brand = None
+    if request.user.is_authenticated:
+        wo_brand = resolve_wo_brand(wedding=wedding, viewer_profile=profile)
+
     ctx = {
         'wedding': wedding,
         'wedding_role': role,
         'account_profile': profile,
+        'wo_brand': wo_brand,
         'is_platform_admin': is_platform_admin,
         'is_wo_account': is_wo_account,
         'is_wo_manager': is_wo_manager,

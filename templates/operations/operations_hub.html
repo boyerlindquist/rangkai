@@ -38,6 +38,16 @@
       </span>
     </div>
     <div class="bento-actions">
+      <a x-show="activeTab === 'rundown'"
+         href="{% url 'operations-hub:rundown_print' %}"
+         target="_blank"
+         rel="noopener"
+         data-slot="button"
+         data-variant="outline"
+         hx-boost="false">
+        <i data-lucide="printer"></i>
+        <span>Cetak / PDF</span>
+      </a>
       <button x-show="activeTab === 'rundown'"
               type="button"
               data-slot="button"

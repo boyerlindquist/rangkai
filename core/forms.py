@@ -1,10 +1,12 @@
 """
 Core forms: Registration, Login, Join Workspace, Checkout, WO Project, Wedding Settings.
 """
+import base64
+import io
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
-from core.models import Wedding, WorkspaceInvitation, Order
+from core.models import AccountProfile, Wedding, WorkspaceInvitation, Order
 
 
 def resolve_invite_code(code):
@@ -280,3 +282,117 @@ class WeddingSettingsForm(forms.ModelForm):
         if hide_budget_fields:
             self.fields.pop('total_budget', None)
             self.fields.pop('budget_style', None)
+
+
+WO_ACCENT_SWATCHES = [
+    {'key': 'emerald', 'label': 'Emerald', 'hex': '#107a57'},
+    {'key': 'sage', 'label': 'Soft Sage', 'hex': '#4f7a65'},
+    {'key': 'teal', 'label': 'Ocean Teal', 'hex': '#0d7490'},
+    {'key': 'navy', 'label': 'Midnight Navy', 'hex': '#1e4b85'},
+    {'key': 'indigo', 'label': 'Royal Indigo', 'hex': '#4348a8'},
+    {'key': 'plum', 'label': 'Royal Plum', 'hex': '#73388c'},
+    {'key': 'rose', 'label': 'Dusty Rose', 'hex': '#b54865'},
+    {'key': 'burgundy', 'label': 'Wine Burgundy', 'hex': '#8f243e'},
+    {'key': 'terracotta', 'label': 'Terracotta', 'hex': '#b85535'},
+    {'key': 'gold', 'label': 'Champagne Gold', 'hex': '#9e6e1b'},
+    {'key': 'mocha', 'label': 'Warm Mocha', 'hex': '#7a543e'},
+    {'key': 'slate', 'label': 'Charcoal', 'hex': '#334155'},
+]
+
+
+def process_brand_logo_upload(uploaded_file):
+    """
+    Validate and convert an uploaded WO logo (PNG/JPG/WebP, max 2MB) into a clean
+    resized 256x256 PNG data URI via Pillow (with strict magic-byte fallback if Pillow is absent).
+    """
+    if uploaded_file.size > 2 * 1024 * 1024:
+        raise forms.ValidationError('Ukuran logo maksimal 2 MB.')
+
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError:
+        # Pure-Python safe magic-byte fallback (blocks SVG/HTML/polyglots)
+        uploaded_file.seek(0)
+        raw = uploaded_file.read()
+        if len(raw) > 512 * 1024:
+            raise forms.ValidationError('Ukuran file logo terlalu besar (maks. 512 KB tanpa Pillow).')
+        if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+            mime = 'image/png'
+        elif raw.startswith(b'\xff\xd8\xff'):
+            mime = 'image/jpeg'
+        elif raw[:4] == b'RIFF' and raw[8:12] == b'WEBP':
+            mime = 'image/webp'
+        else:
+            raise forms.ValidationError('Format logo yang didukung: PNG, JPG, atau WebP.')
+        b64 = base64.b64encode(raw).decode('ascii')
+        return f'data:{mime};base64,{b64}'
+
+    try:
+        uploaded_file.seek(0)
+        img = Image.open(uploaded_file)
+        img.verify()
+        uploaded_file.seek(0)
+        img = Image.open(uploaded_file)
+    except (UnidentifiedImageError, Exception):
+        raise forms.ValidationError('File harus berupa gambar PNG, JPG, atau WebP yang valid.')
+
+    if img.format not in ('PNG', 'JPEG', 'WEBP', 'GIF'):
+        raise forms.ValidationError('Format logo yang didukung: PNG, JPG, atau WebP.')
+
+    img = img.convert('RGBA')
+    img.thumbnail((256, 256), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    img.save(buf, format='PNG', optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+    return f'data:image/png;base64,{b64}'
+
+
+class WOBrandingForm(forms.ModelForm):
+    """Level-1 Soft Whitelabel branding settings for WO Manager accounts."""
+    brand_logo_file = forms.FileField(
+        label='Logo WO (PNG / JPG / WebP, maks. 2 MB)',
+        required=False,
+        widget=forms.ClearableFileInput(attrs={
+            'accept': 'image/png,image/jpeg,image/webp',
+            'class': 'wp-input',
+        }),
+    )
+    remove_logo = forms.BooleanField(
+        label='Hapus logo saat ini',
+        required=False,
+    )
+
+    class Meta:
+        model = AccountProfile
+        fields = ['organization_name', 'brand_tagline', 'brand_contact', 'brand_accent']
+        widgets = {
+            'organization_name': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: Odylop Wedding Planner',
+                'maxlength': '120',
+            }),
+            'brand_tagline': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: Wedding Planner & Organizer · Bandung',
+                'maxlength': '120',
+            }),
+            'brand_contact': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: WA 0812-3456-7890 · @namawonya',
+                'maxlength': '120',
+            }),
+            'brand_accent': forms.HiddenInput(),
+        }
+
+    def clean_organization_name(self):
+        val = (self.cleaned_data.get('organization_name') or '').strip()
+        if not val:
+            raise forms.ValidationError('Nama WO / brand wajib diisi.')
+        return val
+
+    def clean_brand_logo_file(self):
+        f = self.cleaned_data.get('brand_logo_file')
+        if not f:
+            return ''
+        return process_brand_logo_upload(f)

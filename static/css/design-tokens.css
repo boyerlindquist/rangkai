@@ -291,3 +291,391 @@
   --wp-selection-bg: rgba(34, 168, 123, 0.28);
   --wp-selection-text: #ffffff;
 }
+
+/* ==========================================================================
+   WO WHITELABEL ACCENT PALETTES (Level 1 Co-Branding · Light & Dark Safe)
+   ========================================================================== */
+[data-brand-accent="rose"] {
+  --primary: #b54865;
+  --primary-hover: #973851;
+  --primary-light: #d15e7d;
+  --primary-soft: rgba(181, 72, 101, 0.09);
+  --primary-border: rgba(181, 72, 101, 0.22);
+  --primary-gradient: linear-gradient(180deg, #c95877 0%, #a03d58 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(160, 61, 88, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(160, 61, 88, 0.34);
+  --ring: #b54865;
+  --ring-soft: rgba(181, 72, 101, 0.18);
+  --sidebar-primary: #b54865;
+  --sidebar-ring: #b54865;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(181, 72, 101, 0.14);
+}
+[data-theme="dark"][data-brand-accent="rose"] {
+  --primary: #e06b89;
+  --primary-hover: #ec829d;
+  --primary-light: #f49bb2;
+  --primary-foreground: #240710;
+  --primary-soft: rgba(224, 107, 137, 0.15);
+  --primary-border: rgba(224, 107, 137, 0.30);
+  --primary-gradient: linear-gradient(180deg, #e57794 0%, #bf4d6b 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(181, 72, 101, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(224, 107, 137, 0.42);
+  --ring: #e06b89;
+  --ring-soft: rgba(224, 107, 137, 0.28);
+  --sidebar-primary: #e06b89;
+  --sidebar-primary-foreground: #240710;
+  --sidebar-ring: #e06b89;
+}
+
+[data-brand-accent="navy"] {
+  --primary: #1e4b85;
+  --primary-hover: #163a69;
+  --primary-light: #2b64ad;
+  --primary-soft: rgba(30, 75, 133, 0.09);
+  --primary-border: rgba(30, 75, 133, 0.22);
+  --primary-gradient: linear-gradient(180deg, #275da1 0%, #194073 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(25, 64, 115, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(25, 64, 115, 0.34);
+  --ring: #1e4b85;
+  --ring-soft: rgba(30, 75, 133, 0.18);
+  --sidebar-primary: #1e4b85;
+  --sidebar-ring: #1e4b85;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(30, 75, 133, 0.14);
+}
+[data-theme="dark"][data-brand-accent="navy"] {
+  --primary: #5294e2;
+  --primary-hover: #6aa4e8;
+  --primary-light: #8cbaf0;
+  --primary-foreground: #061426;
+  --primary-soft: rgba(82, 148, 226, 0.16);
+  --primary-border: rgba(82, 148, 226, 0.30);
+  --primary-gradient: linear-gradient(180deg, #5c9de8 0%, #2f6db8 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(30, 75, 133, 0.38);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(82, 148, 226, 0.42);
+  --ring: #5294e2;
+  --ring-soft: rgba(82, 148, 226, 0.28);
+  --sidebar-primary: #5294e2;
+  --sidebar-primary-foreground: #061426;
+  --sidebar-ring: #5294e2;
+}
+
+[data-brand-accent="gold"] {
+  --primary: #9e6e1b;
+  --primary-hover: #815813;
+  --primary-light: #be892b;
+  --primary-soft: rgba(158, 110, 27, 0.10);
+  --primary-border: rgba(158, 110, 27, 0.24);
+  --primary-gradient: linear-gradient(180deg, #b88326 0%, #8e6116 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(142, 97, 22, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(142, 97, 22, 0.34);
+  --ring: #9e6e1b;
+  --ring-soft: rgba(158, 110, 27, 0.18);
+  --sidebar-primary: #9e6e1b;
+  --sidebar-ring: #9e6e1b;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(158, 110, 27, 0.14);
+}
+[data-theme="dark"][data-brand-accent="gold"] {
+  --primary: #d9a441;
+  --primary-hover: #e5b459;
+  --primary-light: #f0ca7d;
+  --primary-foreground: #211503;
+  --primary-soft: rgba(217, 164, 65, 0.16);
+  --primary-border: rgba(217, 164, 65, 0.30);
+  --primary-gradient: linear-gradient(180deg, #dfac4c 0%, #b58225 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(158, 110, 27, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(217, 164, 65, 0.42);
+  --ring: #d9a441;
+  --ring-soft: rgba(217, 164, 65, 0.28);
+  --sidebar-primary: #d9a441;
+  --sidebar-primary-foreground: #211503;
+  --sidebar-ring: #d9a441;
+}
+
+[data-brand-accent="plum"] {
+  --primary: #73388c;
+  --primary-hover: #5c2a71;
+  --primary-light: #8e4cac;
+  --primary-soft: rgba(115, 56, 140, 0.09);
+  --primary-border: rgba(115, 56, 140, 0.22);
+  --primary-gradient: linear-gradient(180deg, #8645a3 0%, #632f7a 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(99, 47, 122, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(99, 47, 122, 0.34);
+  --ring: #73388c;
+  --ring-soft: rgba(115, 56, 140, 0.18);
+  --sidebar-primary: #73388c;
+  --sidebar-ring: #73388c;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(115, 56, 140, 0.14);
+}
+[data-theme="dark"][data-brand-accent="plum"] {
+  --primary: #b777d6;
+  --primary-hover: #c58ce0;
+  --primary-light: #d7abec;
+  --primary-foreground: #1b0824;
+  --primary-soft: rgba(183, 119, 214, 0.16);
+  --primary-border: rgba(183, 119, 214, 0.30);
+  --primary-gradient: linear-gradient(180deg, #bf82dd 0%, #8f4fae 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(115, 56, 140, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(183, 119, 214, 0.42);
+  --ring: #b777d6;
+  --ring-soft: rgba(183, 119, 214, 0.28);
+  --sidebar-primary: #b777d6;
+  --sidebar-primary-foreground: #1b0824;
+  --sidebar-ring: #b777d6;
+}
+
+[data-brand-accent="slate"] {
+  --primary: #334155;
+  --primary-hover: #1e293b;
+  --primary-light: #475569;
+  --primary-soft: rgba(51, 65, 85, 0.09);
+  --primary-border: rgba(51, 65, 85, 0.22);
+  --primary-gradient: linear-gradient(180deg, #43536b 0%, #273447 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(39, 52, 71, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(39, 52, 71, 0.34);
+  --ring: #334155;
+  --ring-soft: rgba(51, 65, 85, 0.18);
+  --sidebar-primary: #334155;
+  --sidebar-ring: #334155;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(51, 65, 85, 0.14);
+}
+[data-theme="dark"][data-brand-accent="slate"] {
+  --primary: #94a3b8;
+  --primary-hover: #cbd5e1;
+  --primary-light: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --primary-soft: rgba(148, 163, 184, 0.16);
+  --primary-border: rgba(148, 163, 184, 0.30);
+  --primary-gradient: linear-gradient(180deg, #a6b4c7 0%, #64748b 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(51, 65, 85, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(148, 163, 184, 0.40);
+  --ring: #94a3b8;
+  --ring-soft: rgba(148, 163, 184, 0.28);
+  --sidebar-primary: #94a3b8;
+  --sidebar-primary-foreground: #0f172a;
+  --sidebar-ring: #94a3b8;
+}
+
+[data-brand-accent="sage"] {
+  --primary: #4f7a65;
+  --primary-hover: #3e6351;
+  --primary-light: #65947d;
+  --primary-soft: rgba(79, 122, 101, 0.10);
+  --primary-border: rgba(79, 122, 101, 0.24);
+  --primary-gradient: linear-gradient(180deg, #5e8d76 0%, #446b58 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(68, 107, 88, 0.24);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(68, 107, 88, 0.32);
+  --ring: #4f7a65;
+  --ring-soft: rgba(79, 122, 101, 0.20);
+  --sidebar-primary: #4f7a65;
+  --sidebar-ring: #4f7a65;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(79, 122, 101, 0.14);
+}
+[data-theme="dark"][data-brand-accent="sage"] {
+  --primary: #7eb097;
+  --primary-hover: #94c2ab;
+  --primary-light: #b0d6c3;
+  --primary-foreground: #0c1f16;
+  --primary-soft: rgba(126, 176, 151, 0.16);
+  --primary-border: rgba(126, 176, 151, 0.30);
+  --primary-gradient: linear-gradient(180deg, #88ba9f 0%, #5b8b73 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(79, 122, 101, 0.34);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(126, 176, 151, 0.40);
+  --ring: #7eb097;
+  --ring-soft: rgba(126, 176, 151, 0.28);
+  --sidebar-primary: #7eb097;
+  --sidebar-primary-foreground: #0c1f16;
+  --sidebar-ring: #7eb097;
+}
+
+[data-brand-accent="teal"] {
+  --primary: #0d7490;
+  --primary-hover: #0a5c73;
+  --primary-light: #1692b3;
+  --primary-soft: rgba(13, 116, 144, 0.09);
+  --primary-border: rgba(13, 116, 144, 0.22);
+  --primary-gradient: linear-gradient(180deg, #138aab 0%, #0b647d 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(11, 100, 125, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(11, 100, 125, 0.34);
+  --ring: #0d7490;
+  --ring-soft: rgba(13, 116, 144, 0.18);
+  --sidebar-primary: #0d7490;
+  --sidebar-ring: #0d7490;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(13, 116, 144, 0.14);
+}
+[data-theme="dark"][data-brand-accent="teal"] {
+  --primary: #38b2d1;
+  --primary-hover: #53c1dd;
+  --primary-light: #7ed4ea;
+  --primary-foreground: #041d26;
+  --primary-soft: rgba(56, 178, 209, 0.15);
+  --primary-border: rgba(56, 178, 209, 0.30);
+  --primary-gradient: linear-gradient(180deg, #43bcd9 0%, #1989a8 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(13, 116, 144, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(56, 178, 209, 0.42);
+  --ring: #38b2d1;
+  --ring-soft: rgba(56, 178, 209, 0.28);
+  --sidebar-primary: #38b2d1;
+  --sidebar-primary-foreground: #041d26;
+  --sidebar-ring: #38b2d1;
+}
+
+[data-brand-accent="indigo"] {
+  --primary: #4348a8;
+  --primary-hover: #353a8c;
+  --primary-light: #5c62c7;
+  --primary-soft: rgba(67, 72, 168, 0.09);
+  --primary-border: rgba(67, 72, 168, 0.22);
+  --primary-gradient: linear-gradient(180deg, #545ac0 0%, #393e96 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(57, 62, 150, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(57, 62, 150, 0.34);
+  --ring: #4348a8;
+  --ring-soft: rgba(67, 72, 168, 0.18);
+  --sidebar-primary: #4348a8;
+  --sidebar-ring: #4348a8;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(67, 72, 168, 0.14);
+}
+[data-theme="dark"][data-brand-accent="indigo"] {
+  --primary: #818cf8;
+  --primary-hover: #9ba4fa;
+  --primary-light: #b8befc;
+  --primary-foreground: #0e1033;
+  --primary-soft: rgba(129, 140, 248, 0.16);
+  --primary-border: rgba(129, 140, 248, 0.30);
+  --primary-gradient: linear-gradient(180deg, #8b95fa 0%, #5a62cf 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(67, 72, 168, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(129, 140, 248, 0.42);
+  --ring: #818cf8;
+  --ring-soft: rgba(129, 140, 248, 0.28);
+  --sidebar-primary: #818cf8;
+  --sidebar-primary-foreground: #0e1033;
+  --sidebar-ring: #818cf8;
+}
+
+[data-brand-accent="burgundy"] {
+  --primary: #8f243e;
+  --primary-hover: #731b31;
+  --primary-light: #b03352;
+  --primary-soft: rgba(143, 36, 62, 0.09);
+  --primary-border: rgba(143, 36, 62, 0.22);
+  --primary-gradient: linear-gradient(180deg, #a62d4b 0%, #7c1e35 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(124, 30, 53, 0.28);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(124, 30, 53, 0.36);
+  --ring: #8f243e;
+  --ring-soft: rgba(143, 36, 62, 0.18);
+  --sidebar-primary: #8f243e;
+  --sidebar-ring: #8f243e;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(143, 36, 62, 0.14);
+}
+[data-theme="dark"][data-brand-accent="burgundy"] {
+  --primary: #d95b78;
+  --primary-hover: #e6738e;
+  --primary-light: #f095aa;
+  --primary-foreground: #26060e;
+  --primary-soft: rgba(217, 91, 120, 0.16);
+  --primary-border: rgba(217, 91, 120, 0.30);
+  --primary-gradient: linear-gradient(180deg, #de6682 0%, #a8324e 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(143, 36, 62, 0.38);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(217, 91, 120, 0.42);
+  --ring: #d95b78;
+  --ring-soft: rgba(217, 91, 120, 0.28);
+  --sidebar-primary: #d95b78;
+  --sidebar-primary-foreground: #26060e;
+  --sidebar-ring: #d95b78;
+}
+
+[data-brand-accent="terracotta"] {
+  --primary: #b85535;
+  --primary-hover: #994327;
+  --primary-light: #d46d4c;
+  --primary-soft: rgba(184, 85, 53, 0.09);
+  --primary-border: rgba(184, 85, 53, 0.22);
+  --primary-gradient: linear-gradient(180deg, #cc6443 0%, #a3482b 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(163, 72, 43, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(163, 72, 43, 0.34);
+  --ring: #b85535;
+  --ring-soft: rgba(184, 85, 53, 0.18);
+  --sidebar-primary: #b85535;
+  --sidebar-ring: #b85535;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(184, 85, 53, 0.14);
+}
+[data-theme="dark"][data-brand-accent="terracotta"] {
+  --primary: #e58363;
+  --primary-hover: #ee977a;
+  --primary-light: #f5b39d;
+  --primary-foreground: #260e06;
+  --primary-soft: rgba(229, 131, 99, 0.16);
+  --primary-border: rgba(229, 131, 99, 0.30);
+  --primary-gradient: linear-gradient(180deg, #ea8d6e 0%, #c05b3a 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(184, 85, 53, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(229, 131, 99, 0.42);
+  --ring: #e58363;
+  --ring-soft: rgba(229, 131, 99, 0.28);
+  --sidebar-primary: #e58363;
+  --sidebar-primary-foreground: #260e06;
+  --sidebar-ring: #e58363;
+}
+
+[data-brand-accent="mocha"] {
+  --primary: #7a543e;
+  --primary-hover: #624230;
+  --primary-light: #966b52;
+  --primary-soft: rgba(122, 84, 62, 0.10);
+  --primary-border: rgba(122, 84, 62, 0.24);
+  --primary-gradient: linear-gradient(180deg, #8c634b 0%, #6b4935 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(107, 73, 53, 0.26);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 12px rgba(107, 73, 53, 0.34);
+  --ring: #7a543e;
+  --ring-soft: rgba(122, 84, 62, 0.18);
+  --sidebar-primary: #7a543e;
+  --sidebar-ring: #7a543e;
+  --wp-sage-main: var(--primary);
+  --wp-sage-dark: var(--primary-hover);
+  --wp-sage-light: var(--primary-light);
+  --wp-selection-bg: rgba(122, 84, 62, 0.14);
+}
+[data-theme="dark"][data-brand-accent="mocha"] {
+  --primary: #c09176;
+  --primary-hover: #cfa58d;
+  --primary-light: #e0bfac;
+  --primary-foreground: #21130b;
+  --primary-soft: rgba(192, 145, 118, 0.16);
+  --primary-border: rgba(192, 145, 118, 0.30);
+  --primary-gradient: linear-gradient(180deg, #c79a80 0%, #94684f 100%);
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(122, 84, 62, 0.36);
+  --primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(192, 145, 118, 0.42);
+  --ring: #c09176;
+  --ring-soft: rgba(192, 145, 118, 0.28);
+  --sidebar-primary: #c09176;
+  --sidebar-primary-foreground: #21130b;
+  --sidebar-ring: #c09176;
+}

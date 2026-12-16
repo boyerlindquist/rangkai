@@ -1,12 +1,25 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Gabung Workspace | Rangkai.click{% endblock %}
+{% block title %}{% if wo_brand %}Gabung Workspace | {{ wo_brand.name }}{% else %}Gabung Workspace | Rangkai.click{% endif %}{% endblock %}
 
 {% block body %}
 <div class="auth-page">
   <div class="auth-card fade-in">
     <div class="auth-brand">
       <div style="display: flex; justify-content: center; margin-bottom: 14px;">
+        {% if wo_brand %}
+        <div class="wo-auth-brand-lockup">
+          {% if wo_brand.logo_url %}
+          <img src="{{ wo_brand.logo_url }}" alt="{{ wo_brand.name }}" class="wo-auth-logo-img" />
+          {% else %}
+          <span class="wo-auth-monogram">{{ wo_brand.initials }}</span>
+          {% endif %}
+          <div style="text-align:left;min-width:0;">
+            <div class="wo-auth-brand-name">{{ wo_brand.name }}</div>
+            {% if wo_brand.tagline %}<div class="wo-auth-brand-sub">{{ wo_brand.tagline }}</div>{% endif %}
+          </div>
+        </div>
+        {% else %}
         <a href="{% url 'core:landing' %}" class="brand-lockup is-lg" aria-label="Rangkai.click">
           <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
           <span class="brand-lockup-text">
@@ -14,9 +27,10 @@
             <span class="brand-lockup-tld">.click</span>
           </span>
         </a>
+        {% endif %}
       </div>
       <h1>Gabung Workspace</h1>
-      <p>Masukkan kode undangan 8 karakter dari pasangan atau WO Anda untuk bergabung tanpa biaya tambahan.</p>
+      <p>{% if wo_brand %}Konfirmasi kode undangan dari <strong>{{ wo_brand.name }}</strong> untuk masuk ke portal persiapan pernikahan Anda secara gratis.{% else %}Masukkan kode undangan 8 karakter dari pasangan atau WO Anda untuk bergabung tanpa biaya tambahan.{% endif %}</p>
     </div>
 
     {% if invite_preview %}
@@ -63,6 +77,9 @@
       <a href="{% url 'core:onboarding' %}">Kembali ke Pilihan Paket</a>
       <a href="{% url 'core:logout' %}">Keluar (@{{ request.user.username }})</a>
     </div>
+    {% if wo_brand and not wo_brand.hide_rangkai_branding %}
+    <div class="wo-auth-powered">Didukung oleh <a href="{% url 'core:landing' %}" target="_blank" rel="noopener">Rangkai.click</a></div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

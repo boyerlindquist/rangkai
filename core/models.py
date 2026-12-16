@@ -46,6 +46,20 @@ class AccountProfile(models.Model):
         ('pending', 'Menunggu Pembayaran'),
         ('expired', 'Kedaluwarsa'),
     ]
+    BRAND_ACCENT_CHOICES = [
+        ('emerald', 'Emerald (Default)'),
+        ('sage', 'Soft Sage'),
+        ('teal', 'Ocean Teal'),
+        ('navy', 'Midnight Navy'),
+        ('indigo', 'Royal Indigo'),
+        ('plum', 'Royal Plum'),
+        ('rose', 'Dusty Rose'),
+        ('burgundy', 'Wine Burgundy'),
+        ('terracotta', 'Terracotta'),
+        ('gold', 'Champagne Gold'),
+        ('mocha', 'Warm Mocha'),
+        ('slate', 'Charcoal'),
+    ]
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -62,6 +76,34 @@ class AccountProfile(models.Model):
         'Nama WO / Organisasi',
         max_length=120,
         blank=True,
+    )
+    brand_tagline = models.CharField(
+        'Tagline Brand WO',
+        max_length=120,
+        blank=True,
+        help_text='Contoh: Wedding Planner & Organizer · Jakarta',
+    )
+    brand_contact = models.CharField(
+        'Kontak Brand WO (WA / IG / Web)',
+        max_length=120,
+        blank=True,
+        help_text='Ditampilkan pada header/footer dokumen Rundown cetak.',
+    )
+    brand_accent = models.CharField(
+        'Warna Aksen Brand',
+        max_length=20,
+        choices=BRAND_ACCENT_CHOICES,
+        default='emerald',
+    )
+    brand_logo_data = models.TextField(
+        'Logo Brand WO (Data URI)',
+        blank=True,
+        help_text='Logo PNG terkompresi (maks. 256x256px) untuk whitelabel workspace & PDF.',
+    )
+    hide_rangkai_branding = models.BooleanField(
+        'Sembunyikan Badge Powered by Rangkai',
+        default=False,
+        help_text='Khusus paket WO Whitelabel Pro (diatur oleh Platform Admin).',
     )
     project_quota = models.PositiveIntegerField(
         'Kuota Project Aktif',
@@ -91,6 +133,40 @@ class AccountProfile(models.Model):
     @property
     def is_wo_account(self):
         return self.account_type == 'wo_manager'
+
+    @property
+    def has_brand_logo(self):
+        return bool(self.brand_logo_data and self.brand_logo_data.startswith('data:image/'))
+
+    @property
+    def brand_logo_url(self):
+        if not self.has_brand_logo or not self.pk:
+            return ''
+        ts = int(self.updated_at.timestamp()) if self.updated_at else 1
+        return f'/brand-logo/{self.pk}/?v={ts}'
+
+    def to_brand_dict(self):
+        """Return structured whitelabel branding dictionary for templates & PDF exports."""
+        name = (self.organization_name or '').strip()
+        if not name and not self.has_brand_logo and self.brand_accent == 'emerald':
+            return None
+        display_name = name or self.user.username
+        words = [w for w in display_name.split() if w]
+        if len(words) >= 2:
+            initials = (words[0][0] + words[1][0]).upper()
+        else:
+            initials = display_name[:2].upper()
+        return {
+            'profile_id': self.pk,
+            'name': display_name,
+            'initials': initials,
+            'tagline': (self.brand_tagline or '').strip(),
+            'contact': (self.brand_contact or '').strip(),
+            'accent': self.brand_accent or 'emerald',
+            'logo_url': self.brand_logo_url,
+            'logo_data': self.brand_logo_data if self.has_brand_logo else '',
+            'hide_rangkai_branding': bool(self.hide_rangkai_branding),
+        }
 
     @property
     def active_managed_count(self):
@@ -129,6 +205,34 @@ def get_or_create_profile(user):
         profile.project_quota = 0
         profile.save(update_fields=['account_type', 'project_quota'])
     return profile
+
+
+def resolve_wo_brand(wedding=None, viewer_profile=None):
+    """
+    Resolve active Level-1 Whitelabel WO branding dictionary for a wedding workspace
+    or WO Portal view. Returns None for regular couple-only workspaces.
+    """
+    wo_profile = None
+    if wedding is not None:
+        if getattr(wedding, 'managed_by_id', None):
+            wo_profile = AccountProfile.objects.select_related('user').filter(
+                user_id=wedding.managed_by_id,
+            ).first()
+        if wo_profile is None:
+            wo_member = (
+                WeddingMembership.objects
+                .filter(wedding=wedding, role='wo_manager')
+                .select_related('user__profile')
+                .first()
+            )
+            if wo_member is not None:
+                wo_profile = getattr(wo_member.user, 'profile', None)
+    if wo_profile is None and viewer_profile is not None and viewer_profile.is_wo_account:
+        wo_profile = viewer_profile
+
+    if wo_profile is None:
+        return None
+    return wo_profile.to_brand_dict()
 
 
 class Wedding(models.Model):
@@ -484,6 +588,12 @@ class ActivationCode(models.Model):
         decimal_places=0,
         default=99000,
     )
+    project_quota = models.PositiveIntegerField(
+        'Kuota Project',
+        null=True,
+        blank=True,
+        help_text='Kosongkan untuk default paket (10 untuk WO, 1 untuk Pengantin). Isi 0 untuk Tak Terbatas.',
+    )
     status = models.CharField(
         'Status',
         max_length=16,
@@ -535,6 +645,12 @@ class ActivationCode(models.Model):
     @staticmethod
     def normalize_code(raw_code):
         return (raw_code or '').strip().upper().replace(' ', '')
+
+    @property
+    def effective_quota(self):
+        if self.project_quota is not None:
+            return self.project_quota
+        return 10 if self.plan_type == 'wo_manager' else 1
 
     def save(self, *args, **kwargs):
         self.code = self.normalize_code(self.code) or generate_activation_code()

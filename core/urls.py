@@ -68,6 +68,9 @@ urlpatterns = [
     # WO Portal (WO Manager & Admin)
     path('wo/', views.wo_portal_view, name='wo_portal'),
     path('wo/create-project/', views.wo_create_project_view, name='wo_create_project'),
+    path('wo/branding/', views.wo_update_branding_view, name='wo_update_branding'),
+    path('wo/project/<int:pk>/toggle-status/', views.wo_toggle_project_status_view, name='wo_toggle_project_status'),
+    path('brand-logo/<int:profile_id>/', views.brand_logo_view, name='brand_logo'),
 
     # Platform Admin Console (ALL access)
     path('platform-admin/', views.admin_console_view, name='admin_console'),
