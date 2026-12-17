@@ -1845,6 +1845,75 @@ class WOWhitelabelAndFlowTests(TestCase):
         self.wo_profile.refresh_from_db()
         self.assertEqual(self.wo_profile.project_quota, 8)
 
+    def test_admin_outreach_crm_flow(self):
+        from core.models import ActivationCode, OutreachLead
+
+        admin_user = User.objects.create_superuser('outreach_adm', 'outreach@rangkai.click', 'AdminPass123!')
+        AccountProfile.objects.create(user=admin_user, account_type='admin', project_quota=0, plan_status='active')
+        self.client.login(username='outreach_adm', password='AdminPass123!')
+
+        # 1. Add a manual WO lead via Admin Console
+        r_add = self.client.post(reverse('core:admin_console'), {
+            'action': 'outreach_add',
+            'name': 'Seruni Planner',
+            'city': 'Bandung',
+            'phone': '0812-8899-7766',
+            'source_platform': 'Instagram',
+            'ig_handle': 'seruni.wedding',
+            'notes': 'PIC: Ci Seruni',
+        })
+        self.assertRedirects(r_add, f"{reverse('core:admin_console')}?tab=outreach")
+        lead = OutreachLead.objects.get(name='Seruni Planner')
+        self.assertEqual(lead.phone, '+6281288997766')
+        self.assertEqual(lead.wa_digits, '6281288997766')
+        self.assertEqual(lead.ig_handle, '@seruni.wedding')
+
+        # 2. AJAX quick-update marks sent and saves notes without reload
+        r_upd = self.client.post(
+            reverse('core:admin_outreach_update', args=[lead.pk]),
+            data='{"mark_sent": true, "notes": "Tanya pricelist!"}',
+            content_type='application/json',
+        )
+        self.assertEqual(r_upd.status_code, 200)
+        self.assertTrue(r_upd.json()['ok'])
+        lead.refresh_from_db()
+        self.assertEqual(lead.status, 'sent')
+        self.assertIsNotNone(lead.sent_at)
+        self.assertEqual(lead.notes, 'Tanya pricelist!')
+
+        # 3. 1-click generate free 2-project WO code linked to lead
+        r_code = self.client.post(reverse('core:admin_console'), {
+            'action': 'outreach_generate_code',
+            'lead_id': lead.pk,
+            'quota': '2',
+        })
+        self.assertRedirects(r_code, f"{reverse('core:admin_console')}?tab=outreach")
+        lead.refresh_from_db()
+        self.assertIsNotNone(lead.activation_code)
+        self.assertEqual(lead.activation_code.plan_type, 'wo_manager')
+        self.assertEqual(lead.activation_code.project_quota, 2)
+        self.assertEqual(lead.status, 'replied')
+
+        # 4. Outreach tab renders cleanly with lead data and 1-tab WA launcher
+        r_page = self.client.get(f"{reverse('core:admin_console')}?tab=outreach")
+        self.assertEqual(r_page.status_code, 200)
+        self.assertContains(r_page, 'Outreach WO')
+        self.assertContains(r_page, 'Seruni Planner')
+        self.assertContains(r_page, lead.activation_code.code)
+        self.assertContains(r_page, 'rangkai_wa_tab')
+
+        # 5. When WO redeems the generated code, OutreachLead auto-syncs to 'activated'
+        wo_new = User.objects.create_user('seruni_real', 'real@seruni.id', 'Pass1234!')
+        AccountProfile.objects.create(user=wo_new, account_type='couple', project_quota=0, plan_status='pending')
+        c_wo = Client()
+        c_wo.login(username='seruni_real', password='Pass1234!')
+        c_wo.post(reverse('core:redeem_code'), {
+            'code': lead.activation_code.code,
+            'organization_name': 'Seruni Planner',
+        })
+        lead.refresh_from_db()
+        self.assertEqual(lead.status, 'activated')
+
 
 
 

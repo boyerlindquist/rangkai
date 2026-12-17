@@ -694,3 +694,85 @@ class ActivationCode(models.Model):
         self.code = self.normalize_code(self.code) or generate_activation_code()
         self.locked_email = (self.locked_email or '').strip().lower()
         super().save(*args, **kwargs)
+
+
+class OutreachLead(models.Model):
+    """B2B Wedding Organizer outreach CRM lead managed privately in Platform Admin Console."""
+    STATUS_CHOICES = [
+        ('new', 'Belum Dikirim'),
+        ('sent', 'Terkirim'),
+        ('replied', 'Dibalas'),
+        ('pitching', 'Demo / Pitching'),
+        ('activated', 'Sudah Aktif'),
+        ('declined', 'Skip / Tolak'),
+    ]
+
+    name = models.CharField('Nama WO', max_length=160)
+    city = models.CharField('Kota', max_length=60, blank=True)
+    source_platform = models.CharField('Sumber Platform', max_length=60, default='Instagram')
+    phone = models.CharField('Nomor WA', max_length=24, blank=True)
+    wa_link = models.URLField('Link WA', max_length=255, blank=True)
+    ig_handle = models.CharField('Instagram', max_length=80, blank=True)
+    tt_handle = models.CharField('TikTok', max_length=80, blank=True)
+    web_link = models.URLField('Website / Link Bio', max_length=300, blank=True)
+    followers = models.PositiveIntegerField('Followers', null=True, blank=True)
+    status = models.CharField('Status Outreach', max_length=20, choices=STATUS_CHOICES, default='new')
+    notes = models.TextField('Catatan', blank=True)
+    sent_at = models.DateTimeField('Waktu Kirim', null=True, blank=True)
+    activation_code = models.ForeignKey(
+        ActivationCode,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='outreach_leads',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Prospek Outreach WO'
+        verbose_name_plural = 'Prospek Outreach WO'
+        ordering = ['id']
+
+    def __str__(self):
+        return f"{self.name} ({self.city or '-'}) [{self.get_status_display()}]"
+
+    @staticmethod
+    def normalize_phone(raw_phone):
+        import re
+        digits = re.sub(r'\D', '', (raw_phone or '').lstrip("'"))
+        if digits.startswith('0'):
+            digits = '62' + digits[1:]
+        elif digits.startswith('8'):
+            digits = '62' + digits
+        if digits.startswith('628') and 10 <= len(digits) <= 15:
+            return '+' + digits, f'https://wa.me/{digits}'
+        return '', ''
+
+    @property
+    def wa_digits(self):
+        import re
+        digits = re.sub(r'\D', '', self.phone or '')
+        if digits.startswith('628') and 10 <= len(digits) <= 15:
+            return digits
+        return ''
+
+    @property
+    def has_wa(self):
+        return bool(self.wa_digits or self.wa_link)
+
+    @property
+    def brand_ref(self):
+        import re
+        clean = re.sub(r"[^\w\s&.\-']", '', (self.name or '')).strip()
+        generic = {
+            'wedding planner & organizer', 'wedding planner & organizer jakarta',
+            'wedding planner & organizer jogja', 'wedding organizer jogja',
+            'wedding organizer surabaya', 'wedding organizer bandung',
+            'wedding planner jakarta', 'wedding planner bandung',
+            'wedding planner surabaya', 'wedding planner jogja',
+        }
+        if not clean or clean.lower() in generic or len(clean) > 40:
+            handle = (self.ig_handle or self.tt_handle or '').strip()
+            return handle or 'WO kakak'
+        return clean

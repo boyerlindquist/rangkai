@@ -75,6 +75,7 @@ urlpatterns = [
 
     # Platform Admin Console (ALL access)
     path('platform-admin/', views.admin_console_view, name='admin_console'),
+    path('platform-admin/outreach/<int:pk>/update/', views.admin_outreach_update_view, name='admin_outreach_update'),
 
     # Workspace Settings & Role-Bound Invitations
     path('settings/', views.settings_view, name='settings'),

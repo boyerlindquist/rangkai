@@ -34,6 +34,7 @@ from core.models import (
     WorkspaceInvitation,
     Order,
     ActivationCode,
+    OutreachLead,
     generate_activation_code,
     get_or_create_profile,
     resolve_wo_brand,
@@ -1324,6 +1325,10 @@ def redeem_code_view(request):
                         ac.redeemed_at = now
                         ac.order = order
                         ac.save(update_fields=['status', 'redeemed_by', 'redeemed_at', 'order'])
+                        OutreachLead.objects.filter(activation_code=ac).exclude(status='activated').update(
+                            status='activated',
+                            updated_at=now,
+                        )
 
                         redeemed_order, redeemed_wedding, _ = _fulfill_paid_order(order, paid_at=now)
 
@@ -1989,6 +1994,114 @@ def admin_console_view(request):
                 q_label = 'Tak Terbatas' if new_q == 0 else f'{new_q} project'
                 messages.success(request, f'Kuota {upd_n} kode WO belum dipakai diatur menjadi {q_label}.')
             return redirect(f"{reverse('core:admin_console')}?tab=codes")
+        elif action == 'outreach_add':
+            name = (request.POST.get('name') or '').strip()
+            city = (request.POST.get('city') or '').strip()
+            source_platform = (request.POST.get('source_platform') or 'Manual').strip() or 'Manual'
+            raw_phone = (request.POST.get('phone') or '').strip()
+            phone, wa_link = OutreachLead.normalize_phone(raw_phone)
+            raw_wa = (request.POST.get('wa_link') or '').strip()
+            if not wa_link and raw_wa.startswith('http'):
+                wa_link = raw_wa
+            ig_handle = (request.POST.get('ig_handle') or '').strip()
+            if ig_handle and not ig_handle.startswith('@'):
+                ig_handle = '@' + ig_handle
+            tt_handle = (request.POST.get('tt_handle') or '').strip()
+            if tt_handle and not tt_handle.startswith('@'):
+                tt_handle = '@' + tt_handle
+            notes = (request.POST.get('notes') or '').strip()
+            if not name:
+                messages.error(request, 'Nama WO wajib diisi.')
+            else:
+                OutreachLead.objects.create(
+                    name=name[:160],
+                    city=city[:60],
+                    source_platform=source_platform[:60],
+                    phone=phone,
+                    wa_link=wa_link[:255],
+                    ig_handle=ig_handle[:80],
+                    tt_handle=tt_handle[:80],
+                    notes=notes,
+                )
+                messages.success(request, f'Prospek "{name}" berhasil ditambahkan ke Outreach WO.')
+            return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+        elif action == 'outreach_import_csv':
+            uploaded = request.FILES.get('csv_file')
+            if not uploaded:
+                messages.error(request, 'Pilih file CSV terlebih dahulu.')
+                return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+            try:
+                import csv as csv_mod
+                import io
+                decoded = uploaded.read().decode('utf-8-sig', errors='replace')
+                reader = csv_mod.DictReader(io.StringIO(decoded))
+                added, skipped = _import_outreach_csv_rows(reader)
+                messages.success(
+                    request,
+                    f'Import CSV selesai: {added} prospek baru ditambahkan ({skipped} duplikat/kosong dilewati).',
+                )
+            except Exception as exc:
+                messages.error(request, f'Gagal membaca CSV: {exc}')
+            return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+        elif action == 'outreach_generate_code':
+            lead = get_object_or_404(OutreachLead, pk=request.POST.get('lead_id'))
+            if lead.activation_code and lead.activation_code.status == 'unused':
+                messages.info(request, f'Kode gratis untuk {lead.name} sudah tersedia: {lead.activation_code.code}')
+            else:
+                try:
+                    quota = max(1, int(request.POST.get('quota') or 2))
+                except (TypeError, ValueError):
+                    quota = 2
+                ac = None
+                for _attempt in range(10):
+                    candidate = generate_activation_code()
+                    if not ActivationCode.objects.filter(code=candidate).exists():
+                        ac = ActivationCode.objects.create(
+                            code=candidate,
+                            plan_type='wo_manager',
+                            channel='partner',
+                            amount=0,
+                            project_quota=quota,
+                            note=f'Early Partner WO - {lead.name}'[:160],
+                            created_by=request.user,
+                        )
+                        break
+                if ac:
+                    lead.activation_code = ac
+                    update_f = ['activation_code', 'updated_at']
+                    if lead.status in ('new', 'sent'):
+                        lead.status = 'replied'
+                        update_f.append('status')
+                    lead.save(update_fields=update_f)
+                    messages.success(
+                        request,
+                        f'Kode gratis {quota} project untuk {lead.name} siap: {ac.code} (bisa langsung salin dari baris prospek).',
+                    )
+            return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+        elif action == 'outreach_delete':
+            lead = get_object_or_404(OutreachLead, pk=request.POST.get('lead_id'))
+            lead_name = lead.name
+            lead.delete()
+            messages.warning(request, f'Prospek "{lead_name}" dihapus.')
+            return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+        elif action == 'outreach_bulk':
+            raw_ids = request.POST.getlist('lead_ids')
+            lead_ids = [int(x) for x in raw_ids if str(x).isdigit()]
+            bulk_op = (request.POST.get('bulk_op') or '').strip()
+            if not lead_ids:
+                messages.warning(request, 'Pilih minimal 1 prospek terlebih dahulu.')
+                return redirect(f"{reverse('core:admin_console')}?tab=outreach")
+            qs = OutreachLead.objects.filter(pk__in=lead_ids)
+            if bulk_op in dict(OutreachLead.STATUS_CHOICES):
+                upd_kwargs = {'status': bulk_op}
+                if bulk_op == 'sent':
+                    upd_kwargs['sent_at'] = timezone.now()
+                n = qs.update(**upd_kwargs)
+                messages.success(request, f'Status {n} prospek diubah menjadi {dict(OutreachLead.STATUS_CHOICES)[bulk_op]}.')
+            elif bulk_op == 'delete':
+                n, _ = qs.delete()
+                messages.warning(request, f'{n} prospek dihapus permanen.')
+            return redirect(f"{reverse('core:admin_console')}?tab=outreach")
         return redirect('core:admin_console')
 
     weddings = Wedding.objects.all().select_related('managed_by').prefetch_related('memberships__user')
@@ -2024,8 +2137,63 @@ def admin_console_view(request):
     redeemed_codes_count = ActivationCode.objects.filter(status='redeemed').count()
 
     total_revenue = Order.objects.filter(status='paid').aggregate(total=Sum('amount'))['total'] or 0
+    # Auto-sync any OutreachLead whose linked ActivationCode has been redeemed
+    OutreachLead.objects.filter(
+        activation_code__status='redeemed',
+    ).exclude(status='activated').update(status='activated', updated_at=timezone.now())
+
+    outreach_qs = list(
+        OutreachLead.objects.all()
+        .select_related('activation_code', 'activation_code__redeemed_by')
+        .order_by('id')
+    )
+    local_today = timezone.localdate()
+    outreach_cities = sorted({l.city for l in outreach_qs if l.city})
+    outreach_stats = {
+        'total': len(outreach_qs),
+        'with_wa': sum(1 for l in outreach_qs if l.has_wa),
+        'sent': sum(1 for l in outreach_qs if l.status in ('sent', 'replied', 'pitching', 'activated')),
+        'replied': sum(1 for l in outreach_qs if l.status in ('replied', 'pitching', 'activated')),
+        'activated': sum(1 for l in outreach_qs if l.status == 'activated'),
+    }
+    outreach_leads_json = json.dumps([
+        {
+            'id': l.pk,
+            'name': l.name,
+            'brand_ref': l.brand_ref,
+            'city': l.city,
+            'source': l.source_platform,
+            'phone': l.phone,
+            'wa_digits': l.wa_digits,
+            'wa_link': l.wa_link,
+            'has_wa': l.has_wa,
+            'ig_handle': l.ig_handle,
+            'tt_handle': l.tt_handle,
+            'web_link': l.web_link,
+            'followers': l.followers or 0,
+            'status': l.status,
+            'notes': l.notes,
+            'sent_at': timezone.localtime(l.sent_at).strftime('%d %b %H:%M') if l.sent_at else '',
+            'sent_is_today': (timezone.localdate(l.sent_at) == local_today) if l.sent_at else False,
+            'sent_days_ago': (local_today - timezone.localdate(l.sent_at)).days if l.sent_at else None,
+            'created_at_date': timezone.localtime(l.created_at).strftime('%d %b %Y') if l.created_at else '',
+            'created_at_time': timezone.localtime(l.created_at).strftime('%H:%M') if l.created_at else '',
+            'created_at_ts': int(l.created_at.timestamp()) if l.created_at else 0,
+            'code': l.activation_code.code if l.activation_code else '',
+            'code_status': l.activation_code.status if l.activation_code else '',
+            'code_redeemed_by': (
+                l.activation_code.redeemed_by.username
+                if (l.activation_code and l.activation_code.redeemed_by)
+                else ''
+            ),
+            'code_quota': l.activation_code.effective_quota if l.activation_code else 2,
+            'update_url': reverse('core:admin_outreach_update', kwargs={'pk': l.pk}),
+        }
+        for l in outreach_qs
+    ])
+
     initial_tab = request.GET.get('tab', 'workspaces')
-    if initial_tab not in ('workspaces', 'users', 'activation', 'codes', 'orders'):
+    if initial_tab not in ('workspaces', 'users', 'activation', 'codes', 'orders', 'outreach'):
         initial_tab = 'workspaces'
 
     return render(request, 'core/admin_console.html', {
@@ -2047,7 +2215,143 @@ def admin_console_view(request):
         'total_wo': AccountProfile.objects.filter(account_type='wo_manager').count(),
         'total_revenue': total_revenue,
         'account_type_choices': AccountProfile.ACCOUNT_TYPE_CHOICES,
+        'outreach_stats': outreach_stats,
+        'outreach_cities': outreach_cities,
+        'outreach_leads_json': outreach_leads_json,
+        'outreach_status_choices': OutreachLead.STATUS_CHOICES,
         'initial_tab': initial_tab,
+    })
+
+
+def _import_outreach_csv_rows(reader):
+    """Import OutreachLead rows from a CSV DictReader with phone/handle deduplication."""
+    existing_phones = set(
+        OutreachLead.objects.exclude(phone='').values_list('phone', flat=True)
+    )
+    existing_igs = {
+        h.lower() for h in OutreachLead.objects.exclude(ig_handle='').values_list('ig_handle', flat=True)
+    }
+    existing_tts = {
+        h.lower() for h in OutreachLead.objects.exclude(tt_handle='').values_list('tt_handle', flat=True)
+    }
+    existing_keys = {
+        (n.lower(), c.lower())
+        for n, c in OutreachLead.objects.filter(phone='', ig_handle='', tt_handle='').values_list('name', 'city')
+    }
+    added = 0
+    skipped = 0
+    for row in reader:
+        if not row:
+            continue
+        def pick(*keys):
+            for k in keys:
+                if k in row and row[k] is not None and str(row[k]).strip():
+                    return str(row[k]).strip()
+            return ''
+
+        name = pick('Nama Wedding Planner', 'Nama WO', 'name', 'Name')
+        if not name:
+            skipped += 1
+            continue
+        city = pick('Kota', 'city', 'City')
+        source = pick('Sumber Platform', 'Sumber', 'source_platform', 'Platform') or 'Instagram'
+        raw_phone = pick('Nomor WA / Telepon', 'Nomor WA', 'phone', 'Phone', 'WA')
+        phone, wa_link = OutreachLead.normalize_phone(raw_phone)
+        raw_wa_link = pick('Link WA Langsung', 'wa_link', 'Link WA')
+        if not wa_link and raw_wa_link.startswith('http'):
+            wa_link = raw_wa_link
+
+        ig = pick('Instagram', 'ig_handle', 'IG')
+        tt = pick('TikTok', 'tt_handle')
+        web = pick('Website / Link Bio', 'Link Bio / Website', 'web_link', 'Website')
+        if web and not web.startswith('http'):
+            web = ''
+
+        foll_ig = pick('Followers IG', 'followers', 'Followers')
+        foll_tt = pick('Followers TikTok')
+        followers = None
+        for fv in (foll_ig, foll_tt):
+            if fv.isdigit():
+                followers = max(followers or 0, int(fv))
+
+        bio_note = pick('Bio / Catatan Personalisasi', 'Bio Lengkap', 'Catatan', 'notes')
+
+        is_dup = (
+            (phone and phone in existing_phones)
+            or (ig and ig.lower() in existing_igs)
+            or (tt and tt.lower() in existing_tts)
+            or (not phone and not ig and not tt and (name.lower(), city.lower()) in existing_keys)
+        )
+        if is_dup:
+            skipped += 1
+            continue
+
+        OutreachLead.objects.create(
+            name=name[:160],
+            city=city[:60],
+            source_platform=source[:60],
+            phone=phone,
+            wa_link=wa_link[:255],
+            ig_handle=ig[:80],
+            tt_handle=tt[:80],
+            web_link=web[:300],
+            followers=followers,
+            notes=bio_note[:400],
+        )
+        if phone:
+            existing_phones.add(phone)
+        if ig:
+            existing_igs.add(ig.lower())
+        if tt:
+            existing_tts.add(tt.lower())
+        if not phone and not ig and not tt:
+            existing_keys.add((name.lower(), city.lower()))
+        added += 1
+    return added, skipped
+
+
+@login_required
+@platform_admin_required
+@require_POST
+def admin_outreach_update_view(request, pk):
+    """Lightweight AJAX endpoint to update OutreachLead status/notes or mark sent without reloading."""
+    lead = get_object_or_404(OutreachLead, pk=pk)
+    try:
+        payload = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception:
+        payload = request.POST
+
+    update_fields = ['updated_at']
+    new_status = (payload.get('status') or '').strip()
+    if new_status and new_status in dict(OutreachLead.STATUS_CHOICES):
+        lead.status = new_status
+        update_fields.append('status')
+        if new_status == 'sent' and not lead.sent_at:
+            lead.sent_at = timezone.now()
+            update_fields.append('sent_at')
+    elif str(payload.get('mark_sent') or '') in ('1', 'true', 'True'):
+        if lead.status == 'new':
+            lead.status = 'sent'
+            update_fields.append('status')
+        if not lead.sent_at:
+            lead.sent_at = timezone.now()
+            update_fields.append('sent_at')
+
+    if 'notes' in payload:
+        lead.notes = str(payload.get('notes') or '').strip()
+        update_fields.append('notes')
+
+    lead.save(update_fields=list(dict.fromkeys(update_fields)))
+    local_today = timezone.localdate()
+    return JsonResponse({
+        'ok': True,
+        'id': lead.pk,
+        'status': lead.status,
+        'status_display': lead.get_status_display(),
+        'sent_at': timezone.localtime(lead.sent_at).strftime('%d %b %H:%M') if lead.sent_at else '',
+        'sent_is_today': (timezone.localdate(lead.sent_at) == local_today) if lead.sent_at else False,
+        'sent_days_ago': (local_today - timezone.localdate(lead.sent_at)).days if lead.sent_at else None,
+        'notes': lead.notes,
     })
 
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load static humanize %}
 {% block title %}Platform Admin Console | Rangkai.click{% endblock %}
 {% block breadcrumb %}Admin Console{% endblock %}
 
@@ -142,6 +142,10 @@
       <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'orders' }" @click="tab = 'orders'">
         <span>Order</span>
         <span class="bento-card-count tabular-nums">{{ orders|length }}</span>
+      </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'outreach' }" @click="tab = 'outreach'">
+        <span>Outreach WO</span>
+        <span class="bento-card-count tabular-nums">{{ outreach_stats.total }}</span>
       </button>
     </div>
   </div>
@@ -878,5 +882,667 @@
       </table>
     </div>
   </div>
+
+  <!-- TAB 6: OUTREACH WO MINI-CRM (1-Tab WA Web Launcher + Code Generator) -->
+  <div x-show="tab === 'outreach'" x-cloak x-data="outreachWorkspace()">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;">
+      <div data-slot="card" style="padding:12px 14px;">
+        <div style="font-size:0.75rem;color:var(--muted-foreground);font-weight:600;">Total Prospek</div>
+        <div class="font-mono tabular-nums" style="font-size:1.3rem;font-weight:700;margin-top:2px;" x-text="stats.total"></div>
+      </div>
+      <div data-slot="card" style="padding:12px 14px;">
+        <div style="font-size:0.75rem;color:var(--muted-foreground);font-weight:600;">Siap WA</div>
+        <div class="font-mono tabular-nums" style="font-size:1.3rem;font-weight:700;margin-top:2px;color:var(--primary);" x-text="stats.withWa"></div>
+      </div>
+      <div data-slot="card" style="padding:12px 14px;">
+        <div style="font-size:0.75rem;color:var(--muted-foreground);font-weight:600;">Sudah Dikirim</div>
+        <div class="font-mono tabular-nums" style="font-size:1.3rem;font-weight:700;margin-top:2px;" x-text="stats.sent"></div>
+      </div>
+      <div data-slot="card" style="padding:12px 14px;">
+        <div style="font-size:0.75rem;color:var(--muted-foreground);font-weight:600;">Dibalas / Pitching</div>
+        <div class="font-mono tabular-nums" style="font-size:1.3rem;font-weight:700;margin-top:2px;color:var(--warning);" x-text="stats.replied"></div>
+      </div>
+      <div data-slot="card" style="padding:12px 14px;">
+        <div style="font-size:0.75rem;color:var(--muted-foreground);font-weight:600;">Sudah Aktif</div>
+        <div class="font-mono tabular-nums" style="font-size:1.3rem;font-weight:700;margin-top:2px;color:var(--primary);" x-text="stats.activated"></div>
+      </div>
+    </div>
+
+    <!-- Action Toolbar: Copy Poster, Edit Templates, Add Lead, Import CSV -->
+    <div data-slot="card" style="margin-bottom:14px;">
+      <div data-slot="card-content" style="padding:14px 16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="copyPosterToClipboard()" :disabled="posterState === 'loading'">
+              <i data-lucide="image"></i>
+              <span x-text="posterState === 'copied' ? 'Poster Tersalin! (Ctrl+V di WA)' : (posterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster WA ke Clipboard')"></span>
+            </button>
+            <a href="{% static 'img/outreach/poster_wo_early_partner_wa.png' %}" download="poster_wo_rangkai.png" data-slot="button" data-variant="ghost" data-size="sm" title="Unduh poster PNG">
+              <i data-lucide="download"></i> Unduh Poster
+            </a>
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showTemplates = !showTemplates">
+              <i data-lucide="file-text"></i> Edit Template Pesan
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="font-mono"
+              :style="(stats.sentToday >= 15 ? 'background:var(--warning-soft);color:var(--warning);border:1px solid var(--warning-border);' : 'background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-border);') + 'font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;'"
+              :title="stats.sentToday >= 15 ? 'Sudah mencapai batas aman harian 15 WA, lanjutkan besok agar nomor tetap aman' : 'Target aman harian outreach WA: 10-15 WO per hari'"
+              x-text="'Hari ini: ' + stats.sentToday + ' / 15 WA'"></span>
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showImportCsv = !showImportCsv; if (showImportCsv) showAddLead = false;">
+              <i data-lucide="upload"></i> Import CSV
+            </button>
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showAddLead = !showAddLead; if (showAddLead) showImportCsv = false;">
+              <i data-lucide="plus"></i> Tambah Prospek
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Replies Strip (1-click copy for frequent WO responses) -->
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <span style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);">Balasan Cepat:</span>
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" style="height:28px;font-size:0.75rem;" @click="copyQuickReply('pricelist')">
+            <i data-lucide="tag" style="width:12px;height:12px;"></i>
+            <span x-text="copiedId === 'qr-pricelist' ? 'Pricelist Tersalin!' : 'Copy Pricelist Early Bird'"></span>
+          </button>
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" style="height:28px;font-size:0.75rem;" @click="copyQuickReply('whatis')">
+            <i data-lucide="help-circle" style="width:12px;height:12px;"></i>
+            <span x-text="copiedId === 'qr-whatis' ? 'Penjelasan Tersalin!' : 'Copy &quot;Ini Apa?&quot;'"></span>
+          </button>
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" style="height:28px;font-size:0.75rem;" @click="copyQuickReply('demo')">
+            <i data-lucide="key-round" style="width:12px;height:12px;"></i>
+            <span x-text="copiedId === 'qr-demo' ? 'Akun Demo Tersalin!' : 'Copy Akun Demo (seruni_demo)'"></span>
+          </button>
+          <template x-if="stats.needsFollowup > 0">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+              style="height:28px;font-size:0.75rem;margin-left:auto;border-color:var(--warning-border);color:var(--warning);background:var(--warning-soft);"
+              @click="statusFilter = (statusFilter === 'needs_fu' ? 'all' : 'needs_fu')">
+              <i data-lucide="bell-ring" style="width:12px;height:12px;"></i>
+              <span x-text="stats.needsFollowup + ' Perlu Follow-Up (H+3)'"></span>
+            </button>
+          </template>
+        </div>
+        <p style="margin:10px 0 0;font-size:0.78rem;color:var(--muted-foreground);line-height:1.5;">
+          <strong>Tips 1-Tab WA Web:</strong> Tutup tab WA Web lama 1x dulu. Saat klik <strong>Chat WA</strong> di tabel bawah, semua chat otomatis memakai <strong>1 tab WA Web yang sama</strong> (tanpa logout / <em>Use Here</em>) dan status otomatis ditandai <strong>Terkirim</strong>. Cukup klik <strong>Salin Poster</strong> sekali lalu tekan <code>Ctrl+V</code> di WA.
+        </p>
+
+        <!-- Collapsible Template Editor -->
+        <div x-show="showTemplates" x-transition x-cloak style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">Template Chat Awal (gunakan <code>[Nama WO]</code>)</label>
+              <textarea x-model="tplInitial" @input="saveTemplates()" rows="8" class="wp-input" style="height:auto;padding:10px;font-size:0.8rem;line-height:1.5;resize:vertical;"></textarea>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">Template Follow-Up H+3 (gunakan <code>[Nama WO]</code>)</label>
+              <textarea x-model="tplFollowup" @input="saveTemplates()" rows="8" class="wp-input" style="height:auto;padding:10px;font-size:0.8rem;line-height:1.5;resize:vertical;"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:0.76rem;color:var(--muted-foreground);">Perubahan template otomatis tersimpan di browser ini.</span>
+            <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="resetTemplates()">Reset ke Default</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Add Lead Form -->
+        <div x-show="showAddLead" x-transition x-cloak style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <form method="post" action="{% url 'core:admin_console' %}" hx-boost="false">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="outreach_add" />
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px;">
+              <div class="form-group">
+                <label>Nama WO *</label>
+                <input type="text" name="name" class="wp-input" required placeholder="Contoh: Seruni Wedding Planner" />
+              </div>
+              <div class="form-group">
+                <label>Kota</label>
+                <input type="text" name="city" class="wp-input" placeholder="Jakarta / Bandung / Bali" />
+              </div>
+              <div class="form-group">
+                <label>Nomor WA</label>
+                <input type="text" name="phone" class="wp-input font-mono" placeholder="0812xxx atau +62812xxx" />
+              </div>
+              <div class="form-group">
+                <label>Sumber Platform</label>
+                <select name="source_platform" class="wp-input">
+                  <option value="Instagram">Instagram</option>
+                  <option value="TikTok">TikTok</option>
+                  <option value="Google Maps">Google Maps</option>
+                  <option value="Referral">Referral</option>
+                  <option value="Manual">Manual</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Instagram (Opsional)</label>
+                <input type="text" name="ig_handle" class="wp-input" placeholder="@namawo" />
+              </div>
+              <div class="form-group">
+                <label>Catatan</label>
+                <input type="text" name="notes" class="wp-input" placeholder="PIC / keterangan singkat" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showAddLead = false">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm"><i data-lucide="plus"></i> Simpan Prospek</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Collapsible Import CSV Form -->
+        <div x-show="showImportCsv" x-transition x-cloak style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <form method="post" action="{% url 'core:admin_console' %}" enctype="multipart/form-data" hx-boost="false" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="outreach_import_csv" />
+            <input type="file" name="csv_file" accept=".csv,text/csv" required class="wp-input" style="max-width:340px;padding:6px 10px;height:auto;" />
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm"><i data-lucide="upload"></i> Upload &amp; Import CSV</button>
+            <span style="font-size:0.76rem;color:var(--muted-foreground);">Mendukung file CSV hasil kurasi (duplikat nomor WA/nama otomatis dilewati).</span>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Bar -->
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <input type="search" x-model="search" class="wp-input" style="max-width:250px;height:36px;font-size:0.82rem;" placeholder="Cari nama WO, WA, handle, catatan..." />
+      <select x-model="statusFilter" class="wp-input" style="width:auto;min-width:155px;height:36px;font-size:0.82rem;">
+        <option value="all">Semua Status</option>
+        <option value="new">Belum Dikirim</option>
+        <option value="sent">Terkirim</option>
+        <option value="needs_fu">Perlu Follow-Up (H+3)</option>
+        <option value="replied">Dibalas</option>
+        <option value="pitching">Demo / Pitching</option>
+        <option value="activated">Sudah Aktif</option>
+        <option value="declined">Skip / Tolak</option>
+      </select>
+      <select x-model="cityFilter" class="wp-input" style="width:auto;min-width:130px;height:36px;font-size:0.82rem;">
+        <option value="all">Semua Kota</option>
+        {% for c in outreach_cities %}
+        <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+      <select x-model="sourceFilter" class="wp-input" style="width:auto;min-width:135px;height:36px;font-size:0.82rem;">
+        <option value="all">Semua Platform</option>
+        <option value="Instagram">Instagram</option>
+        <option value="TikTok">TikTok</option>
+        <option value="Google Maps">Google Maps</option>
+      </select>
+      <select x-model="sortOrder" class="wp-input" style="width:auto;min-width:142px;height:36px;font-size:0.82rem;">
+        <option value="newest">Terbaru Ditambah</option>
+        <option value="oldest">Terlama Ditambah</option>
+      </select>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;cursor:pointer;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--card);">
+        <input type="checkbox" x-model="waOnly" class="admin-check" />
+        <span>Hanya yang Punya WA</span>
+      </label>
+      <span class="font-mono" style="margin-left:auto;font-size:0.78rem;color:var(--muted-foreground);" x-text="'Menampilkan ' + filteredLeads.length + ' dari ' + leads.length + ' prospek'"></span>
+    </div>
+
+    <!-- Bulk Action Bar -->
+    <div x-show="selectedLeadIds.length > 0" x-cloak class="admin-bulk-bar" style="margin-bottom:12px;">
+      <strong style="font-size:0.82rem;" x-text="selectedLeadIds.length + ' prospek dipilih'"></strong>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" hx-boost="false">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="outreach_bulk" />
+          <input type="hidden" name="bulk_op" value="sent" />
+          <template x-for="id in selectedLeadIds" :key="'bs-'+id"><input type="hidden" name="lead_ids" :value="id" /></template>
+          <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Tandai Terkirim</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" hx-boost="false">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="outreach_bulk" />
+          <input type="hidden" name="bulk_op" value="new" />
+          <template x-for="id in selectedLeadIds" :key="'bn-'+id"><input type="hidden" name="lead_ids" :value="id" /></template>
+          <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Reset Belum Dikirim</button>
+        </form>
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" hx-boost="false"
+          data-confirm="Hapus permanen semua prospek yang dipilih?"
+          data-confirm-title="Hapus Prospek Terpilih?"
+          data-confirm-ok="Ya, Hapus"
+          data-confirm-variant="destructive">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="outreach_bulk" />
+          <input type="hidden" name="bulk_op" value="delete" />
+          <template x-for="id in selectedLeadIds" :key="'bd-'+id"><input type="hidden" name="lead_ids" :value="id" /></template>
+          <button type="submit" data-slot="button" data-variant="destructive" data-size="sm">Hapus</button>
+        </form>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectedLeadIds = []">Batal</button>
+      </div>
+    </div>
+
+    <!-- Outreach Table -->
+    <div class="portal-table-wrap">
+      <table class="portal-table" style="table-layout:auto;">
+        <thead>
+          <tr>
+            <th style="width:32px;text-align:center;padding-left:10px;padding-right:6px;">
+              <input type="checkbox" class="admin-check"
+                :checked="filteredLeads.length > 0 && filteredLeads.every(l => selectedLeadIds.includes(String(l.id)))"
+                @change="toggleAllFiltered($event.target.checked)"
+                aria-label="Pilih semua prospek tampil" />
+            </th>
+            <th style="width:190px;max-width:190px;padding-left:8px;padding-right:8px;">Wedding Organizer</th>
+            <th style="width:136px;padding-left:8px;padding-right:8px;">Nomor WA</th>
+            <th style="width:94px;padding-left:8px;padding-right:8px;">Ditambah</th>
+            <th style="width:126px;padding-left:8px;padding-right:8px;">Status</th>
+            <th style="min-width:185px;padding-left:8px;padding-right:8px;">Catatan</th>
+            <th style="width:96px;padding-left:8px;padding-right:8px;">Aksi</th>
+            <th style="width:130px;padding-left:8px;padding-right:12px;">Kode Aktivasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="lead in filteredLeads" :key="lead.id">
+            <tr :class="{ 'is-selected': selectedLeadIds.includes(String(lead.id)) }">
+              <td style="text-align:center;vertical-align:top;padding:12px 6px 12px 10px;">
+                <input type="checkbox" class="admin-check" :value="String(lead.id)" x-model="selectedLeadIds" />
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;max-width:190px;">
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <strong style="font-size:0.84rem;line-height:1.3;word-break:break-word;" x-text="lead.name"></strong>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span x-show="lead.city" style="font-size:0.72rem;padding:1px 6px;border-radius:5px;background:var(--muted);color:var(--muted-foreground);font-weight:600;" x-text="lead.city"></span>
+                    <span x-show="lead.followers" class="font-mono" style="font-size:0.72rem;color:var(--muted-foreground);" x-text="(lead.followers >= 1000 ? (lead.followers / 1000).toFixed(1).replace('.0', '') + 'k' : lead.followers) + ' foll'"></span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:2px;font-size:0.73rem;">
+                    <template x-if="lead.ig_handle">
+                      <a :href="'https://www.instagram.com/' + lead.ig_handle.replace(/^@/, '') + '/'" target="_blank" rel="noopener"
+                        style="display:inline-flex;align-items:center;gap:4px;color:var(--primary);text-decoration:none;max-width:176px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                        :title="'Instagram ' + lead.ig_handle">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;color:#db2777;"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+                        <span style="overflow:hidden;text-overflow:ellipsis;" x-text="lead.ig_handle"></span>
+                      </a>
+                    </template>
+                    <template x-if="lead.tt_handle">
+                      <a :href="'https://www.tiktok.com/@' + lead.tt_handle.replace(/^@/, '')" target="_blank" rel="noopener"
+                        style="display:inline-flex;align-items:center;gap:4px;color:var(--muted-foreground);text-decoration:none;max-width:176px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                        :title="'TikTok ' + lead.tt_handle">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;color:#0284c7;"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+                        <span style="overflow:hidden;text-overflow:ellipsis;" x-text="lead.tt_handle"></span>
+                      </a>
+                    </template>
+                    <template x-if="!lead.ig_handle && !lead.tt_handle && (lead.source || '').includes('Google Maps')">
+                      <span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted-foreground);">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;color:var(--primary);"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>Google Maps</span>
+                      </span>
+                    </template>
+                  </div>
+                </div>
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;">
+                <template x-if="lead.phone">
+                  <div class="font-mono" style="font-size:0.78rem;font-weight:600;white-space:nowrap;letter-spacing:-0.01em;" x-text="formatPhone(lead.phone)"></div>
+                </template>
+                <template x-if="!lead.phone && lead.wa_link">
+                  <span style="font-size:0.76rem;color:var(--primary);font-weight:600;">Link WA Bio</span>
+                </template>
+                <template x-if="!lead.phone && !lead.wa_link">
+                  <span style="font-size:0.76rem;color:var(--muted-foreground);">DM IG / TikTok</span>
+                </template>
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;white-space:nowrap;">
+                <div class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--foreground);" x-text="lead.created_at_date || '-'"></div>
+                <div class="font-mono" style="font-size:0.72rem;color:var(--muted-foreground);margin-top:2px;" x-text="lead.created_at_time"></div>
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;">
+                <select class="wp-input" style="height:32px;font-size:0.76rem;padding:2px 6px;"
+                  :value="lead.status"
+                  @change="updateLead(lead, { status: $event.target.value })">
+                  <option value="new">Belum Dikirim</option>
+                  <option value="sent">Terkirim</option>
+                  <option value="replied">Dibalas</option>
+                  <option value="pitching">Demo / Pitching</option>
+                  <option value="activated">Sudah Aktif</option>
+                  <option value="declined">Skip / Tolak</option>
+                </select>
+                <div x-show="lead.sent_at" style="font-size:0.72rem;color:var(--muted-foreground);margin-top:4px;" class="font-mono" x-text="'Kirim: ' + lead.sent_at"></div>
+                <div x-show="lead.status === 'sent' && lead.sent_days_ago !== null && lead.sent_days_ago >= 3" x-cloak style="margin-top:4px;">
+                  <span data-slot="badge" data-variant="amber" style="font-size:0.72rem;padding:1px 7px;" x-text="'Perlu FU (H+' + lead.sent_days_ago + ')'"></span>
+                </div>
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;">
+                <textarea rows="3" class="wp-input"
+                  style="height:auto;min-height:68px;width:100%;padding:7px 9px;font-size:0.78rem;line-height:1.45;resize:vertical;"
+                  :value="lead.notes"
+                  placeholder="Catat hasil chat, nama PIC, jadwal demo..."
+                  @blur="if ($event.target.value !== lead.notes) updateLead(lead, { notes: $event.target.value })"
+                  @keydown.ctrl.enter="$event.target.blur()"></textarea>
+                <div x-show="savedId === lead.id" x-cloak style="font-size:0.72rem;color:var(--primary);margin-top:3px;font-weight:600;">Catatan tersimpan</div>
+              </td>
+              <td style="vertical-align:top;padding:12px 8px;">
+                <div style="display:flex;flex-direction:column;gap:5px;width:94px;">
+                  <template x-if="lead.has_wa">
+                    <button type="button" data-slot="button" data-variant="default" data-size="sm"
+                      style="width:100%;height:28px;font-size:0.74rem;padding:0 6px;justify-content:center;"
+                      @click="openWhatsApp(lead, 'initial')">
+                      <i data-lucide="send" style="width:12px;height:12px;"></i> Chat WA
+                    </button>
+                  </template>
+                  <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                    style="width:100%;height:28px;font-size:0.74rem;padding:0 6px;justify-content:center;"
+                    @click="copyMessage(lead)" :title="'Salin teks untuk ' + lead.name">
+                    <span x-text="copiedId === 'msg-' + lead.id ? 'Tersalin!' : 'Copy Teks'"></span>
+                  </button>
+                  <template x-if="lead.has_wa && lead.status === 'sent'">
+                    <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                      style="width:100%;height:28px;font-size:0.74rem;padding:0 6px;justify-content:center;"
+                      @click="openWhatsApp(lead, 'followup')" title="Kirim Follow-Up H+3 di tab WA yang sama">
+                      FU H+3
+                    </button>
+                  </template>
+                </div>
+              </td>
+              <td style="vertical-align:top;padding:12px 12px 12px 8px;">
+                <div style="display:flex;flex-direction:column;gap:5px;align-items:stretch;width:126px;">
+                  <template x-if="lead.code">
+                    <div style="display:flex;flex-direction:column;gap:5px;">
+                      <div class="font-mono" style="font-size:0.74rem;font-weight:700;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);padding:4px 6px;border-radius:6px;text-align:center;white-space:nowrap;" x-text="lead.code"></div>
+                      <template x-if="lead.code_status === 'redeemed'">
+                        <div style="font-size:0.72rem;font-weight:700;color:var(--primary);text-align:center;padding:2px 4px;border-radius:5px;background:var(--primary-soft);"
+                          :title="'Kode sudah ditukarkan oleh ' + (lead.code_redeemed_by || 'WO')"
+                          x-text="'Aktif' + (lead.code_redeemed_by ? ' (@' + lead.code_redeemed_by + ')' : '')"></div>
+                      </template>
+                      <template x-if="lead.code_status !== 'redeemed'">
+                        <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                          style="width:100%;height:27px;font-size:0.73rem;padding:0 6px;justify-content:center;"
+                          @click="copyCodeMessage(lead)" title="Salin pesan WA lengkap berisi kode aktivasi & panduan">
+                          <span x-text="copiedId === 'code-' + lead.id ? 'Tersalin!' : 'Salin Pesan'"></span>
+                        </button>
+                      </template>
+                    </div>
+                  </template>
+                  <template x-if="lead.code_status !== 'redeemed'">
+                    <form method="post" action="{% url 'core:admin_console' %}" style="margin:0;" hx-boost="false">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="outreach_generate_code" />
+                      <input type="hidden" name="lead_id" :value="lead.id" />
+                      <input type="hidden" name="quota" value="2" />
+                      <button type="submit" data-slot="button" :data-variant="lead.code ? 'ghost' : 'outline'" data-size="sm"
+                        style="width:100%;height:27px;font-size:0.73rem;padding:0 6px;justify-content:center;"
+                        title="Buat kode aktivasi WO gratis 2 project khusus WO ini">
+                        <span x-text="lead.code ? '+ Kode Baru' : '+ Kode 2P'"></span>
+                      </button>
+                    </form>
+                  </template>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <tr x-show="filteredLeads.length === 0">
+            <td colspan="8" style="text-align:center;color:var(--muted-foreground);padding:26px;">
+              Tidak ada prospek yang cocok dengan filter saat ini.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
+
+<script id="outreach-leads-data" type="application/json">{{ outreach_leads_json|safe }}</script>
+<script>
+  window.outreachWorkspace = function () {
+    const DEFAULT_INITIAL = [
+      'Halo kak, salam kenal ya. Aku Imam dari Rangkai.click.',
+      '',
+      'Tadi sempat lihat profil [Nama WO] yang bantu persiapan nikah klien dari awal. Nah, di Rangkai.click kita bikin portal wedding planner digital yang bisa pakai logo sama warna brand [Nama WO] sendiri buat dikasih ke calon pengantin.',
+      '',
+      'Jadi semua checklist, vendor, daftar tamu, jadwal, sampai cetak PDF rundown hari-H kumpul di satu tempat berlogo [Nama WO]. Selain kerja tim lebih enak dibanding bolak-balik grup WA sama Excel, klien juga ngerasa persiapannya jauh lebih rapi dan eksklusif.',
+      '',
+      'Kebetulan sekarang kita lagi buka akses GRATIS 2 project klien (tanpa biaya bulanan dan tanpa biaya tersembunyi) khusus buat beberapa WO pilihan. Syaratnya simpel banget kak, cukup bantu kasih feedback selama pemakaian sama ikut support IG/TikTok kita di @rangkai.click.',
+      '',
+      'Contoh tampilannya kayak poster di atas ya kak. Kalau tim [Nama WO] mau langsung coba buat klien yang lagi jalan, kabarin aja ya, nanti langsung aku aktifin aksesnya. Makasih banyak kak!'
+    ].join('\n');
+
+    const DEFAULT_FOLLOWUP = [
+      'Halo kak tim [Nama WO], izin follow up singkat ya. Kemungkinan kemarin masih padat handle acara.',
+      '',
+      'Kalau suatu saat tim [Nama WO] mau coba kasih portal persiapan nikah berlogo brand sendiri buat klien (biar lebih rapi dan eksklusif daripada Excel), akses gratis 2 project tanpa biaya bulanan dari Rangkai.click masih kebuka buat [Nama WO] ya kak. Kabarin aja kapan pun mau coba. Sukses terus acaranya kak!'
+    ].join('\n');
+
+    let initialLeads = [];
+    try {
+      initialLeads = JSON.parse(document.getElementById('outreach-leads-data').textContent || '[]');
+    } catch (e) {}
+
+    return {
+      leads: initialLeads,
+      search: '',
+      statusFilter: 'all',
+      cityFilter: 'all',
+      sourceFilter: 'all',
+      sortOrder: 'newest',
+      waOnly: true,
+      selectedLeadIds: [],
+      showTemplates: false,
+      showAddLead: false,
+      showImportCsv: false,
+      posterState: 'idle',
+      copiedId: '',
+      savedId: null,
+      tplInitial: localStorage.getItem('rk_outreach_tpl_initial') || DEFAULT_INITIAL,
+      tplFollowup: localStorage.getItem('rk_outreach_tpl_followup') || DEFAULT_FOLLOWUP,
+
+      get stats() {
+        const list = this.leads;
+        return {
+          total: list.length,
+          withWa: list.filter(l => l.has_wa).length,
+          sent: list.filter(l => ['sent', 'replied', 'pitching', 'activated'].includes(l.status)).length,
+          sentToday: list.filter(l => l.sent_is_today).length,
+          needsFollowup: list.filter(l => l.status === 'sent' && l.sent_days_ago !== null && l.sent_days_ago >= 3).length,
+          replied: list.filter(l => ['replied', 'pitching', 'activated'].includes(l.status)).length,
+          activated: list.filter(l => l.status === 'activated').length,
+        };
+      },
+
+      get filteredLeads() {
+        const q = (this.search || '').trim().toLowerCase();
+        const list = this.leads.filter(l => {
+          if (this.waOnly && !l.has_wa) return false;
+          if (this.statusFilter === 'needs_fu') {
+            if (!(l.status === 'sent' && l.sent_days_ago !== null && l.sent_days_ago >= 3)) return false;
+          } else if (this.statusFilter !== 'all' && l.status !== this.statusFilter) {
+            return false;
+          }
+          if (this.cityFilter !== 'all' && l.city !== this.cityFilter) return false;
+          if (this.sourceFilter !== 'all' && !(l.source || '').includes(this.sourceFilter)) return false;
+          if (q) {
+            const hay = `${l.name} ${l.city} ${l.phone} ${l.ig_handle} ${l.tt_handle} ${l.notes} ${l.code}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        return list.slice().sort((a, b) => {
+          if (this.sortOrder === 'oldest') return (a.created_at_ts - b.created_at_ts) || (a.id - b.id);
+          return (b.created_at_ts - a.created_at_ts) || (b.id - a.id);
+        });
+      },
+
+      toggleAllFiltered(checked) {
+        this.selectedLeadIds = checked ? this.filteredLeads.map(l => String(l.id)) : [];
+      },
+
+      platformVariant(src) {
+        const s = String(src || '');
+        if (s.includes('+')) return 'emerald';
+        if (s.includes('Instagram')) return 'amber';
+        if (s.includes('TikTok')) return 'secondary';
+        return 'outline';
+      },
+
+      formatPhone(phone) {
+        const d = String(phone || '').replace(/\D/g, '');
+        if (!d.startsWith('62')) return phone || '';
+        const local = d.slice(2);
+        if (local.length <= 7) return '+62 ' + local;
+        if (local.length <= 10) return '+62 ' + local.slice(0, 3) + '-' + local.slice(3, 6) + '-' + local.slice(6);
+        return '+62 ' + local.slice(0, 3) + '-' + local.slice(3, 7) + '-' + local.slice(7);
+      },
+
+      renderMessage(lead, mode) {
+        const tpl = mode === 'followup' ? this.tplFollowup : this.tplInitial;
+        return tpl.replace(/\[Nama WO\]/g, lead.brand_ref || lead.name || 'WO kakak');
+      },
+
+      saveTemplates() {
+        localStorage.setItem('rk_outreach_tpl_initial', this.tplInitial);
+        localStorage.setItem('rk_outreach_tpl_followup', this.tplFollowup);
+      },
+
+      resetTemplates() {
+        this.tplInitial = DEFAULT_INITIAL;
+        this.tplFollowup = DEFAULT_FOLLOWUP;
+        this.saveTemplates();
+      },
+
+      async copyPosterToClipboard() {
+        this.posterState = 'loading';
+        const posterUrl = "{% static 'img/outreach/poster_wo_early_partner_wa.png' %}";
+        try {
+          const resp = await fetch(posterUrl);
+          const blob = await resp.blob();
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]);
+            this.posterState = 'copied';
+            setTimeout(() => { if (this.posterState === 'copied') this.posterState = 'idle'; }, 3500);
+            return;
+          }
+          throw new Error('Clipboard image unsupported');
+        } catch (err) {
+          this.posterState = 'error';
+          window.open(posterUrl, '_blank', 'noopener');
+          setTimeout(() => { if (this.posterState === 'error') this.posterState = 'idle'; }, 3000);
+        }
+      },
+
+      copyQuickReply(kind) {
+        const REPLIES = {
+          pricelist: [
+            'Halo kak, makasih responnya! Ini rincian harga promo Early Bird kita ya kak:',
+            '',
+            'Skema di Rangkai.click pakai sistem kredit per acara (gak ada biaya langganan bulanan), jadi akun Portal WO + Whitelabel (logo, 12 warna tema, link undangan pengantin, & cetak PDF rundown berlogo WO) aktif terus selamanya.',
+            '',
+            'Paket WO Manager (Promo Early Bird):',
+            '- 10 Kredit Project: Rp 299.000 (harga normal Rp 499.000)',
+            '- Sekali bayar, kredit tidak hangus, dan setiap 1 kredit berlaku untuk 1 pernikahan aktif penuh sampai hari-H selesai.',
+            '',
+            'Kalau nanti butuh tambahan project, akun WO aktif bisa Top-Up kredit kapan saja (tarif promo Early Bird):',
+            '- +1 Kredit Project: Rp 29.900 (normal Rp 49.900)',
+            '- +5 Kredit Project: Rp 149.000 (normal Rp 249.000)',
+            '- +10 Kredit Project: Rp 299.000 (normal Rp 499.000)',
+            '',
+            'Tapi buat awal kakak belum perlu bayar dulu ya! Aku kasih akses GRATIS 2 kredit project dulu biar tim kakak bisa langsung coba upload logo dan pakai bareng klien yang lagi jalan. Mau langsung aku bikinin kode aktivasi gratis 2 project-nya sekarang kak?'
+          ].join('\n'),
+          whatis: [
+            'Halo kak! Singkatnya, Rangkai.click itu aplikasi web persiapan nikah buat bantu kerja WO sama calon pengantin, biar gak ribet pakai Excel dan grup WA terpisah.',
+            '',
+            'Nanti tim kakak punya portal sendiri yang pakai logo & warna brand WO kakak:',
+            '- Checklist tugas, daftar vendor, tamu, katering, sampai jadwal acara kumpul rapi di 1 tempat.',
+            '- Pengantin dikasih link akses gratis buat pantau progres bareng tim WO (tabungan pribadi pengantin tetap aman terkunci privat).',
+            '- Cetak PDF rundown hari-H otomatis keluar pakai logo & kontak WO kakak.',
+            '',
+            'Kebetulan sekarang aku lagi kasih akses GRATIS buat 2 project klien (tanpa biaya bulanan) buat dicoba langsung. Mau aku kirimin akun demo dulu biar kakak bisa intip tampilannya, atau langsung aku bikinin kode gratisnya kak?'
+          ].join('\n'),
+          demo: [
+            'Halo kak, biar gak perlu repot cari jadwal telepon dulu, ini aku share akun demo kalau kakak mau intip langsung tampilannya di waktu senggang:',
+            '',
+            '- Web: https://rangkai.click/login/',
+            '- Username: seruni_demo',
+            '- Password: SeruniDemo2026!',
+            '',
+            'Di dalamnya udah ada contoh portal berlogo WO, 4 project klien, sampai cetak PDF rundown. Nanti kalau udah sempat lihat dan mau aku aktifin yang gratis 2 project pakai logo WO kakak, kabarin aja ya kak!'
+          ].join('\n')
+        };
+        const text = REPLIES[kind] || '';
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+          this.copiedId = 'qr-' + kind;
+          setTimeout(() => { if (this.copiedId === 'qr-' + kind) this.copiedId = ''; }, 2200);
+        });
+      },
+
+      copyMessage(lead) {
+        const text = this.renderMessage(lead, 'initial');
+        navigator.clipboard.writeText(text).then(() => {
+          this.copiedId = 'msg-' + lead.id;
+          setTimeout(() => { if (this.copiedId === 'msg-' + lead.id) this.copiedId = ''; }, 2000);
+        });
+      },
+
+      copyCodeMessage(lead) {
+        const msg = [
+          `Halo kak tim ${lead.brand_ref || lead.name}, ini kode aktivasi GRATIS ${lead.code_quota || 2} kredit project WO Partner Awal untuk Rangkai.click:`,
+          '',
+          `Kode Aktivasi: *${lead.code}*`,
+          `Link Aktivasi: https://rangkai.click/redeem/`,
+          '',
+          'Cara pakainya:',
+          '1. Buka https://rangkai.click/redeem/ lalu masukkan kode di atas.',
+          '2. Daftar / login akun WO kakak, lalu masuk ke Portal WO.',
+          '3. Klik "Branding WO" untuk upload logo & pilih 12 warna brand, lalu klik "+ Buat Project Klien".',
+          '',
+          'Kalau ada yang mau ditanyakan atau butuh dibantu setup project pertama, langsung kabarin aku di WA ini ya kak!'
+        ].join('\n');
+        navigator.clipboard.writeText(msg).then(() => {
+          this.copiedId = 'code-' + lead.id;
+          setTimeout(() => { if (this.copiedId === 'code-' + lead.id) this.copiedId = ''; }, 2200);
+        });
+      },
+
+      openWhatsApp(lead, mode) {
+        const msg = this.renderMessage(lead, mode);
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        let url = '';
+        if (lead.wa_digits) {
+          url = isMobile
+            ? `https://wa.me/${lead.wa_digits}?text=${encodeURIComponent(msg)}`
+            : `https://web.whatsapp.com/send?phone=${lead.wa_digits}&text=${encodeURIComponent(msg)}`;
+        } else if (lead.wa_link) {
+          url = lead.wa_link;
+        }
+        if (!url) return;
+        // Reuse ONE named browser tab so WhatsApp Web never logs out / shows "Use Here"!
+        window.open(url, 'rangkai_wa_tab');
+        if (mode === 'initial' && lead.status === 'new') {
+          this.updateLead(lead, { mark_sent: true });
+        }
+      },
+
+      getCsrf() {
+        const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return inp ? inp.value : '{{ csrf_token }}';
+      },
+
+      async updateLead(lead, payload) {
+        try {
+          const resp = await fetch(lead.update_url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': this.getCsrf(),
+              'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (data.ok) {
+            lead.status = data.status;
+            lead.sent_at = data.sent_at;
+            lead.sent_is_today = Boolean(data.sent_is_today);
+            lead.sent_days_ago = data.sent_days_ago;
+            lead.notes = data.notes;
+            if ('notes' in payload) {
+              this.savedId = lead.id;
+              setTimeout(() => { if (this.savedId === lead.id) this.savedId = null; }, 1800);
+            }
+          }
+        } catch (err) {
+          console.warn('[Outreach] update error:', err);
+        }
+      }
+    };
+  };
+</script>
 {% endblock %}
