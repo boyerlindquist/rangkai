@@ -318,13 +318,15 @@
       name: 'Paket Wedding Owner',
       badge: 'Untuk Calon Pengantin',
       priceDisplay: '{{ plans.wedding_owner.price_display|escapejs }}',
+      originalPriceDisplay: '{{ plans.wedding_owner.original_price_display|escapejs }}',
       period: 'Sekali bayar sampai hari-H'
     },
     wo_manager: {
       name: 'Paket WO Manager',
       badge: 'Untuk Wedding Organizer',
       priceDisplay: '{{ plans.wo_manager.price_display|escapejs }}',
-      period: 'Per bulan (hingga 10 project aktif)'
+      originalPriceDisplay: '{{ plans.wo_manager.original_price_display|escapejs }}',
+      period: 'Sekali bayar · 10 kredit project (tanpa biaya bulanan)'
     }
   },
   get currentPlan() { return this.planMeta[this.plan] || this.planMeta.wedding_owner; },
@@ -426,11 +428,11 @@
           <div class="co-plan-tabs">
             <button type="button" class="co-plan-tab" :class="{ 'is-active': plan === 'wedding_owner' }" @click="plan = 'wedding_owner'">
               <strong>Paket Wedding Owner</strong>
-              <span>{{ plans.wedding_owner.price_display }} · 1 Workspace</span>
+              <span><s style="opacity:0.65;margin-right:4px;">{{ plans.wedding_owner.original_price_display }}</s>{{ plans.wedding_owner.price_display }} (Promo) &middot; 1 Workspace</span>
             </button>
             <button type="button" class="co-plan-tab" :class="{ 'is-active': plan === 'wo_manager' }" @click="plan = 'wo_manager'">
               <strong>Paket WO Manager</strong>
-              <span>{{ plans.wo_manager.price_display }}/bln · Hingga 10 Project</span>
+              <span><s style="opacity:0.65;margin-right:4px;">{{ plans.wo_manager.original_price_display }}</s>{{ plans.wo_manager.price_display }} (Promo) &middot; 10 Kredit Project</span>
             </button>
           </div>
 
@@ -498,12 +500,20 @@
             <span class="font-mono">QRIS</span>
           </div>
           <div class="co-summary-row">
+            <span>Harga Normal</span>
+            <span class="font-mono" style="text-decoration:line-through;color:var(--muted-foreground);" x-text="currentPlan.originalPriceDisplay"></span>
+          </div>
+          <div class="co-summary-row">
+            <span>Status Harga</span>
+            <span style="font-size:0.74rem;font-weight:700;color:var(--warning);">Promo Early Bird</span>
+          </div>
+          <div class="co-summary-row">
             <span>Biaya layanan</span>
             <span class="font-mono" style="color:var(--primary);">Rp 0</span>
           </div>
 
           <div class="co-summary-total">
-            <span style="font-weight:600;">Total Tagihan</span>
+            <span style="font-weight:600;">Total Tagihan (Promo)</span>
             <strong x-text="currentPlan.priceDisplay"></strong>
           </div>
 
@@ -522,9 +532,9 @@
             <li><i data-lucide="check"></i> Tabungan Pribadi terkunci khusus pengantin</li>
           </ul>
           <ul class="co-features" x-show="plan === 'wo_manager'" x-cloak>
-            <li><i data-lucide="check"></i> Kelola hingga 10 project pernikahan klien aktif</li>
-            <li><i data-lucide="check"></i> Portal WO Dashboard + Workspace Switcher</li>
-            <li><i data-lucide="check"></i> Link undangan Pengantin privat per klien</li>
+            <li><i data-lucide="check"></i> 10 kredit project pernikahan (aktif sampai hari-H, tanpa bulanan)</li>
+            <li><i data-lucide="check"></i> Whitelabel Portal WO + Workspace Switcher</li>
+            <li><i data-lucide="check"></i> Link undangan Pengantin privat &amp; Top-Up kredit promo</li>
           </ul>
         </aside>
       </div>

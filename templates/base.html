@@ -133,16 +133,22 @@
             this.dropRight = pos.dropRight;
           });
         },
-        select(opt) {
+        async select(opt) {
           if (this.value === opt.value) {
             this.open = false;
             return;
           }
           if (this.confirmFrom && this.value === this.confirmFrom && opt.value !== this.confirmFrom) {
-            if (!window.confirm(this.confirmMessage || 'Yakin ingin mengubah status ini?')) {
-              this.open = false;
-              return;
-            }
+            this.open = false;
+            const ok = window.rangkaiConfirm
+              ? await window.rangkaiConfirm({
+                  title: 'Konfirmasi Perubahan Status',
+                  message: this.confirmMessage || 'Yakin ingin mengubah status ini?',
+                  confirmText: 'Ya, Ubah Status',
+                  variant: 'warning',
+                })
+              : true;
+            if (!ok) return;
           }
           this.value = opt.value;
           this.open = false;
@@ -186,7 +192,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=99">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=100">
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   <!-- Driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -1662,6 +1668,179 @@
         selectObserver.observe(document.body, { childList: true, subtree: true });
       }
     });
+  </script>
+
+  <!-- Global Custom Confirm / Alert Dialog (replaces all native browser confirm/alert popups) -->
+  <div id="rk-confirm-backdrop" class="rk-dialog-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="rk-confirm-title" aria-describedby="rk-confirm-message" aria-hidden="true">
+    <div id="rk-confirm-card" class="rk-dialog-card">
+      <div class="rk-dialog-head">
+        <div id="rk-confirm-icon" class="rk-dialog-icon" aria-hidden="true"></div>
+        <div class="rk-dialog-copy">
+          <h3 id="rk-confirm-title" class="rk-dialog-title">Konfirmasi Tindakan</h3>
+          <p id="rk-confirm-message" class="rk-dialog-message"></p>
+        </div>
+      </div>
+      <div class="rk-dialog-actions">
+        <button type="button" id="rk-confirm-cancel" data-slot="button" data-variant="outline" data-size="sm">Batal</button>
+        <button type="button" id="rk-confirm-ok" data-slot="button" data-variant="default" data-size="sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var backdrop = document.getElementById('rk-confirm-backdrop');
+      var card = document.getElementById('rk-confirm-card');
+      var iconEl = document.getElementById('rk-confirm-icon');
+      var titleEl = document.getElementById('rk-confirm-title');
+      var msgEl = document.getElementById('rk-confirm-message');
+      var cancelBtn = document.getElementById('rk-confirm-cancel');
+      var okBtn = document.getElementById('rk-confirm-ok');
+      var activeResolve = null;
+
+      var ICONS = {
+        destructive: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        default: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+      };
+
+      function inferConfirmMeta(message) {
+        var m = String(message || '');
+        var low = m.toLowerCase();
+        if (/hapus|bersihkan|rombak/.test(low)) {
+          return { title: 'Konfirmasi Hapus', confirmText: 'Ya, Hapus', variant: 'destructive' };
+        }
+        if (/arsip/.test(low)) {
+          return { title: 'Arsipkan Project?', confirmText: 'Ya, Arsipkan', variant: 'destructive' };
+        }
+        if (/cabut|keluarkan|nonaktif/.test(low)) {
+          return { title: 'Konfirmasi Tindakan', confirmText: 'Ya, Lanjutkan', variant: 'destructive' };
+        }
+        if (/akhiri tur/.test(low)) {
+          return { title: 'Akhiri Tur Interaktif?', confirmText: 'Ya, Akhiri', variant: 'warning' };
+        }
+        return { title: 'Konfirmasi', confirmText: 'Ya, Lanjutkan', variant: 'default' };
+      }
+
+      function closeDialog(result) {
+        if (!backdrop) return;
+        backdrop.classList.remove('is-open');
+        backdrop.setAttribute('aria-hidden', 'true');
+        var res = activeResolve;
+        activeResolve = null;
+        if (typeof res === 'function') res(result);
+      }
+
+      window.rangkaiConfirm = function (opts) {
+        if (!backdrop) return Promise.resolve(true);
+        if (typeof opts === 'string') opts = { message: opts };
+        opts = opts || {};
+        var inferred = inferConfirmMeta(opts.message);
+        var variant = opts.variant || inferred.variant || 'default';
+        var title = opts.title || inferred.title || 'Konfirmasi';
+        var confirmText = opts.confirmText || inferred.confirmText || 'Ya, Lanjutkan';
+        var cancelText = opts.cancelText || 'Batal';
+        var alertOnly = Boolean(opts.alertOnly);
+
+        if (activeResolve) closeDialog(false);
+
+        card.classList.remove('is-destructive', 'is-warning');
+        if (variant === 'destructive') card.classList.add('is-destructive');
+        else if (variant === 'warning') card.classList.add('is-warning');
+
+        iconEl.innerHTML = ICONS[variant] || ICONS.default;
+        titleEl.textContent = title;
+        msgEl.textContent = opts.message || '';
+        okBtn.textContent = confirmText;
+        okBtn.setAttribute('data-variant', variant === 'destructive' ? 'destructive' : 'default');
+        cancelBtn.textContent = cancelText;
+        cancelBtn.style.display = alertOnly ? 'none' : '';
+
+        backdrop.classList.add('is-open');
+        backdrop.setAttribute('aria-hidden', 'false');
+
+        requestAnimationFrame(function () {
+          if (alertOnly || variant !== 'destructive') {
+            okBtn.focus();
+          } else {
+            cancelBtn.focus();
+          }
+        });
+
+        return new Promise(function (resolve) {
+          activeResolve = resolve;
+        });
+      };
+
+      window.rangkaiAlert = function (opts) {
+        if (typeof opts === 'string') opts = { message: opts };
+        opts = opts || {};
+        return window.rangkaiConfirm({
+          title: opts.title || 'Informasi',
+          message: opts.message || '',
+          confirmText: opts.okText || 'Mengerti',
+          variant: opts.variant || 'default',
+          alertOnly: true
+        });
+      };
+
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { closeDialog(false); });
+      if (okBtn) okBtn.addEventListener('click', function () { closeDialog(true); });
+      if (backdrop) {
+        backdrop.addEventListener('click', function (evt) {
+          if (evt.target === backdrop) closeDialog(false);
+        });
+      }
+      document.addEventListener('keydown', function (evt) {
+        if (evt.key === 'Escape' && backdrop && backdrop.classList.contains('is-open')) {
+          evt.preventDefault();
+          closeDialog(false);
+        }
+      });
+
+      // 1. Intercept ALL HTMX hx-confirm attributes globally with Rangkai AlertDialog
+      document.addEventListener('htmx:confirm', function (evt) {
+        if (!evt.detail || !evt.detail.question) return;
+        evt.preventDefault();
+        var elt = evt.detail.elt;
+        window.rangkaiConfirm({
+          title: (elt && elt.dataset && elt.dataset.confirmTitle) || undefined,
+          message: evt.detail.question,
+          confirmText: (elt && elt.dataset && elt.dataset.confirmOk) || undefined,
+          variant: (elt && elt.dataset && elt.dataset.confirmVariant) || undefined
+        }).then(function (ok) {
+          if (ok) evt.detail.issueRequest(true);
+        });
+      });
+
+      // 2. Intercept ALL regular forms with data-confirm="..." globally
+      document.addEventListener('submit', function (evt) {
+        var form = evt.target;
+        if (!form || !form.dataset || !form.dataset.confirm) return;
+        if (form.dataset.confirmBypass === '1') {
+          delete form.dataset.confirmBypass;
+          return;
+        }
+        evt.preventDefault();
+        var submitter = evt.submitter || null;
+        window.rangkaiConfirm({
+          title: form.dataset.confirmTitle || undefined,
+          message: form.dataset.confirm,
+          confirmText: form.dataset.confirmOk || undefined,
+          variant: form.dataset.confirmVariant || undefined
+        }).then(function (ok) {
+          if (!ok) return;
+          form.dataset.confirmBypass = '1';
+          if (typeof form.requestSubmit === 'function') {
+            try {
+              form.requestSubmit(submitter || undefined);
+              return;
+            } catch (err) {}
+          }
+          form.submit();
+        });
+      }, true);
+    })();
   </script>
 
   {% block extra_js %}{% endblock %}

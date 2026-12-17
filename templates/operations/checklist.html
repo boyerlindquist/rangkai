@@ -305,7 +305,10 @@
                 <p style="font-size:0.78rem;color:var(--muted-foreground);margin:0;line-height:1.5;">Menghapus seluruh daftar tugas menjadi <strong>0 tugas</strong>, namun susunan tahapan fase saat ini tetap dipertahankan.</p>
               </div>
               <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
-                    onsubmit="return confirm('Bersihkan semua tugas menjadi 0 tugas?');">
+                    data-confirm="Seluruh daftar tugas saat ini akan dihapus menjadi 0 tugas. Susunan tahapan fase tetap dipertahankan."
+                    data-confirm-title="Kosongkan Semua Tugas?"
+                    data-confirm-ok="Ya, Kosongkan"
+                    data-confirm-variant="destructive">
                 {% csrf_token %}
                 <input type="hidden" name="mode" value="clear_tasks">
                 <button type="submit" data-slot="button" data-variant="destructive" data-size="sm" style="width:100%;justify-content:center;">
@@ -316,7 +319,10 @@
 
             <div style="padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--background);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <form method="post" action="{% url 'operations-checklist:reset_or_apply_preset' %}"
-                    onsubmit="return confirm('Rombak total seluruh fase dan tugas dari 0?');">
+                    data-confirm="Seluruh fase dan daftar tugas saat ini akan dirombak total dari 0 menggunakan fase kustom Anda."
+                    data-confirm-title="Rombak Total Fase & Tugas?"
+                    data-confirm-ok="Ya, Rombak Total"
+                    data-confirm-variant="destructive">
                 {% csrf_token %}
                 <input type="hidden" name="mode" value="start_from_zero">
                 <div style="font-weight:650;font-size:0.86rem;color:var(--foreground);margin-bottom:4px;">Opsi B: Rombak Total Fase &amp; Tugas dari 0</div>

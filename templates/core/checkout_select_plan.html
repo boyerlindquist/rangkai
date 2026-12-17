@@ -254,7 +254,11 @@
             <strong style="font-size:0.98rem;">Paket Wedding Owner</strong>
             <span data-slot="badge" data-variant="emerald">Pengantin</span>
           </div>
-          <div class="sp-plan-price">{{ plans.wedding_owner.price_display }}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+            <span class="font-mono" style="font-size:0.78rem;color:var(--muted-foreground);text-decoration:line-through;">{{ plans.wedding_owner.original_price_display }}</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:0.03em;">Harga Promo Early Bird</span>
+          </div>
+          <div class="sp-plan-price" style="margin-top:2px;">{{ plans.wedding_owner.price_display }}</div>
           <div style="font-size:0.78rem;color:var(--muted-foreground);">Sekali bayar sampai hari-H</div>
           <ul class="sp-plan-feats">
             <li><i data-lucide="check"></i> 1 Workspace Pernikahan penuh</li>
@@ -268,12 +272,16 @@
             <strong style="font-size:0.98rem;">Paket WO Manager</strong>
             <span data-slot="badge" data-variant="outline">Wedding Organizer</span>
           </div>
-          <div class="sp-plan-price">{{ plans.wo_manager.price_display }}</div>
-          <div style="font-size:0.78rem;color:var(--muted-foreground);">Per bulan (hingga 10 project aktif)</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+            <span class="font-mono" style="font-size:0.78rem;color:var(--muted-foreground);text-decoration:line-through;">{{ plans.wo_manager.original_price_display }}</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:0.03em;">Harga Promo Early Bird</span>
+          </div>
+          <div class="sp-plan-price" style="margin-top:2px;">{{ plans.wo_manager.price_display }}</div>
+          <div style="font-size:0.78rem;color:var(--muted-foreground);">Sekali bayar &middot; 10 kredit project (tanpa bulanan)</div>
           <ul class="sp-plan-feats">
-            <li><i data-lucide="check"></i> Portal WO + Workspace Switcher</li>
-            <li><i data-lucide="check"></i> Hingga 10 project klien aktif bersamaan</li>
-            <li><i data-lucide="check"></i> Link undangan Pengantin privat per klien</li>
+            <li><i data-lucide="check"></i> 10 kredit project (aktif sampai hari-H, tidak hangus)</li>
+            <li><i data-lucide="check"></i> Whitelabel Portal WO + Workspace Switcher</li>
+            <li><i data-lucide="check"></i> Link undangan Pengantin privat &amp; Top-Up kredit</li>
           </ul>
         </button>
       </div>

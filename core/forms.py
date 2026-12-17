@@ -281,11 +281,22 @@ class WeddingSettingsForm(forms.ModelForm):
             'budget_style': forms.Select(attrs={'class': 'wp-input'}),
         }
 
-    def __init__(self, *args, hide_budget_fields=False, **kwargs):
+    def __init__(self, *args, hide_budget_fields=False, lock_couple_names=False, **kwargs):
         super().__init__(*args, **kwargs)
         if hide_budget_fields:
             self.fields.pop('total_budget', None)
             self.fields.pop('budget_style', None)
+        if lock_couple_names:
+            for fname in ('groom_name', 'bride_name'):
+                if fname in self.fields:
+                    self.fields[fname].disabled = True
+                    self.fields[fname].widget.attrs['readonly'] = 'readonly'
+                    self.fields[fname].widget.attrs['style'] = 'opacity:0.72;cursor:not-allowed;'
+            if 'bride_name' in self.fields:
+                self.fields['bride_name'].help_text = (
+                    'Nama pengantin dikunci untuk akun WO agar identitas project klien terjaga. '
+                    'Tanggal pernikahan tetap dapat diubah bila ada penjadwalan ulang.'
+                )
 
 
 WO_ACCENT_SWATCHES = [

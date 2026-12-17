@@ -144,8 +144,17 @@ class WorkspaceMiddleware:
                         return redirect(reverse('core:wo_portal'))
                     return redirect(reverse('core:onboarding'))
 
+            # Auto-archive WO-managed weddings once H+30 grace period after wedding_date has passed
+            if (
+                request.wedding
+                and request.wedding.status == 'active'
+                and request.wedding.is_past_wo_grace_period
+            ):
+                request.wedding.status = 'archived'
+                request.wedding.save(update_fields=['status'])
+
             # Archived Workspace Read-Only Enforcement:
-            # Prevents bypassing WO active-project quota via premature archiving while preserving
+            # Prevents bypassing WO credit model via reusing archived projects while preserving
             # full read access & Rundown PDF viewing for both WO and couple.
             if (
                 request.wedding
@@ -154,7 +163,7 @@ class WorkspaceMiddleware:
                 and not is_exempt
                 and not path.startswith('/tutorial/')
             ):
-                archived_msg = 'Project ini sudah diarsipkan (mode lihat saja). Aktifkan kembali di Portal WO untuk mengubah data.'
+                archived_msg = 'Project ini sudah diarsipkan (mode Lihat Saja). Hubungi Admin Rangkai jika perlu mengaktifkan kembali.'
                 is_ajax_or_htmx = (
                     request.headers.get('HX-Request') == 'true'
                     or request.headers.get('X-Requested-With') == 'XMLHttpRequest'

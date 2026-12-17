@@ -267,7 +267,11 @@
                 <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--muted-foreground);" @click="editing = true" title="Edit Setoran" aria-label="Edit setoran">
                   <i data-lucide="pencil"></i>
                 </button>
-                <form action="{% url 'finances:delete_savings_deposit' deposit.pk %}" method="post" style="display: inline;" onsubmit="return confirm('Hapus setoran tabungan sebesar Rp {{ deposit.amount|intcomma }}?');">
+                <form action="{% url 'finances:delete_savings_deposit' deposit.pk %}" method="post" style="display: inline;"
+                  data-confirm="Hapus setoran tabungan sebesar Rp {{ deposit.amount|intcomma }}?"
+                  data-confirm-title="Hapus Setoran Tabungan?"
+                  data-confirm-ok="Ya, Hapus"
+                  data-confirm-variant="destructive">
                   {% csrf_token %}
                   <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus Setoran" aria-label="Hapus setoran">
                     <i data-lucide="trash-2"></i>

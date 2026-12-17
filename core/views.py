@@ -87,51 +87,58 @@ PRICING_PLANS = {
         'price_display': 'Rp 299.000',
         'original_price_display': 'Rp 499.000',
         'promo_label': 'Early Bird',
-        'period': 'per bulan (hingga 10 project aktif)',
+        'period': 'sekali bayar · 10 kredit project (tanpa biaya bulanan)',
         'quota': 10,
         'account_type': 'wo_manager',
-        'summary': 'Kelola banyak project pernikahan klien sekaligus dari satu Portal WO dengan privasi klien tetap terjaga.',
+        'summary': 'Kelola banyak project pernikahan klien sekaligus dari satu Portal WO berlogo brand sendiri, tanpa tagihan bulanan.',
         'features': [
+            '10 Kredit Project pernikahan (aktif penuh sampai hari-H selesai, kredit tidak hangus)',
             'Whitelabel Portal Klien: logo, nama WO, 12 warna tema, & cetak PDF Rundown berlogo WO',
-            'Hingga 10 Workspace Pernikahan klien aktif bersamaan + Top-Up slot tambahan mulai Rp 29.900/project',
-            'Portal WO Dashboard + Workspace Switcher instan di sidebar',
-            'Link undangan privat Pengantin berlogo WO (data Tabungan klien tetap privat)',
-            'Undang dan kelola Crew lapangan lintas project klien',
+            'Top-Up kredit tambahan khusus akun WO aktif mulai Rp 29.900/project kapan saja',
+            'Portal WO Dashboard, Workspace Switcher instan & arsip project klien tersimpan rapi',
+            'Link undangan privat Pengantin berlogo WO (data Tabungan klien tetap privat) & kelola Crew',
         ],
     },
 }
 
-# Early Bird WO Top-Up packs (anchored to Early Bird Rp 299.000 / 10 projects = Rp 29.900 / slot)
+# Early Bird WO Top-Up packs (credit per wedding project, never expires, no monthly fee)
+# Normal rate anchored to Rp 499.000 / 10 projects = Rp 49.900 / project
 WO_TOPUP_PACKS = {
     'slot_1': {
         'key': 'slot_1',
-        'name': '+1 Slot Project',
+        'name': '+1 Kredit Project',
         'badge': 'Fleksibel',
         'slots': 1,
         'price': 29900,
         'price_display': 'Rp 29.900',
+        'original_price_display': 'Rp 49.900',
+        'promo_label': 'Promo Early Bird',
         'unit_display': 'Rp 29.900 / project',
-        'summary': 'Pas untuk tambahan 1 klien di luar kuota aktif saat ini.',
+        'summary': 'Tambahan 1 kredit pernikahan aktif sampai hari-H. Kredit tidak hangus & tanpa biaya bulanan.',
     },
     'slot_5': {
         'key': 'slot_5',
-        'name': '+5 Slot Project',
+        'name': '+5 Kredit Project',
         'badge': 'Paling Populer',
         'slots': 5,
         'price': 149000,
         'price_display': 'Rp 149.000',
+        'original_price_display': 'Rp 249.000',
+        'promo_label': 'Promo Early Bird',
         'unit_display': 'Rp 29.800 / project',
-        'summary': 'Ideal untuk musim ramai nikahan, langsung menambah 5 kapasitas klien aktif.',
+        'summary': 'Ideal untuk musim ramai nikahan, tambah 5 kredit project klien yang bebas dipakai kapan saja.',
     },
     'slot_10': {
         'key': 'slot_10',
-        'name': '+10 Slot Project',
+        'name': '+10 Kredit Project',
         'badge': 'Skala Agency',
         'slots': 10,
         'price': 299000,
         'price_display': 'Rp 299.000',
+        'original_price_display': 'Rp 499.000',
+        'promo_label': 'Promo Early Bird',
         'unit_display': 'Rp 29.900 / project',
-        'summary': 'Gandakan kapasitas Portal WO untuk menangani lebih banyak pasangan bersamaan.',
+        'summary': 'Stok 10 kredit project untuk agency WO, aktif penuh sampai hari-H tanpa tagihan bulanan.',
     },
 }
 
@@ -778,10 +785,10 @@ def checkout_pay_view(request, order_code):
             meta = order.metadata or {}
             slots = int(meta.get('topup_slots') or 1)
             prof = get_or_create_profile(user) if user else None
-            quota_now = f' (total kuota aktif sekarang: {prof.project_quota} project)' if (prof and prof.project_quota > 0) else ''
+            quota_now = f' (sisa kredit sekarang: {prof.remaining_quota} project)' if (prof and prof.remaining_quota is not None) else ''
             messages.success(
                 request,
-                f'Top-Up +{slots} slot project ({order.order_code}) berhasil!{quota_now}',
+                f'Top-Up +{slots} kredit project ({order.order_code}) berhasil!{quota_now}',
             )
             return redirect('core:wo_portal')
         messages.success(
@@ -793,18 +800,21 @@ def checkout_pay_view(request, order_code):
     if order.plan_type == 'wo_topup':
         meta = order.metadata or {}
         slots = int(meta.get('topup_slots') or 1)
+        pack_ref = WO_TOPUP_PACKS.get(meta.get('pack_key') or '', {})
         plan_info = {
             'slug': 'wo_topup',
-            'name': f'Top-Up +{slots} Slot Project WO',
-            'badge': 'Harga Early Bird',
+            'name': f'Top-Up +{slots} Kredit Project WO',
+            'badge': 'Promo Early Bird',
+            'promo_label': 'Promo Early Bird',
             'price': int(order.amount),
             'price_display': f'Rp {int(order.amount):,}'.replace(',', '.'),
-            'period': 'penambahan kapasitas project aktif',
-            'summary': f'Menambahkan +{slots} kuota project klien aktif ke Portal WO Anda secara otomatis setelah QRIS terkonfirmasi.',
+            'original_price_display': pack_ref.get('original_price_display', ''),
+            'period': 'sekali bayar · kredit tidak hangus (tanpa biaya bulanan)',
+            'summary': f'Menambahkan +{slots} kredit project pernikahan ke Portal WO Anda secara otomatis setelah QRIS terkonfirmasi.',
             'features': [
-                f'Tambahan +{slots} slot workspace pernikahan klien aktif',
-                'Langsung aktif otomatis begitu pembayaran QRIS terverifikasi',
-                'Seluruh fitur Whitelabel WO & PDF Rundown berlaku di project tambahan',
+                f'Tambahan +{slots} kredit project pernikahan (aktif penuh sampai hari-H selesai)',
+                'Kredit tidak hangus dan tanpa biaya langganan bulanan',
+                'Seluruh fitur Whitelabel WO & PDF Rundown berlaku di setiap project',
             ],
         }
     else:
@@ -1386,6 +1396,11 @@ def wo_portal_view(request):
             .prefetch_related('memberships__user', 'invitations')
         )
 
+    # Auto-archive any active WO-managed weddings past H+30 grace period
+    Wedding.auto_archive_past_grace(
+        Wedding.objects.filter(pk__in=weddings_qs.values_list('pk', flat=True))
+    )
+
     from operations.models import TaskMilestone
     weddings_list = list(weddings_qs)
     task_counts_map = {
@@ -1411,7 +1426,7 @@ def wo_portal_view(request):
         crew_invite = next((inv for inv in w.invitations.all() if inv.role == 'crew' and inv.is_valid), None)
 
         days = w.days_remaining
-        if w.status == 'active' and days is not None and (nearest_days is None or days < nearest_days):
+        if w.status == 'active' and days is not None and not w.days_since_wedding and (nearest_days is None or days < nearest_days):
             nearest_days = days
 
         item = {
@@ -1424,6 +1439,7 @@ def wo_portal_view(request):
             'couple_invite': couple_invite,
             'crew_invite': crew_invite,
             'days_remaining': days,
+            'days_since_wedding': w.days_since_wedding,
         }
         if w.status == 'archived':
             archived_projects.append(item)
@@ -1515,7 +1531,7 @@ def wo_topup_checkout_view(request):
     profile.refresh_from_db()
     messages.success(
         request,
-        f'Top-Up simulasi {pack["name"]} ({order.order_code}) berhasil! Kuota aktif Anda sekarang {profile.project_quota} project.',
+        f'Top-Up simulasi {pack["name"]} ({order.order_code}) berhasil! Sisa kredit Anda sekarang {profile.remaining_quota} project (total {profile.project_quota}).',
     )
     return redirect('core:wo_portal')
 
@@ -1570,7 +1586,7 @@ def wo_update_branding_view(request):
 @wo_portal_required
 @require_POST
 def wo_toggle_project_status_view(request, pk):
-    """Archive a completed client wedding (frees quota) or reactivate an archived one."""
+    """Archive a completed client wedding (one-way for WO; Platform Admin can reactivate)."""
     profile = get_or_create_profile(request.user)
     if profile.is_platform_admin:
         wedding = get_object_or_404(Wedding, pk=pk)
@@ -1580,30 +1596,33 @@ def wo_toggle_project_status_view(request, pk):
     if wedding.status == 'active':
         wedding.status = 'archived'
         wedding.save(update_fields=['status'])
-        messages.info(request, f'Project {wedding} diarsipkan. Slot kuota project aktif bertambah 1.')
+        messages.info(
+            request,
+            f'Project {wedding} diarsipkan secara permanen (mode Lihat Saja). Hubungi Admin jika tidak sengaja mengarsipkan.',
+        )
     else:
-        if not profile.can_create_wo_project:
-            messages.error(
+        if not profile.is_platform_admin:
+            messages.warning(
                 request,
-                f'Kuota project aktif ({profile.project_quota}) sedang penuh. Arsipkan project lain terlebih dahulu untuk mengaktifkan {wedding}.',
+                f'Project {wedding} sudah diarsipkan. Hubungi Admin Rangkai jika Anda tidak sengaja mengarsipkan dan perlu mengaktifkan kembali.',
             )
             return redirect('core:wo_portal')
         wedding.status = 'active'
         wedding.save(update_fields=['status'])
-        messages.success(request, f'Project {wedding} diaktifkan kembali.')
+        messages.success(request, f'Project {wedding} diaktifkan kembali oleh Admin.')
     return redirect('core:wo_portal')
 
 
 @login_required
 @wo_portal_required
 def wo_create_project_view(request):
-    """Create a new client Wedding workspace under WO Manager account."""
+    """Create a new client Wedding workspace under WO Manager account (consumes 1 project credit)."""
     profile = get_or_create_profile(request.user)
     if request.method == 'POST':
         if not profile.can_create_wo_project:
             messages.error(
                 request,
-                f'Kuota project aktif Anda ({profile.project_quota}) sudah penuh. Upgrade paket atau arsipkan project lama.',
+                f'Kredit project Anda ({profile.total_managed_count}/{profile.project_quota}) sudah habis terpakai. Lakukan Top-Up kredit project untuk menambah klien baru.',
             )
             return redirect('core:wo_portal')
 
@@ -1982,12 +2001,18 @@ def admin_console_view(request):
         .values_list('managed_by_id')
         .annotate(c=Count('id'))
     )
+    total_managed_counts = dict(
+        Wedding.objects.filter(managed_by__isnull=False)
+        .values_list('managed_by_id')
+        .annotate(c=Count('id'))
+    )
     pending_users_count = 0
     for u in users:
         if not hasattr(u, 'profile'):
             get_or_create_profile(u)
         u.workspace_count = ws_counts.get(u.pk, 0)
         u.active_managed_count = active_managed_counts.get(u.pk, 0)
+        u.total_managed_count = total_managed_counts.get(u.pk, 0)
         if not u.profile.is_platform_admin and u.profile.plan_status != 'active':
             pending_users_count += 1
     orders = Order.objects.all().select_related('user')[:50]
@@ -2141,9 +2166,15 @@ def settings_view(request):
     hide_budget_fields = (
         request.wedding_role == 'wo_manager' and not wedding.allow_wo_budget_access
     )
+    lock_couple_names = (request.wedding_role == 'wo_manager')
 
     if request.method == 'POST':
-        form = WeddingSettingsForm(request.POST, instance=wedding, hide_budget_fields=hide_budget_fields)
+        form = WeddingSettingsForm(
+            request.POST,
+            instance=wedding,
+            hide_budget_fields=hide_budget_fields,
+            lock_couple_names=lock_couple_names,
+        )
         if form.is_valid():
             form.save()
             messages.success(request, 'Pengaturan berhasil disimpan.')
@@ -2151,7 +2182,11 @@ def settings_view(request):
                 return render(request, 'core/partials/settings_form.html', {'form': form})
             return redirect('core:settings')
     else:
-        form = WeddingSettingsForm(instance=wedding, hide_budget_fields=hide_budget_fields)
+        form = WeddingSettingsForm(
+            instance=wedding,
+            hide_budget_fields=hide_budget_fields,
+            lock_couple_names=lock_couple_names,
+        )
 
     memberships = (
         WeddingMembership.objects

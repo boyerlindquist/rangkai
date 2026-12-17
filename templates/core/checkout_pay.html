@@ -381,8 +381,19 @@
           </div>
         </template>
 
+        {% if plan_info.original_price_display %}
+        <div class="pay-row">
+          <span>Harga Normal</span>
+          <span class="font-mono" style="text-decoration:line-through;color:var(--muted-foreground);">{{ plan_info.original_price_display }}</span>
+        </div>
+        <div class="pay-row">
+          <span>Status Harga</span>
+          <span style="font-size:0.75rem;font-weight:700;color:var(--warning);">{{ plan_info.promo_label|default:"Promo Early Bird" }}</span>
+        </div>
+        {% endif %}
+
         <div class="pay-total">
-          <span style="font-size:0.86rem;font-weight:600;">Total Tagihan</span>
+          <span style="font-size:0.86rem;font-weight:600;">Total Tagihan{% if plan_info.original_price_display %} (Promo){% endif %}</span>
           <strong>Rp {{ order.amount|intcomma }}</strong>
         </div>
 

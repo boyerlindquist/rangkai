@@ -109,10 +109,20 @@ document.addEventListener('DOMContentLoaded', function () {
               endBtn.innerHTML = 'End Tour';
               endBtn.style.cssText = 'background: #fee2e2; border: 1px solid #fca5a5; color: #dc2626; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;';
               endBtn.onclick = () => {
-                if(confirm("Yakin ingin mengakhiri tur interaktif?")) {
+                const runEnd = () => {
                   localStorage.removeItem('tour_active');
                   localStorage.removeItem('tour_step');
                   driverObj.destroy();
+                };
+                if (window.rangkaiConfirm) {
+                  window.rangkaiConfirm({
+                    title: 'Akhiri Tur Interaktif?',
+                    message: 'Yakin ingin mengakhiri tur interaktif sekarang?',
+                    confirmText: 'Ya, Akhiri',
+                    variant: 'warning',
+                  }).then((ok) => { if (ok) runEnd(); });
+                } else {
+                  runEnd();
                 }
               };
 
@@ -150,7 +160,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 // Show completion
                 setTimeout(() => {
-                  alert("🎉 Selamat! Anda telah menyelesaikan tur interaktif. Anda siap merencanakan pernikahan!");
+                  if (window.rangkaiAlert) {
+                    window.rangkaiAlert({
+                      title: 'Tur Interaktif Selesai!',
+                      message: 'Selamat! Anda telah menyelesaikan tur interaktif dan siap merencanakan pernikahan di Rangkai.',
+                      okText: 'Mulai Merencanakan',
+                      variant: 'default',
+                    });
+                  }
                 }, 500);
               }
             } else {
@@ -160,10 +177,20 @@ document.addEventListener('DOMContentLoaded', function () {
           onDestroyStarted: () => {
             if (driverObj.hasNextStep() || nextGlobalIndex < tourSteps.length) {
               // They closed it early
-              if(confirm("Yakin ingin mengakhiri tur interaktif?")) {
+              const runEarlyClose = () => {
                 localStorage.removeItem('tour_active');
                 localStorage.removeItem('tour_step');
                 driverObj.destroy();
+              };
+              if (window.rangkaiConfirm) {
+                window.rangkaiConfirm({
+                  title: 'Akhiri Tur Interaktif?',
+                  message: 'Yakin ingin mengakhiri tur interaktif sekarang?',
+                  confirmText: 'Ya, Akhiri',
+                  variant: 'warning',
+                }).then((ok) => { if (ok) runEarlyClose(); });
+              } else {
+                runEarlyClose();
               }
             } else {
               driverObj.destroy();

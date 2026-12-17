@@ -1152,7 +1152,15 @@ window.rangkaiNotesApp = function () {
       const target = this.activeNote;
       if (!target || !this.canEdit) return;
       const label = target.title || 'Catatan Tanpa Judul';
-      if (!window.confirm(`Hapus catatan "${label}" secara permanen?`)) return;
+      const ok = window.rangkaiConfirm
+        ? await window.rangkaiConfirm({
+            title: 'Hapus Catatan?',
+            message: `Hapus catatan "${label}" secara permanen?`,
+            confirmText: 'Ya, Hapus',
+            variant: 'destructive',
+          })
+        : true;
+      if (!ok) return;
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
       try {

@@ -220,7 +220,10 @@
                     </form>
 
                     <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0;" hx-boost="false"
-                          onsubmit="return confirm('Keluarkan {{ m.user.username }} dari workspace ini?')">
+                          data-confirm="Keluarkan {{ m.user.username }} dari workspace ini?"
+                          data-confirm-title="Keluarkan Anggota?"
+                          data-confirm-ok="Ya, Keluarkan"
+                          data-confirm-variant="destructive">
                       {% csrf_token %}
                       <input type="hidden" name="action" value="remove">
                       <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan dari workspace">
@@ -230,7 +233,10 @@
                     {% endif %}
                   {% elif is_wo_manager and m.role == 'crew' %}
                   <form method="post" action="{% url 'core:manage_member' m.pk %}" style="margin: 0;" hx-boost="false"
-                        onsubmit="return confirm('Keluarkan crew {{ m.user.username }} dari project ini?')">
+                        data-confirm="Keluarkan crew {{ m.user.username }} dari project ini?"
+                        data-confirm-title="Keluarkan Crew?"
+                        data-confirm-ok="Ya, Keluarkan"
+                        data-confirm-variant="destructive">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="remove">
                     <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Keluarkan {{ m.user.username }}" title="Keluarkan Crew">

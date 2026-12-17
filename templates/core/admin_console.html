@@ -290,7 +290,11 @@
           <button type="submit" name="bulk_op" value="activate" data-slot="button" data-variant="outline" data-size="sm">Aktifkan</button>
           <button type="submit" name="bulk_op" value="deactivate" data-slot="button" data-variant="outline" data-size="sm">Nonaktifkan</button>
         </form>
-        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Hapus permanen akun yang dipilih? (Akun Platform Admin tetap dilindungi.)');">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+          data-confirm="Hapus permanen akun yang dipilih? (Akun Platform Admin tetap dilindungi.)"
+          data-confirm-title="Hapus Akun Terpilih?"
+          data-confirm-ok="Ya, Hapus Permanen"
+          data-confirm-variant="destructive">
           {% csrf_token %}
           <input type="hidden" name="action" value="bulk_users" />
           <input type="hidden" name="return_tab" value="users" />
@@ -332,9 +336,9 @@
               {% if u.profile.account_type == 'wo_manager' %}
               <div style="font-size:0.72rem;color:var(--primary);font-weight:600;margin-top:2px;" class="font-mono">
                 {% if u.profile.project_quota == 0 %}
-                {{ u.active_managed_count }} aktif &middot; Tak Terbatas
+                {{ u.total_managed_count }} project ({{ u.active_managed_count }} aktif) &middot; Tak Terbatas
                 {% else %}
-                {{ u.active_managed_count }} / {{ u.profile.project_quota }} project aktif
+                {{ u.total_managed_count }} / {{ u.profile.project_quota }} kredit ({{ u.active_managed_count }} aktif)
                 {% endif %}
               </div>
               {% endif %}
@@ -486,7 +490,11 @@
               {% if u.profile.is_platform_admin %}
               <span style="font-size:0.78rem;color:var(--muted-foreground);">Selalu aktif</span>
               {% elif u.profile.plan_status != 'active' %}
-              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Aktifkan akun {{ u.username }} secara manual?');">
+              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+                data-confirm="Aktifkan akun {{ u.username }} secara manual?"
+                data-confirm-title="Aktifkan Akun Manual?"
+                data-confirm-ok="Ya, Aktifkan"
+                data-confirm-variant="default">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="activate_user" />
                 <input type="hidden" name="user_id" value="{{ u.pk }}" />
@@ -495,7 +503,11 @@
                 </button>
               </form>
               {% else %}
-              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Nonaktifkan status paket akun {{ u.username }}?');">
+              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+                data-confirm="Nonaktifkan status paket akun {{ u.username }}?"
+                data-confirm-title="Nonaktifkan Status Paket?"
+                data-confirm-ok="Ya, Nonaktifkan"
+                data-confirm-variant="destructive">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="deactivate_user" />
                 <input type="hidden" name="user_id" value="{{ u.pk }}" />
@@ -621,14 +633,22 @@
           <input type="number" name="quota_value" min="0" x-model.number="bulkCodeQuota" class="wp-input font-mono" style="width:66px;height:32px;font-size:0.8rem;" title="0 = Unlimited" />
           <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Set Kuota WO</button>
         </form>
-        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Cabut semua kode belum dipakai yang dipilih?');">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+          data-confirm="Cabut semua kode belum dipakai yang dipilih?"
+          data-confirm-title="Cabut Kode Aktivasi?"
+          data-confirm-ok="Ya, Cabut Kode"
+          data-confirm-variant="destructive">
           {% csrf_token %}
           <input type="hidden" name="action" value="bulk_codes" />
           <input type="hidden" name="bulk_op" value="revoke" />
           <template x-for="cid in selectedCodes" :key="'cr-' + cid"><input type="hidden" name="code_ids" :value="cid" /></template>
           <button type="submit" data-slot="button" data-variant="outline" data-size="sm">Cabut</button>
         </form>
-        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Hapus permanen kode yang dipilih? (Kode yang sudah dipakai tetap dipertahankan untuk riwayat order.)');">
+        <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+          data-confirm="Hapus permanen kode yang dipilih? (Kode yang sudah dipakai tetap dipertahankan untuk riwayat order.)"
+          data-confirm-title="Hapus Kode Aktivasi?"
+          data-confirm-ok="Ya, Hapus Permanen"
+          data-confirm-variant="destructive">
           {% csrf_token %}
           <input type="hidden" name="action" value="bulk_codes" />
           <input type="hidden" name="bulk_op" value="delete" />
@@ -770,7 +790,11 @@
                 <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="editing = !editing" title="Kunci email / edit catatan">
                   <i data-lucide="pencil"></i>
                 </button>
-                <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Cabut kode {{ ac.code }}? Kode tidak akan bisa digunakan lagi.');">
+                <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+                  data-confirm="Cabut kode {{ ac.code }}? Kode tidak akan bisa digunakan lagi."
+                  data-confirm-title="Cabut Kode {{ ac.code }}?"
+                  data-confirm-ok="Ya, Cabut"
+                  data-confirm-variant="destructive">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="revoke_code" />
                   <input type="hidden" name="code_id" value="{{ ac.pk }}" />
@@ -828,7 +852,11 @@
             <td style="font-size:0.78rem;color:var(--muted-foreground);">{{ o.created_at|date:"d M Y H:i" }}</td>
             <td style="text-align:right;">
               {% if o.status != 'paid' %}
-              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;" onsubmit="return confirm('Tandai order {{ o.order_code }} sebagai Lunas dan aktifkan akunnya?');">
+              <form method="post" action="{% url 'core:admin_console' %}" style="display:inline;"
+                data-confirm="Tandai order {{ o.order_code }} sebagai Lunas dan aktifkan akunnya?"
+                data-confirm-title="Konfirmasi Pelunasan Order?"
+                data-confirm-ok="Ya, Tandai Lunas"
+                data-confirm-variant="default">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="mark_order_paid" />
                 <input type="hidden" name="order_id" value="{{ o.pk }}" />

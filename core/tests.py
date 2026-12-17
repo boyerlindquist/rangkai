@@ -294,10 +294,10 @@ class RoleManagementAndCheckoutTests(TestCase):
             self.client.post(reverse('core:wo_create_project'), {'groom_name': g, 'bride_name': b, 'budget_style': 'balanced'})
         self.assertEqual(Wedding.objects.filter(managed_by=wo).count(), 2)
 
-        # 3rd project MUST be rejected due to full quota (2/2)
+        # 3rd project MUST be rejected due to exhausted project credits (2/2)
         resp_3rd = self.client.post(reverse('core:wo_create_project'), {'groom_name': 'P3', 'bride_name': 'W3', 'budget_style': 'balanced'}, follow=True)
         self.assertEqual(Wedding.objects.filter(managed_by=wo).count(), 2)
-        self.assertContains(resp_3rd, 'sudah penuh')
+        self.assertContains(resp_3rd, 'sudah habis terpakai')
 
         w1, w2 = list(Wedding.objects.filter(managed_by=wo).order_by('pk'))
         inv_owner_w2 = WorkspaceInvitation.objects.get(wedding=w2, role='owner')
@@ -390,7 +390,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'user_id': u.pk,
             'new_password': 'adminreset888',
         })
-        self.assertRedirects(resp_adm, reverse('core:admin_console'))
+        self.assertRedirects(resp_adm, f"{reverse('core:admin_console')}?tab=users")
         u.refresh_from_db()
         self.assertTrue(u.check_password('adminreset888'))
 
@@ -1589,30 +1589,34 @@ class WOWhitelabelAndFlowTests(TestCase):
         r_pro_dash = self.client.get(reverse('core:dashboard'))
         self.assertNotContains(r_pro_dash, 'Powered by')
 
-    def test_wo_quota_and_archive_frees_slot(self):
+    def test_wo_credit_per_project_archive_and_topup(self):
+        from unittest.mock import patch
+
         self.client.login(username='wo_aurora', password='Password123!')
 
-        # Create 2 projects (quota=2)
+        # Create 2 projects (credit quota=2)
         for g, b in [('Andi', 'Siti'), ('Bima', 'Laras')]:
             self.client.post(reverse('core:wo_create_project'), {
                 'groom_name': g, 'bride_name': b, 'budget_style': 'balanced',
             })
         self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user, status='active').count(), 2)
+        self.assertEqual(self.wo_profile.remaining_quota, 0)
 
-        # 3rd project blocked because quota=2
+        # 3rd project blocked because all 2 credits are used
         self.client.post(reverse('core:wo_create_project'), {
             'groom_name': 'Candra', 'bride_name': 'Maya', 'budget_style': 'balanced',
         })
         self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user).count(), 2)
 
-        # Archive 1st project -> frees 1 slot AND puts project into Read-Only Mode
+        # Archive 1st project -> puts project into Read-Only Mode, does NOT refund credit
         w1 = Wedding.objects.get(groom_name='Andi')
         w1_inv = WorkspaceInvitation.objects.get(wedding=w1, role='owner')
         r_arch = self.client.post(reverse('core:wo_toggle_project_status', args=[w1.pk]))
         self.assertRedirects(r_arch, reverse('core:wo_portal'))
         w1.refresh_from_db()
         self.assertEqual(w1.status, 'archived')
-        self.assertEqual(self.wo_profile.remaining_quota, 1)
+        self.assertEqual(self.wo_profile.remaining_quota, 0)
+        self.assertFalse(self.wo_profile.can_create_wo_project)
 
         # Archived workspace: GET dashboard & Rundown print still work and show archive banner
         self.client.get(reverse('core:switch_workspace', args=[w1.pk]))
@@ -1643,11 +1647,63 @@ class WOWhitelabelAndFlowTests(TestCase):
         _, _, _, inv_err = resolve_invite_code(w1_inv.code)
         self.assertIn('diarsipkan', inv_err)
 
-        # Now 3rd project succeeds!
+        # Even after archiving w1, creating a brand-new 3rd project is STILL blocked (1 credit = 1 wedding)
         self.client.post(reverse('core:wo_create_project'), {
             'groom_name': 'Candra', 'bride_name': 'Maya', 'budget_style': 'balanced',
         })
-        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user, status='active').count(), 2)
+        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user).count(), 2)
+
+        # One-way archive: WO cannot reactivate an archived project themselves; Portal shows Contact Admin CTA
+        r_wo_react = self.client.post(reverse('core:wo_toggle_project_status', args=[w1.pk]))
+        self.assertRedirects(r_wo_react, reverse('core:wo_portal'))
+        w1.refresh_from_db()
+        self.assertEqual(w1.status, 'archived')
+        r_portal = self.client.get(reverse('core:wo_portal'))
+        self.assertContains(r_portal, 'Hubungi Admin untuk Mengaktifkan Kembali')
+        self.assertContains(r_portal, 'Tidak sengaja menekan arsip?')
+
+        # Platform Admin CAN reactivate an archived project if accidental
+        adm = User.objects.create_superuser('arch_admin', 'arch@rangkai.click', 'AdminPass123!')
+        AccountProfile.objects.create(user=adm, account_type='admin', project_quota=0, plan_status='active')
+        c_adm = Client()
+        c_adm.login(username='arch_admin', password='AdminPass123!')
+        r_adm_react = c_adm.post(reverse('core:wo_toggle_project_status', args=[w1.pk]))
+        self.assertRedirects(r_adm_react, reverse('core:wo_portal'))
+        w1.refresh_from_db()
+        self.assertEqual(w1.status, 'active')
+
+        # WO cannot rename groom/bride in Settings, but CAN still update wedding_date (reschedule)
+        from datetime import date, timedelta
+        new_date = date.today() + timedelta(days=90)
+        self.client.get(reverse('core:switch_workspace', args=[w1.pk]))
+        self.client.post(reverse('core:settings'), {
+            'groom_name': 'RenamedGroom',
+            'bride_name': 'RenamedBride',
+            'wedding_date': new_date.isoformat(),
+        })
+        w1.refresh_from_db()
+        self.assertEqual(w1.groom_name, 'Andi')
+        self.assertEqual(w1.bride_name, 'Siti')
+        self.assertEqual(w1.wedding_date, new_date)
+
+        # Auto-archive H+30: WO wedding past 30 days after wedding_date automatically enters Archived Read-Only
+        w2 = Wedding.objects.get(groom_name='Bima')
+        w2.wedding_date = date.today() - timedelta(days=31)
+        w2.save(update_fields=['wedding_date'])
+        self.client.get(reverse('core:wo_portal'))
+        w2.refresh_from_db()
+        self.assertEqual(w2.status, 'archived')
+
+        # After Top-Up +1 credit (Rp 29.900), 3rd project now succeeds!
+        with patch('core.services.sumopod.is_configured', return_value=False):
+            self.client.post(reverse('core:wo_topup_checkout'), {'pack_key': 'slot_1'})
+        self.wo_profile.refresh_from_db()
+        self.assertEqual(self.wo_profile.remaining_quota, 1)
+        self.client.post(reverse('core:wo_create_project'), {
+            'groom_name': 'Candra', 'bride_name': 'Maya', 'budget_style': 'balanced',
+        })
+        self.assertEqual(Wedding.objects.filter(managed_by=self.wo_user).count(), 3)
+        self.assertEqual(self.wo_profile.remaining_quota, 0)
 
     def test_admin_quota_adjust_and_wo_code_custom_quota(self):
         from core.models import ActivationCode

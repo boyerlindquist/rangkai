@@ -360,8 +360,18 @@ window.sankeyStudio = function() {
       });
     },
 
-    deleteResource(url, confirmMsg) {
-      if (confirmMsg && !window.confirm(confirmMsg)) return;
+    async deleteResource(url, confirmMsg) {
+      if (confirmMsg) {
+        const ok = window.rangkaiConfirm
+          ? await window.rangkaiConfirm({
+              title: 'Konfirmasi Hapus',
+              message: confirmMsg,
+              confirmText: 'Ya, Hapus',
+              variant: 'destructive',
+            })
+          : true;
+        if (!ok) return;
+      }
       if (typeof htmx !== 'undefined') {
         htmx.ajax('POST', url, {
           target: '.main-content',

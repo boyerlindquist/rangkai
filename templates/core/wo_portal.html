@@ -127,17 +127,17 @@
 
     <div class="bento-kpi">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Sisa Kuota Project</span>
+        <span class="bento-kpi-label">Sisa Kredit Project</span>
         <span class="bento-kpi-icon is-muted"><i data-lucide="layers"></i></span>
       </div>
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} / {{ profile.project_quota }}{% endif %}</span>
       </div>
       <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span>kapasitas paket WO Manager</span>
+        <span>tanpa biaya bulanan &middot; tidak hangus</span>
         {% if profile.remaining_quota is not None %}
         <button type="button" class="wo-inline-topup-link" @click="topupOpen = true; createOpen = false; brandingOpen = false">
-          + Tambah slot
+          + Top-Up kredit
         </button>
         {% endif %}
       </div>
@@ -160,8 +160,8 @@
   <div data-slot="card" style="margin-bottom: 20px;" x-show="topupOpen" x-transition x-cloak>
     <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
-        <h2 data-slot="card-title">Top-Up Kuota Project WO (Harga Early Bird)</h2>
-        <p data-slot="card-description">Butuh kapasitas klien lebih banyak di bulan ramai? Tambah slot project aktif kapan saja pakai tarif Early Bird (setara Rp 29.900/project) via QRIS instan.</p>
+        <h2 data-slot="card-title">Top-Up Kredit Project WO <span style="font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--warning-soft);color:var(--warning);border:1px solid var(--warning-border);vertical-align:middle;margin-left:6px;">Harga Promo Early Bird</span></h2>
+        <p data-slot="card-description">Nikmati tarif promo Early Bird (normal Rp 49.900/project). Setiap 1 kredit berlaku untuk 1 acara pernikahan aktif penuh sampai hari-H selesai, tanpa biaya bulanan &amp; kredit tidak pernah hangus.</p>
       </div>
       <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="topupOpen = false" aria-label="Tutup top-up kuota">
         <i data-lucide="x"></i>
@@ -177,6 +177,10 @@
             <span class="wo-topup-name">{{ pack.name }}</span>
             <span data-slot="badge" data-variant="{% if pack.key == 'slot_5' %}emerald{% else %}secondary{% endif %}">{{ pack.badge }}</span>
           </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+            <span class="font-mono" style="font-size:0.78rem;color:var(--muted-foreground);text-decoration:line-through;">{{ pack.original_price_display }}</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:0.03em;">{{ pack.promo_label }}</span>
+          </div>
           <div class="wo-topup-price font-mono">{{ pack.price_display }}</div>
           <div class="wo-topup-unit font-mono">{{ pack.unit_display }}</div>
           <p class="wo-topup-desc">{{ pack.summary }}</p>
@@ -189,7 +193,7 @@
       </div>
       <div style="margin-top:12px;font-size:0.78rem;color:var(--muted-foreground);display:flex;align-items:center;gap:6px;">
         <i data-lucide="zap" style="width:14px;height:14px;color:var(--primary);flex-shrink:0;"></i>
-        <span>Slot tambahan langsung aktif otomatis di Portal WO begitu pembayaran QRIS terverifikasi.</span>
+        <span>Kredit project langsung bertambah otomatis begitu pembayaran QRIS terverifikasi, tanpa biaya langganan bulanan.</span>
       </div>
     </div>
   </div>
@@ -366,7 +370,7 @@
         <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:220px;">
           <i data-lucide="alert-circle" style="flex-shrink:0;margin-top:2px;"></i>
           <div>
-            Kuota project aktif Anda (<strong>{{ profile.project_quota }} project</strong>) sedang penuh. Arsipkan project yang sudah selesai di daftar bawah, atau langsung tambah slot project.
+            Kredit project Anda (<strong>{{ profile.total_managed_count }} / {{ profile.project_quota }} project</strong>) sudah habis terpakai. Lakukan Top-Up kredit untuk menambah klien baru (kredit tidak hangus &amp; tanpa biaya bulanan).
           </div>
         </div>
         <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="createOpen = false; topupOpen = true">
@@ -427,7 +431,9 @@
         <div class="portal-project-info">
           <h3 class="portal-project-title">
             <span>{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</span>
-            {% if p.days_remaining is not None %}
+            {% if p.days_since_wedding %}
+            <span data-slot="badge" data-variant="amber" class="font-mono" title="Project WO otomatis masuk Mode Arsip 30 hari setelah hari-H">Hari-H lewat (H+{{ p.days_since_wedding }}) &middot; Auto-arsip H+30</span>
+            {% elif p.days_remaining is not None %}
             <span data-slot="badge" data-variant="secondary" class="font-mono">H-{{ p.days_remaining }}</span>
             {% endif %}
             {% if p.couple_members %}
@@ -474,9 +480,12 @@
 
         <div class="portal-project-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;"
-            onsubmit="return confirm('Arsipkan project {{ p.wedding.groom_name|title|escapejs }} & {{ p.wedding.bride_name|title|escapejs }}? Slot kuota project aktif Anda akan bertambah 1.');">
+            data-confirm="Project {{ p.wedding.groom_name|title }} & {{ p.wedding.bride_name|title }} akan dikunci permanen ke Mode Arsip (Lihat Saja). Data & cetak PDF Rundown tetap bisa dibuka, namun tidak dapat diedit lagi kecuali dibantu Admin Rangkai."
+            data-confirm-title="Selesaikan & Arsipkan Project?"
+            data-confirm-ok="Ya, Arsipkan Permanen"
+            data-confirm-variant="destructive">
             {% csrf_token %}
-            <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" title="Arsipkan project yang sudah selesai untuk mengosongkan kuota">
+            <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" title="Selesaikan & arsipkan project ke Mode Lihat Saja">
               <i data-lucide="archive"></i> Arsipkan
             </button>
           </form>
@@ -520,16 +529,39 @@
             <span class="font-mono"><i data-lucide="check-square" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ p.done_tasks }}/{{ p.total_tasks }} tugas ({{ p.progress }}%)</span>
           </div>
         </div>
-        <div class="portal-project-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;">
-            {% csrf_token %}
-            <button type="submit" data-slot="button" data-variant="outline" data-size="sm">
-              <i data-lucide="rotate-ccw"></i> Aktifkan Lagi
-            </button>
-          </form>
-          <a href="{% url 'core:switch_workspace' p.wedding.pk %}" data-slot="button" data-variant="ghost" data-size="sm">
-            Lihat Arsip <i data-lucide="arrow-right"></i>
-          </a>
+        <div class="portal-project-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            {% if is_platform_admin %}
+            <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;"
+              data-confirm="Aktifkan kembali project {{ p.wedding.groom_name|title }} & {{ p.wedding.bride_name|title }} ke status Aktif?"
+              data-confirm-title="Aktifkan Kembali Project?"
+              data-confirm-ok="Ya, Aktifkan Lagi"
+              data-confirm-variant="default">
+              {% csrf_token %}
+              <button type="submit" data-slot="button" data-variant="outline" data-size="sm">
+                <i data-lucide="rotate-ccw"></i> Aktifkan Lagi
+              </button>
+            </form>
+            {% else %}
+            {% if support_whatsapp_number %}
+            <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Admin%20Rangkai.click%2C%20saya%20dari%20{{ profile.organization_name|default:user.username|urlencode }}%20ingin%20meminta%20bantuan%20mengaktifkan%20kembali%20project%20{{ p.wedding.groom_name|title|urlencode }}%20%26%20{{ p.wedding.bride_name|title|urlencode }}%20yang%20terarsip."
+              target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
+              <i data-lucide="message-circle"></i> Hubungi Admin untuk Mengaktifkan Kembali
+            </a>
+            {% else %}
+            <a href="mailto:hello@rangkai.click?subject=Permintaan%20Aktifkan%20Kembali%20Project%20{{ p.wedding.groom_name|title|urlencode }}%20%26%20{{ p.wedding.bride_name|title|urlencode }}"
+              data-slot="button" data-variant="outline" data-size="sm">
+              <i data-lucide="mail"></i> Hubungi Admin untuk Mengaktifkan Kembali
+            </a>
+            {% endif %}
+            {% endif %}
+            <a href="{% url 'core:switch_workspace' p.wedding.pk %}" data-slot="button" data-variant="ghost" data-size="sm">
+              Lihat Arsip <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+          {% if not is_platform_admin %}
+          <span style="font-size:0.74rem;color:var(--muted-foreground);">Tidak sengaja menekan arsip? Hubungi admin untuk bantu mengaktifkan kembali.</span>
+          {% endif %}
         </div>
       </div>
       {% endfor %}

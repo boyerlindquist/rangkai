@@ -173,10 +173,15 @@ class AccountProfile(models.Model):
         return Wedding.objects.filter(managed_by=self.user, status='active').count()
 
     @property
+    def total_managed_count(self):
+        """Total client weddings ever created under this WO (active + archived = credits consumed)."""
+        return Wedding.objects.filter(managed_by=self.user).count()
+
+    @property
     def remaining_quota(self):
         if self.is_platform_admin or self.project_quota == 0:
             return None
-        return max(self.project_quota - self.active_managed_count, 0)
+        return max(self.project_quota - self.total_managed_count, 0)
 
     @property
     def can_create_wo_project(self):
@@ -186,7 +191,7 @@ class AccountProfile(models.Model):
             return False
         if self.project_quota == 0:
             return True
-        return self.active_managed_count < self.project_quota
+        return self.total_managed_count < self.project_quota
 
 
 def get_or_create_profile(user):
@@ -308,6 +313,8 @@ class Wedding(models.Model):
     def __str__(self):
         return f"{self.groom_name} & {self.bride_name}"
 
+    ARCHIVE_GRACE_DAYS = 30
+
     @property
     def days_remaining(self):
         """Calculate days until the wedding."""
@@ -315,6 +322,33 @@ class Wedding(models.Model):
             return None
         delta = self.wedding_date - timezone.now().date()
         return max(delta.days, 0)
+
+    @property
+    def days_since_wedding(self):
+        """Return positive number of days passed since wedding_date, or None if upcoming/unset."""
+        if not self.wedding_date:
+            return None
+        delta = (timezone.now().date() - self.wedding_date).days
+        return delta if delta > 0 else None
+
+    @property
+    def is_past_wo_grace_period(self):
+        """True if a WO-managed wedding has passed H+30 days after wedding_date."""
+        if not self.managed_by_id or not self.wedding_date:
+            return False
+        return (timezone.now().date() - self.wedding_date).days > self.ARCHIVE_GRACE_DAYS
+
+    @classmethod
+    def auto_archive_past_grace(cls, queryset=None):
+        """Auto-archive active WO-managed weddings whose wedding_date is older than H+30 days."""
+        from datetime import timedelta
+        cutoff = timezone.now().date() - timedelta(days=cls.ARCHIVE_GRACE_DAYS)
+        base_qs = queryset if queryset is not None else cls.objects.all()
+        return base_qs.filter(
+            status='active',
+            managed_by__isnull=False,
+            wedding_date__lt=cutoff,
+        ).update(status='archived')
 
     @property
     def has_wo_manager(self):
