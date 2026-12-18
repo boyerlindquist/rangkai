@@ -100,7 +100,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="rdm-page">
+<div class="rdm-page" x-data="{ videoModalOpen: false }">
   <header class="rdm-nav">
     <div class="rdm-nav-inner">
       <a href="{% url 'core:landing' %}" class="brand-lockup">
@@ -313,8 +313,11 @@
     {% endif %}
 
     <div class="rdm-help">
-      <span>Belum punya kode aktivasi atau butuh bantuan klaim?</span>
+      <span>Belum punya kode aktivasi atau ingin lihat contoh cara pakainya?</span>
       <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="videoModalOpen = true">
+          <i data-lucide="play-circle"></i> Video Cara Redeem (3 Menit)
+        </button>
         {% if support_whatsapp_number %}
         <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Rangkai.click%2C%20saya%20ingin%20klaim%20kode%20aktivasi%20pembelian%20Clicky.id." target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
           <i data-lucide="message-circle"></i> WhatsApp Admin
@@ -324,5 +327,7 @@
       </div>
     </div>
   </main>
+
+  {% include "partials/video_guide_modal.html" with modal_var="videoModalOpen" video_start=0 modal_title="Video Panduan Cara Redeem & Portal WO (3 Menit)" modal_sub="Langkah lengkap dari klaim kode aktivasi, pasang logo & tema WO, hingga undang pengantin." %}
 </div>
 {% endblock %}

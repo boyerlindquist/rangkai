@@ -9,6 +9,7 @@
   createOpen: false,
   brandingOpen: false,
   topupOpen: false,
+  videoModalOpen: false,
   projectTab: 'active',
   copiedCode: '',
   brandName: '{{ profile.organization_name|default:request.user.username|escapejs }}',
@@ -95,6 +96,9 @@
       </span>
     </div>
     <div class="bento-actions">
+      <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="videoModalOpen = true">
+        <i data-lucide="play-circle"></i> Video Panduan
+      </button>
       <button type="button" data-slot="button" data-variant="outline" data-size="sm"
         @click="brandingOpen = !brandingOpen; if (brandingOpen) { createOpen = false; topupOpen = false; }">
         <i data-lucide="palette"></i> Branding WO
@@ -568,5 +572,7 @@
     </div>
   </div>
   {% endif %}
+
+  {% include "partials/video_guide_modal.html" with modal_var="videoModalOpen" video_start=0 modal_title="Video Panduan Lengkap Portal WO (3 Menit)" modal_sub="Alur lengkap dari klaim kode, setting whitelabel 12 warna, pembagian 3 peran, hingga cetak PDF Rundown." %}
 </div>
 {% endblock %}

@@ -1,0 +1,48 @@
+{% comment %}
+Reusable theme-aware YouTube Walkthrough Modal (Light / Dark / WO Whitelabel).
+Params:
+  - modal_var: Alpine boolean state name (e.g. "videoModalOpen")
+  - video_start: optional integer start seconds (e.g. 0 for WO, 49 for Pengantin/Crew)
+  - modal_title: modal heading text
+  - modal_sub: optional short subtitle
+{% endcomment %}
+<template x-if="{{ modal_var|default:'videoModalOpen' }}">
+  <div
+    @click.self="{{ modal_var|default:'videoModalOpen' }} = false"
+    @keydown.escape.window="{{ modal_var|default:'videoModalOpen' }} = false"
+    role="dialog"
+    aria-modal="true"
+    aria-label="{{ modal_title|default:'Video Panduan Rangkai.click' }}"
+    style="position:fixed;inset:0;z-index:1200;background:rgba(5,18,13,0.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;"
+  >
+    <div style="width:min(920px, 100%);background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 28px 64px -16px rgba(0,0,0,0.48);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);">
+        <div style="min-width:0;">
+          <div style="font-size:0.95rem;font-weight:700;letter-spacing:-0.015em;line-height:1.3;">{{ modal_title|default:"Video Panduan Lengkap Rangkai.click (3 Menit)" }}</div>
+          {% if modal_sub %}
+          <div style="font-size:0.78rem;color:var(--muted-foreground);margin-top:2px;">{{ modal_sub }}</div>
+          {% endif %}
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+          <a href="https://youtu.be/JWFkEkHKxRI{% if video_start %}?t={{ video_start }}{% endif %}" target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm" title="Buka di YouTube">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            <span>YouTube</span>
+          </a>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="{{ modal_var|default:'videoModalOpen' }} = false" aria-label="Tutup video panduan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;aspect-ratio:16 / 9;background:#041E15;">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/JWFkEkHKxRI?autoplay=1&rel=0{% if video_start %}&start={{ video_start }}{% endif %}"
+          title="{{ modal_title|default:'Video Panduan Rangkai.click' }}"
+          style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  </div>
+</template>

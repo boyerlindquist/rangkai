@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page guide-page" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}' }">
+<div class="bento-page guide-page" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}', videoModalOpen: false }">
   <!-- Page Header -->
   <header class="bento-head">
     <div class="bento-head-left">
@@ -19,9 +19,12 @@
       <span class="bento-pill-meta">Panduan Peran &amp; Modul</span>
     </div>
     <div class="bento-actions">
+      <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="videoModalOpen = true">
+        <i data-lucide="play-circle"></i> Tonton Video Panduan
+      </button>
       <button type="button" data-slot="button" data-variant="default" data-size="sm"
               onclick="window.RangkaiTutorial ? window.RangkaiTutorial.restart() : startComprehensiveTour()">
-        <i data-lucide="play-circle"></i> Mulai Tur Praktik
+        <i data-lucide="compass"></i> Mulai Tur Praktik
       </button>
     </div>
   </header>
@@ -560,5 +563,11 @@
       </div>
     </div>
   </section>
+
+  {% if is_wo_manager or is_wo_account or is_platform_admin %}
+  {% include "partials/video_guide_modal.html" with modal_var="videoModalOpen" video_start=0 modal_title="Video Panduan Lengkap Portal WO & Workspace (3 Menit)" modal_sub="Alur lengkap dari klaim kode, setting whitelabel, pembagian 3 peran, hingga seluruh fitur & cetak PDF." %}
+  {% else %}
+  {% include "partials/video_guide_modal.html" with modal_var="videoModalOpen" video_start=49 modal_title="Video Panduan Fitur & Privasi Rangkai.click" modal_sub="Dimulai dari kontrol privasi pengantin, perbedaan 3 peran, hingga seluruh modul persiapan pernikahan." %}
+  {% endif %}
 </div>
 {% endblock %}
