@@ -16,6 +16,7 @@
   codeFilter: 'unused',
   showNewAccount: false,
   copiedKey: '',
+  guidePosterState: 'idle',
   selectedUsers: [],
   bulkUserQuota: 2,
   selectedActUsers: [],
@@ -51,6 +52,12 @@
       this.copiedKey = 'bulk-codes';
       setTimeout(() => { if (this.copiedKey === 'bulk-codes') this.copiedKey = ''; }, 2000);
     });
+  },
+  copyGuidePoster() {
+    window.copyRangkaiImageToClipboard(
+      '{% static "img/outreach/poster_panduan_redeem_wo.png" %}',
+      (st) => { this.guidePosterState = st; }
+    );
   }
 }">
   <header class="bento-head">
@@ -599,8 +606,17 @@
 
     <!-- Filter Bar -->
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-      <div style="font-size:0.82rem;color:var(--muted-foreground);">
-        Klik <strong>Copy Pesan WA</strong> pada kode <em>Belum Dipakai</em> untuk menyalin pesan klaim lengkap dengan link otomatis <code>/redeem/?code=...</code>.
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copyGuidePoster()" :disabled="guidePosterState === 'loading'">
+          <i data-lucide="image"></i>
+          <span x-text="guidePosterState === 'copied' ? 'Poster Panduan Tersalin! (Ctrl+V di WA)' : (guidePosterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster Panduan Redeem')"></span>
+        </button>
+        <a href="{% static 'img/outreach/poster_panduan_redeem_wo.png' %}" download="poster_panduan_redeem_wo.png" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Unduh poster panduan redeem PNG">
+          <i data-lucide="download"></i>
+        </a>
+        <span style="font-size:0.8rem;color:var(--muted-foreground);">
+          Klik <strong>Copy Pesan WA</strong> lalu tempel poster panduan via <code>Ctrl+V</code> di WA.
+        </span>
       </div>
       <div class="bento-tabs">
         <button type="button" class="bento-tab" :class="{ 'is-active': codeFilter === 'unused' }" @click="codeFilter = 'unused'">
@@ -754,20 +770,36 @@
                   data-variant="default"
                   data-size="sm"
                   @click="
-                    const link = window.location.origin + '/redeem/?code={{ ac.code|escapejs }}';
-                    const step2 = '{{ ac.plan_type }}' === 'wo_manager' ? '2. Isi nama WO & klik Aktifkan Akun' : '2. Isi nama pengantin & klik Aktifkan Akun';
-                    const msg = [
-                      'Halo Kak! Terima kasih sudah membeli {{ ac.get_plan_type_display|escapejs }} Rangkai.click.',
+                    const link = 'https://rangkai.click/redeem/?code={{ ac.code|escapejs }}';
+                    const isWo = '{{ ac.plan_type }}' === 'wo_manager';
+                    const msg = isWo ? [
+                      'Halo Kak! Berikut kode aktivasi Portal WO Rangkai.click untuk tim Kakak ya.',
                       '',
-                      'Kode Aktivasi Anda: *{{ ac.code|escapejs }}*',
+                      'Kode Aktivasi: *{{ ac.code|escapejs }}*',
                       '',
                       'Klik link berikut untuk langsung mengaktifkan akun (kode otomatis terisi):',
                       link,
                       '',
-                      '1. Daftar akun baru / Masuk',
-                      step2,
+                      'Langkah aktivasi (bisa lihat panduan di gambar):',
+                      '1. Buka link di atas, klik Daftar Akun Baru & Klaim Kode (atau Masuk jika sudah punya akun)',
+                      '2. Pastikan kode aktivasi sudah terisi, isi Nama WO / Brand, lalu klik Aktifkan Akun Sekarang',
+                      '3. Di Portal WO, klik Branding WO untuk upload logo & pilih 12 warna tema brand',
+                      '4. Klik + Buat Project Klien, lalu klik Kirim ke WA Pengantin agar klien gabung ke portal berlogo WO',
                       '',
-                      'Kabari ya kalau ada kendala!'
+                      'Kalau ada kendala pas aktivasi atau mau dibantu setup awal, langsung kabari aja ya Kak!'
+                    ].join('\n') : [
+                      'Halo Kak! Berikut kode aktivasi akun Rangkai.click untuk Kakak ya.',
+                      '',
+                      'Kode Aktivasi: *{{ ac.code|escapejs }}*',
+                      '',
+                      'Klik link berikut untuk langsung mengaktifkan akun (kode otomatis terisi):',
+                      link,
+                      '',
+                      'Langkah aktivasi:',
+                      '1. Buka link di atas, klik Daftar Akun Baru & Klaim Kode (atau Masuk jika sudah punya akun)',
+                      '2. Pastikan kode aktivasi sudah terisi, isi nama pengantin, lalu klik Aktifkan Akun Sekarang',
+                      '',
+                      'Kalau ada kendala pas aktivasi, langsung kabari aja ya Kak!'
                     ].join('\n');
                     navigator.clipboard.writeText(msg);
                     copiedKey = 'wa-{{ ac.pk }}';
@@ -915,13 +947,20 @@
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="copyPosterToClipboard()" :disabled="posterState === 'loading'">
               <i data-lucide="image"></i>
-              <span x-text="posterState === 'copied' ? 'Poster Tersalin! (Ctrl+V di WA)' : (posterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster WA ke Clipboard')"></span>
+              <span x-text="posterState === 'copied' ? 'Poster Outreach Tersalin! (Ctrl+V)' : (posterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster Outreach')"></span>
             </button>
-            <a href="{% static 'img/outreach/poster_wo_early_partner_wa.png' %}" download="poster_wo_rangkai.png" data-slot="button" data-variant="ghost" data-size="sm" title="Unduh poster PNG">
-              <i data-lucide="download"></i> Unduh Poster
+            <a href="{% static 'img/outreach/poster_wo_early_partner_wa.png' %}" download="poster_wo_rangkai.png" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Unduh poster outreach PNG">
+              <i data-lucide="download"></i>
+            </a>
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copyGuidePosterToClipboard()" :disabled="guidePosterState === 'loading'">
+              <i data-lucide="book-open"></i>
+              <span x-text="guidePosterState === 'copied' ? 'Poster Panduan Tersalin! (Ctrl+V)' : (guidePosterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster Panduan Redeem')"></span>
+            </button>
+            <a href="{% static 'img/outreach/poster_panduan_redeem_wo.png' %}" download="poster_panduan_redeem_wo.png" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Unduh poster panduan redeem PNG">
+              <i data-lucide="download"></i>
             </a>
             <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showTemplates = !showTemplates">
-              <i data-lucide="file-text"></i> Edit Template Pesan
+              <i data-lucide="file-text"></i> Edit Template
             </button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1281,6 +1320,25 @@
 
 <script id="outreach-leads-data" type="application/json">{{ outreach_leads_json|safe }}</script>
 <script>
+  window.copyRangkaiImageToClipboard = async function (imageUrl, setState) {
+    setState('loading');
+    try {
+      const resp = await fetch(imageUrl);
+      const blob = await resp.blob();
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]);
+        setState('copied');
+        setTimeout(() => setState('idle'), 3500);
+        return;
+      }
+      throw new Error('Clipboard image unsupported');
+    } catch (err) {
+      setState('error');
+      window.open(imageUrl, '_blank', 'noopener');
+      setTimeout(() => setState('idle'), 3000);
+    }
+  };
+
   window.outreachWorkspace = function () {
     const DEFAULT_INITIAL = [
       'Halo kak, salam kenal ya. Aku Imam dari Rangkai.click.',
@@ -1318,6 +1376,7 @@
       showAddLead: false,
       showImportCsv: false,
       posterState: 'idle',
+      guidePosterState: 'idle',
       copiedId: '',
       savedId: null,
       tplInitial: localStorage.getItem('rk_outreach_tpl_initial') || DEFAULT_INITIAL,
@@ -1396,24 +1455,18 @@
         this.saveTemplates();
       },
 
-      async copyPosterToClipboard() {
-        this.posterState = 'loading';
-        const posterUrl = "{% static 'img/outreach/poster_wo_early_partner_wa.png' %}";
-        try {
-          const resp = await fetch(posterUrl);
-          const blob = await resp.blob();
-          if (navigator.clipboard && window.ClipboardItem) {
-            await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]);
-            this.posterState = 'copied';
-            setTimeout(() => { if (this.posterState === 'copied') this.posterState = 'idle'; }, 3500);
-            return;
-          }
-          throw new Error('Clipboard image unsupported');
-        } catch (err) {
-          this.posterState = 'error';
-          window.open(posterUrl, '_blank', 'noopener');
-          setTimeout(() => { if (this.posterState === 'error') this.posterState = 'idle'; }, 3000);
-        }
+      copyPosterToClipboard() {
+        window.copyRangkaiImageToClipboard(
+          "{% static 'img/outreach/poster_wo_early_partner_wa.png' %}",
+          (st) => { this.posterState = st; }
+        );
+      },
+
+      copyGuidePosterToClipboard() {
+        window.copyRangkaiImageToClipboard(
+          "{% static 'img/outreach/poster_panduan_redeem_wo.png' %}",
+          (st) => { this.guidePosterState = st; }
+        );
       },
 
       copyQuickReply(kind) {
@@ -1471,18 +1524,22 @@
       },
 
       copyCodeMessage(lead) {
+        const link = `https://rangkai.click/redeem/?code=${encodeURIComponent(lead.code)}`;
         const msg = [
-          `Halo kak tim ${lead.brand_ref || lead.name}, ini kode aktivasi GRATIS ${lead.code_quota || 2} kredit project WO Partner Awal untuk Rangkai.click:`,
+          `Halo Kak tim ${lead.brand_ref || lead.name}! Berikut kode aktivasi Portal WO Rangkai.click (${lead.code_quota || 2} kredit project) untuk tim Kakak ya.`,
           '',
           `Kode Aktivasi: *${lead.code}*`,
-          `Link Aktivasi: https://rangkai.click/redeem/`,
           '',
-          'Cara pakainya:',
-          '1. Buka https://rangkai.click/redeem/ lalu masukkan kode di atas.',
-          '2. Daftar / login akun WO kakak, lalu masuk ke Portal WO.',
-          '3. Klik "Branding WO" untuk upload logo & pilih 12 warna brand, lalu klik "+ Buat Project Klien".',
+          'Klik link berikut untuk langsung mengaktifkan akun (kode otomatis terisi):',
+          link,
           '',
-          'Kalau ada yang mau ditanyakan atau butuh dibantu setup project pertama, langsung kabarin aku di WA ini ya kak!'
+          'Langkah aktivasi (bisa lihat panduan di gambar):',
+          '1. Buka link di atas, klik Daftar Akun Baru & Klaim Kode (atau Masuk jika sudah punya akun)',
+          '2. Pastikan kode aktivasi sudah terisi, isi Nama WO / Brand, lalu klik Aktifkan Akun Sekarang',
+          '3. Di Portal WO, klik Branding WO untuk upload logo & pilih 12 warna tema brand',
+          '4. Klik + Buat Project Klien, lalu klik Kirim ke WA Pengantin agar klien gabung ke portal berlogo WO',
+          '',
+          'Kalau ada kendala pas aktivasi atau mau dibantu setup awal, langsung kabari aja ya Kak!'
         ].join('\n');
         navigator.clipboard.writeText(msg).then(() => {
           this.copiedId = 'code-' + lead.id;
