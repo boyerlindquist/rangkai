@@ -992,6 +992,10 @@
             <i data-lucide="key-round" style="width:12px;height:12px;"></i>
             <span x-text="copiedId === 'qr-demo' ? 'Akun Demo Tersalin!' : 'Copy Akun Demo (seruni_demo)'"></span>
           </button>
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" style="height:28px;font-size:0.75rem;" @click="copyQuickReply('bot')">
+            <i data-lucide="bot" style="width:12px;height:12px;"></i>
+            <span x-text="copiedId === 'qr-bot' ? 'Balasan Bot Tersalin!' : 'Copy Balas Bot WA'"></span>
+          </button>
           <template x-if="stats.needsFollowup > 0">
             <button type="button" data-slot="button" data-variant="outline" data-size="sm"
               style="height:28px;font-size:0.75rem;margin-left:auto;border-color:var(--warning-border);color:var(--warning);background:var(--warning-soft);"
@@ -1505,7 +1509,8 @@
             '- Password: SeruniDemo2026!',
             '',
             'Di dalamnya udah ada contoh portal berlogo WO, 4 project klien, sampai cetak PDF rundown. Nanti kalau udah sempat lihat dan mau aku aktifin yang gratis 2 project pakai logo WO kakak, kabarin aja ya kak!'
-          ].join('\n')
+          ].join('\n'),
+          bot: 'Halo kak, izin info singkat ya ini bukan calon pengantin, tapi mau nawarin akses gratis tools wedding planner buat tim kakak seperti di atas. Makasih ya kak!'
         };
         const text = REPLIES[kind] || '';
         if (!text) return;
