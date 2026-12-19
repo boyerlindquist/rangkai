@@ -179,6 +179,33 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+[data-slot="sidebar-content"]::-webkit-scrollbar {
+  width: 5px;
+}
+
+[data-slot="sidebar-content"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[data-slot="sidebar-content"]::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--radius-full);
+}
+
+[data-slot="sidebar"]:hover [data-slot="sidebar-content"] {
+  scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
+}
+
+[data-slot="sidebar"]:hover [data-slot="sidebar-content"]::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+[data-slot="sidebar"]:hover [data-slot="sidebar-content"]::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-border);
 }
 
 [data-slot="sidebar-group"] {
