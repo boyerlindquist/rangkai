@@ -618,30 +618,38 @@ body {
     transform: translate3d(0, 0, 0);
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    background: linear-gradient(180deg, #137d59 0%, #0b5a3f 100%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 96%, #ffffff) 0%,
+      color-mix(in srgb, var(--primary) 78%, #090d0b) 100%
+    );
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.24),
-      inset 0 -2px 5px rgba(3, 28, 20, 0.32),
-      0 12px 28px -6px rgba(11, 90, 63, 0.46),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.26),
+      0 12px 28px -6px color-mix(in srgb, var(--primary) 48%, transparent),
       0 4px 12px -2px rgba(15, 23, 20, 0.2);
   }
 
   [data-theme="dark"] .bottom-nav[data-slot="bottom-nav"] {
-    background: linear-gradient(180deg, #126a4c 0%, #0a4632 100%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 76%, #0c100f) 0%,
+      color-mix(in srgb, var(--primary) 54%, #060908) 100%
+    );
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.18),
       inset 0 -2px 5px rgba(0, 0, 0, 0.4),
       0 14px 32px -6px rgba(0, 0, 0, 0.68),
-      0 4px 14px -2px rgba(16, 122, 87, 0.3);
+      0 4px 14px -2px color-mix(in srgb, var(--primary) 34%, transparent);
   }
 
   body.kbd-open .bottom-nav[data-slot="bottom-nav"] {
     display: none;
   }
 
-  /* Tactile Emerald Glass Bulge — Pure GPU compositor transform (100% independent of page load) */
+  /* Tactile Theme Glass Bulge — Pure GPU compositor transform (100% independent of page load) */
   .bottom-nav-bulge {
     position: absolute;
     top: -6px;
@@ -654,25 +662,35 @@ body {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    background: linear-gradient(180deg, rgba(45, 201, 148, 0.92) 0%, rgba(22, 143, 103, 0.96) 54%, #0f6b4c 100%);
-    border: 1px solid rgba(167, 243, 208, 0.38);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 76%, #ffffff) 0%,
+      var(--primary) 54%,
+      color-mix(in srgb, var(--primary) 82%, #0a0f0d) 100%
+    );
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, #ffffff);
     border-bottom-color: rgba(255, 255, 255, 0.14);
     box-shadow:
-      inset 0 2px 2px rgba(255, 255, 255, 0.45),
-      inset 0 -2px 5px rgba(4, 34, 24, 0.32),
-      0 6px 14px -2px rgba(4, 34, 24, 0.38),
-      0 0 14px -2px rgba(39, 184, 135, 0.34);
+      inset 0 2px 2px rgba(255, 255, 255, 0.42),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.28),
+      0 6px 14px -2px rgba(0, 0, 0, 0.34),
+      0 0 14px -2px color-mix(in srgb, var(--primary) 42%, transparent);
   }
 
   [data-theme="dark"] .bottom-nav-bulge {
-    background: linear-gradient(180deg, rgba(38, 185, 136, 0.92) 0%, rgba(21, 132, 95, 0.96) 55%, #0c583e 100%);
-    border-color: rgba(167, 243, 208, 0.3);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 82%, #ffffff) 0%,
+      color-mix(in srgb, var(--primary) 92%, #0a0f0d) 55%,
+      color-mix(in srgb, var(--primary) 68%, #060908) 100%
+    );
+    border-color: color-mix(in srgb, var(--primary) 40%, rgba(255, 255, 255, 0.4));
     border-bottom-color: rgba(255, 255, 255, 0.1);
     box-shadow:
-      inset 0 2px 2px rgba(255, 255, 255, 0.36),
+      inset 0 2px 2px rgba(255, 255, 255, 0.34),
       inset 0 -2px 5px rgba(0, 0, 0, 0.44),
       0 8px 18px -2px rgba(0, 0, 0, 0.55),
-      0 0 16px -2px rgba(34, 168, 123, 0.38);
+      0 0 16px -2px color-mix(in srgb, var(--primary) 40%, transparent);
   }
 
   .bottom-nav-bulge.is-visible {
@@ -8186,3 +8204,898 @@ body.cl-is-dragging-task {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   EXPRESSIVE TACTILE BENTO WIDGETS (Ringkasan Dashboard — .dw-*)
+   Theme-aware across Light Mode, Dark Mode, and all 12 WO Whitelabel accents
+   ========================================================================== */
+
+/* 1. Vibrant Brand Accent Hero KPI Card (Hitung Mundur) */
+.dw-kpi-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 20px;
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--primary) 48%, transparent);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+[data-theme="dark"] .dw-kpi-hero {
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+}
+
+.dw-kpi-hero-watermark {
+  position: absolute;
+  right: -18px;
+  top: -16px;
+  width: 132px;
+  height: 132px;
+  color: #ffffff;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.dw-kpi-hero .bento-kpi-label {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dw-kpi-hero .bento-kpi-val {
+  color: #ffffff;
+}
+
+.dw-kpi-hero .bento-kpi-unit {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.dw-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dw-hero-pill-link {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f1714;
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.dw-hero-pill-link:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+.dw-hero-pill-link span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2. Hatched Diagonal-Stripe Progress Bar (Realisasi Anggaran KPI) */
+.dw-hatch-track {
+  position: relative;
+  width: 100%;
+  height: 11px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--primary) 16%, transparent) 0px,
+    color-mix(in srgb, var(--primary) 16%, transparent) 4px,
+    color-mix(in srgb, var(--primary) 5%, var(--muted)) 4px,
+    color-mix(in srgb, var(--primary) 5%, var(--muted)) 8px
+  );
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.dw-hatch-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 78%, #ffffff) 100%);
+  transition: width 360ms ease;
+}
+
+/* 3. Solid Theme-Colored Radial-Dot KPI Card (Konfirmasi Tamu) */
+.dw-kpi-dark {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 20px;
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--primary) 48%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+[data-theme="dark"] .dw-kpi-dark {
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+}
+
+.dw-kpi-dark-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dw-kpi-dark .bento-kpi-label {
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 600;
+}
+
+.dw-kpi-dark .bento-kpi-val {
+  color: #ffffff;
+}
+
+.dw-kpi-dark .bento-kpi-unit {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dw-kpi-dark .bento-kpi-sub {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dw-dark-ring-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dw-dark-ring-pct {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* 4. Mini Heatmap Pill Matrix (Kesiapan Tugas KPI) */
+.dw-heat-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+  margin-top: 2px;
+}
+
+.dw-heat-row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+
+.dw-heat-cell {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--secondary);
+}
+
+.dw-heat-cell.is-on {
+  background: var(--primary);
+}
+
+.dw-pill-ink {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .dw-pill-ink {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: color-mix(in srgb, var(--primary) 45%, #ffffff);
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+/* 5. Hatched Vertical Column Cards (Pos Anggaran Terbesar inside Budget Card) */
+.dw-col-bars-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.dw-col-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .dw-col-bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dw-col-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dw-col-pct {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dw-col-item.is-top .dw-col-pct {
+  color: var(--foreground);
+  font-weight: 750;
+}
+
+.dw-col-well {
+  height: 92px;
+  border-radius: 14px;
+  background: var(--muted);
+  padding: 4px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.dw-col-bar {
+  width: 100%;
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 6px;
+  min-height: 28px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--primary) 28%, transparent) 0px,
+    color-mix(in srgb, var(--primary) 28%, transparent) 4px,
+    color-mix(in srgb, var(--primary) 9%, var(--card)) 4px,
+    color-mix(in srgb, var(--primary) 9%, var(--card)) 8px
+  );
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.dw-col-item.is-top .dw-col-bar {
+  background: linear-gradient(180deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  border-color: transparent;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.dw-col-val-pill {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  white-space: nowrap;
+}
+
+.dw-col-item.is-top .dw-col-val-pill {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.dw-col-name {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-col-item.is-top .dw-col-name {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* 6. Enhanced Chunky Arc Gauge Card (Kesiapan Pernikahan) */
+.dw-insight-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--muted);
+  font-size: 0.77rem;
+  font-weight: 550;
+  color: var(--foreground);
+  line-height: 1.4;
+}
+
+.dw-insight-banner i {
+  width: 15px;
+  height: 15px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.dw-subtiles-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dw-subtile {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dw-subtile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.dw-subtile-num {
+  font-family: var(--font-mono);
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--foreground);
+  line-height: 1.1;
+}
+
+/* 7. Phase Progress Strip inside Fokus Persiapan */
+.dw-phase-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .dw-phase-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dw-phase-chip {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--muted);
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dw-phase-chip.is-current {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.dw-phase-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.dw-phase-chip-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 20, 0.08);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .dw-phase-chip-bar {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dw-phase-chip-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+/* 8. Payment Alert Accent Tile & Calm Hatched State */
+.dw-pay-urgent-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 14px;
+  background: linear-gradient(145deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 72%, #180c08) 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dw-pay-urgent-title {
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: #ffffff;
+}
+
+.dw-pay-urgent-due {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.9);
+  margin-top: 2px;
+}
+
+.dw-pay-urgent-inner {
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f1714;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dw-pay-calm {
+  border-radius: 0;
+  padding: 6px 2px;
+  background: transparent;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dw-pay-calm-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 9. Vendor Summary Footer & Obsidian Collaboration Widget */
+.dw-vendor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--muted);
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+
+.dw-collab-dark {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 20px;
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--primary) 48%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-theme="dark"] .dw-collab-dark {
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+}
+
+.dw-collab-title {
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.dw-collab-desc {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.dw-collab-dark .dw-hero-badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 0;
+}
+
+.dw-avatar-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dw-avatar-chip {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 2px solid color-mix(in srgb, var(--primary) 88%, #101916);
+  margin-left: -8px;
+  color: var(--primary);
+  background: #ffffff;
+}
+
+.dw-avatar-chip:first-child {
+  margin-left: 0;
+}
+
+.dw-avatar-chip:nth-child(2) {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.dw-avatar-chip:nth-child(3) {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.dw-collab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.dw-collab-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .bento-kpi-grid .bento-kpi,
+  .bento-kpi-grid .dw-kpi-hero,
+  .bento-kpi-grid .dw-kpi-dark {
+    padding: 14px 14px;
+    border-radius: 18px;
+  }
+  .bento-kpi-grid .bento-kpi-val {
+    font-size: clamp(1.02rem, 4.3vw, 1.32rem) !important;
+  }
+  .dw-kpi-dark {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .dw-dark-ring-wrap {
+    width: 60px;
+    height: 60px;
+    align-self: flex-end;
+    margin-top: 2px;
+  }
+  .dw-dark-ring-wrap svg {
+    width: 60px;
+    height: 60px;
+  }
+  .dw-dark-ring-pct {
+    font-size: 0.74rem;
+  }
+}
+
+/* Shared helpers for expressive widgets across all Rangkai pages */
+.dw-hero-pill-btn {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.22);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.dw-hero-pill-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+.dw-hero-static-pill {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dw-hero-static-pill a {
+  color: #ffffff;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+/* Calendar Solid Theme Hero Status Bar */
+.dw-cal-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 80%, #101916) 100%);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--primary) 48%, transparent);
+}
+
+[data-theme="dark"] .dw-cal-hero {
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+}
+
+.dw-cal-hero-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.22);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.dw-cal-hero-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+/* Mini Stepped Cadence Bars (Savings Monthly Commitment / Buffet) */
+.dw-cadence-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 4px;
+  height: 22px;
+}
+
+.dw-cadence-bars span {
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--primary) 32%, transparent) 0px,
+    color-mix(in srgb, var(--primary) 32%, transparent) 3px,
+    color-mix(in srgb, var(--primary) 10%, var(--muted)) 3px,
+    color-mix(in srgb, var(--primary) 10%, var(--muted)) 6px
+  );
+}
+
+.dw-cadence-bars span.is-solid {
+  background: var(--primary);
+}
+
+/* Booked Vendor Accent Banner Strip */
+.vendor-card-item.is-booked-card {
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.dw-vendor-booked-strip {
+  padding: 7px 16px;
+  background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 82%, #101916) 100%);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+}
+
+/* Guarantee crisp white typography on checklist/savings solid KPI cards */
+.dw-kpi-dark .metric-sub,
+.dw-kpi-dark .bento-kpi-sub,
+.dw-kpi-hero .metric-sub,
+.dw-kpi-hero .bento-kpi-sub {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.dw-kpi-dark .metric-value,
+.dw-kpi-hero .metric-value {
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   SEAMLESS FLOATING INSET APP SHELL (Linear / Pellam Style)
+   Borderless outer sidebar tray + floating rounded content card + seamless header
+   ========================================================================== */
+:root {
+  --shell-tray: #f1f3f5;
+  --inset-surface: #fafbfb;
+}
+
+[data-theme="dark"] {
+  --shell-tray: #090b0d;
+  --inset-surface: #101316;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] {
+  background: var(--shell-tray);
+}
+
+.app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar"] {
+  background: var(--shell-tray);
+  border-right: 0;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar-header"] {
+  border-bottom: 0;
+  padding: 14px 12px 8px;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar-footer"] {
+  border-top: 0;
+  padding: 8px 8px 14px;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] .sidebar-active-glide {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.045);
+}
+
+[data-theme="dark"] .app-shell[data-slot="sidebar-wrapper"] .sidebar-active-glide {
+  background: color-mix(in srgb, var(--primary) 16%, #14191c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar-inset"] {
+  background: var(--shell-tray);
+  padding: 10px 10px 10px 0;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] .main-content[data-slot="main-content"] {
+  background: var(--inset-surface);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  box-shadow: 0 2px 14px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+  min-height: calc(100dvh - 20px);
+  overflow-x: clip;
+}
+
+[data-theme="dark"] .app-shell[data-slot="sidebar-wrapper"] .main-content[data-slot="main-content"] {
+  border-color: rgba(255, 255, 255, 0.075);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+}
+
+/* Seamless Top Header inside the floating inset card (no bottom divider) */
+.app-shell[data-slot="sidebar-wrapper"] [data-slot="site-header"] {
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--inset-surface) 88%, transparent);
+  height: 48px;
+  padding: 6px 28px 0;
+  border-radius: 18px 18px 0 0;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] .bento-page {
+  padding-top: 12px;
+}
+
+.app-shell[data-slot="sidebar-wrapper"] .ui-page-container {
+  padding-top: 14px;
+}
+
+/* Keep crisp white bento cards razor-sharp on the bright inset canvas */
+:root:not([data-theme="dark"]) .app-shell[data-slot="sidebar-wrapper"] .bento-card,
+:root:not([data-theme="dark"]) .app-shell[data-slot="sidebar-wrapper"] .bento-kpi:not(.dw-kpi-hero):not(.dw-kpi-dark) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035), 0 4px 14px -4px rgba(15, 23, 42, 0.045), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 768px) {
+  .app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar"] {
+    background: var(--card);
+    border-right: 1px solid var(--border);
+  }
+
+  .app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar-inset"],
+  .app-shell[data-slot="sidebar-wrapper"] [data-slot="sidebar-inset"].collapsed {
+    padding: 0 0 calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell[data-slot="sidebar-wrapper"] .main-content[data-slot="main-content"] {
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    min-height: 100dvh;
+  }
+
+  .app-shell[data-slot="sidebar-wrapper"] [data-slot="site-header"] {
+    border-radius: 0;
+    height: var(--header-height);
+    padding: 0 12px;
+  }
+}
+
+

@@ -77,6 +77,65 @@
     </div>
   </header>
 
+  <!-- Expressive Operations Summary KPI Strip -->
+  <section class="bento-kpi-grid is-cols-3" aria-label="Ringkasan operasional hari-H">
+    <div class="bento-kpi dw-kpi-hero" style="cursor: pointer;" @click="setTab('rundown')">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
+        <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
+      </svg>
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Rundown Hari-H</span>
+        <span class="dw-hero-badge">Jadwal</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{{ rundown|length }} Sesi</span>
+      </div>
+      <a href="{% url 'operations-hub:rundown_print' %}" target="_blank" rel="noopener" hx-boost="false" class="dw-hero-pill-link" @click.stop>
+        <span>Cetak / Export PDF Rundown</span>
+        <i data-lucide="printer" style="width: 14px; height: 14px;"></i>
+      </a>
+    </div>
+
+    <div class="bento-kpi" style="cursor: pointer;" @click="setTab('assets')">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Aset &amp; Perlengkapan</span>
+        <span class="bento-kpi-icon"><i data-lucide="package"></i></span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{% with eq_len=equipment_assets|length %}{{ critical_assets|length|add:eq_len }}{% endwith %} Item</span>
+        <span class="dw-pill-ink tabular-nums">{{ fabric_entries|length }} Kain</span>
+      </div>
+      <div class="dw-hatch-track">
+        <div class="dw-hatch-fill" style="width: {% if critical_assets|length or equipment_assets|length %}78{% else %}0{% endif %}%;"></div>
+      </div>
+      <div class="bento-kpi-sub">{{ critical_assets|length }} krusial &middot; {{ equipment_assets|length }} perlengkapan</div>
+    </div>
+
+    <div class="bento-kpi dw-kpi-dark" style="cursor: pointer;" @click="setTab('rundown')">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Validasi Jadwal</span>
+        <span class="dw-hero-badge">{% if sanity_warnings %}Perlu Cek{% else %}Siap{% endif %}</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        {% if sanity_warnings %}
+        <span class="bento-kpi-val tabular-nums">{{ sanity_warnings|length }} Peringatan</span>
+        {% else %}
+        <span class="bento-kpi-val">Jadwal Aman</span>
+        {% endif %}
+      </div>
+      <div class="dw-hero-static-pill">
+        {% if sanity_warnings %}
+        <span>Ada bentrok atau jeda sempit</span>
+        <i data-lucide="alert-triangle" style="width: 13px; height: 13px;"></i>
+        {% else %}
+        <span>Tidak ada jadwal bentrok</span>
+        <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
   <!-- Main 20px Soft Tactile Bento Workspace Card -->
   <section class="bento-card is-flush">
     <!-- Pillowy Segmented Tab Toolbar + Search -->

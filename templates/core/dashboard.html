@@ -97,81 +97,137 @@
   </div>
   {% endif %}
 
-  <!-- Row 1: 4 Pillowy Soft Tactile KPI Bento Cards -->
+  <!-- Row 1: Expressive Tactile Bento KPI Widgets (Brand Hero + Hatched Cash + Obsidian Radial + Phase Heatmap) -->
   <section class="bento-kpi-grid {% if not can_access_finance %}is-3{% endif %}" id="guide-dday" aria-label="Ringkasan metrik utama">
-    <!-- KPI 1: Hitung Mundur -->
-    <div class="bento-kpi">
-      <div class="bento-kpi-top">
+
+    <!-- KPI 1: Hitung Mundur — Vibrant Brand Accent Hero Card -->
+    <div class="dw-kpi-hero">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
+        <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
+      </svg>
+      <div class="bento-kpi-top" style="position:relative;z-index:2;">
         <span class="bento-kpi-label">Hitung Mundur</span>
-        <span class="bento-kpi-icon"><i data-lucide="calendar-heart"></i></span>
-      </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val is-primary">
-          {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}—{% endif %}
-        </span>
         {% if days_remaining is not None %}
-        <span class="bento-delta is-up">H-{{ days_remaining }}</span>
+        <span class="dw-hero-badge">H-{{ days_remaining }}</span>
         {% endif %}
+      </div>
+      <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
+        <span class="bento-kpi-val tabular-nums">
+          {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}&mdash;{% endif %}
+        </span>
       </div>
       {% if current_phase %}
       <a href="{% url 'calendar' %}"
          hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
-         class="bento-kpi-sub"
-         style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--foreground); font-weight: 550;"
+         class="dw-hero-pill-link"
          title="Lihat posisi fase di Kalender ({{ current_phase.range_display }})">
-        <span style="width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; background: {% if current_phase.color == 'blue' %}#2563eb{% elif current_phase.color == 'violet' %}#7c3aed{% elif current_phase.color == 'amber' %}#d97706{% elif current_phase.color == 'rose' %}#e11d48{% elif current_phase.color == 'teal' %}#0d9488{% elif current_phase.color == 'slate' %}#475569{% else %}var(--primary){% endif %};"></span>
-        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_phase.label }}</span>
+        <span>{{ current_phase.label }}</span>
+        <i data-lucide="arrow-up-right" style="width:14px;height:14px;flex-shrink:0;color:var(--primary);"></i>
       </a>
       {% else %}
-      <div class="bento-kpi-sub">
-        {% if days_remaining is not None %}menuju hari pernikahan{% else %}Atur tanggal di Pengaturan{% endif %}
-      </div>
+      <a href="{% url 'core:settings' %}" class="dw-hero-pill-link">
+        <span>{% if days_remaining is not None %}Menuju hari pernikahan{% else %}Atur tanggal acara{% endif %}</span>
+        <i data-lucide="calendar-heart" style="width:14px;height:14px;flex-shrink:0;color:var(--primary);"></i>
+      </a>
       {% endif %}
     </div>
 
     {% if can_access_finance %}
-    <!-- KPI 2: Sisa Anggaran -->
-    <div class="bento-kpi" id="guide-budget-rem">
+    <!-- KPI 2: Realisasi & Sisa Anggaran — Hatched Diagonal-Stripe Bar Widget -->
+    <div class="bento-kpi" id="guide-budget-rem" style="justify-content: space-between; gap: 10px;">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Sisa Ruang Anggaran</span>
-        <span class="bento-kpi-icon"><i data-lucide="wallet"></i></span>
+        <span class="bento-kpi-label">Realisasi Anggaran</span>
+        <span class="bento-delta is-up tabular-nums">{{ paid_pct }}% lunas</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">Rp {{ budget_remaining|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;">Rp {{ total_paid|intcomma }}</span>
       </div>
-      <div class="bento-kpi-sub tabular-nums">
-        Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> / Rp {{ total_actual|intcomma }}
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="dw-hatch-track" role="progressbar" aria-valuenow="{{ paid_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase anggaran terbayar">
+          <div class="dw-hatch-fill" style="width: {{ paid_pct }}%;"></div>
+        </div>
+        <div class="bento-kpi-sub tabular-nums" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span>Total Rp {{ total_actual|intcomma }}</span>
+          <strong>Sisa Rp {{ budget_remaining|intcomma }}</strong>
+        </div>
       </div>
     </div>
     {% endif %}
 
-    <!-- KPI 3: Konfirmasi Tamu -->
-    <div class="bento-kpi" id="guide-rsvp">
-      <div class="bento-kpi-top">
+    <!-- KPI 3: Konfirmasi Tamu — High-Contrast Obsidian Dark Radial-Dot Widget -->
+    <div class="dw-kpi-dark" id="guide-rsvp"
+         x-data="{
+           pct: {{ rsvp_pct|default:0 }},
+           init() {
+             const svg = this.$refs.rsvpSvg;
+             if (!svg) return;
+             svg.innerHTML = '';
+             const ns = 'http://www.w3.org/2000/svg';
+             const cx = 39, cy = 39, r = 31;
+             for (let i = 0; i < 12; i++) {
+               const a = (-90 + i * 30) * Math.PI / 180;
+               const dot = document.createElementNS(ns, 'circle');
+               dot.setAttribute('cx', (cx + r * Math.cos(a)).toFixed(2));
+               dot.setAttribute('cy', (cy + r * Math.sin(a)).toFixed(2));
+               dot.setAttribute('r', '2.5');
+               dot.setAttribute('fill', '#ffffff');
+               dot.setAttribute('fill-opacity', '0.36');
+               svg.appendChild(dot);
+             }
+             const circ = 2 * Math.PI * r;
+             const arc = document.createElementNS(ns, 'circle');
+             arc.setAttribute('cx', cx);
+             arc.setAttribute('cy', cy);
+             arc.setAttribute('r', r);
+             arc.setAttribute('fill', 'none');
+             arc.setAttribute('stroke', '#ffffff');
+             arc.setAttribute('stroke-width', '5.5');
+             arc.setAttribute('stroke-linecap', 'round');
+             arc.setAttribute('stroke-dasharray', circ.toFixed(2));
+             const dashOffset = circ * (1 - Math.max(0.04, this.pct / 100));
+             arc.setAttribute('stroke-dashoffset', dashOffset.toFixed(2));
+             arc.setAttribute('transform', 'rotate(-90 39 39)');
+             svg.appendChild(arc);
+           }
+         }">
+      <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Konfirmasi Tamu</span>
-        <span class="bento-kpi-icon is-muted"><i data-lucide="users"></i></span>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums" style="font-size: 1.55rem;">{{ guest_stats.attending_pax|default:"0" }} <span class="bento-kpi-unit">pax</span></span>
+        </div>
+        <div class="bento-kpi-sub tabular-nums">
+          {{ guest_stats.attending|default:"0" }} dari {{ guest_stats.total_guests|default:"0" }} undangan hadir
+        </div>
       </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">{{ guest_stats.attending|default:"0" }}</span>
-        <span class="bento-delta is-up">{{ guest_stats.attending_pax|default:"0" }} pax</span>
-      </div>
-      <div class="bento-kpi-sub tabular-nums">
-        dari {{ guest_stats.total_guests|default:"0" }} undangan terdaftar
+      <div class="dw-dark-ring-wrap" aria-label="Konfirmasi tamu {{ rsvp_pct }} persen">
+        <svg x-ref="rsvpSvg" width="78" height="78" viewBox="0 0 78 78" role="img" aria-hidden="true"></svg>
+        <span class="dw-dark-ring-pct tabular-nums">{{ rsvp_pct }}%</span>
       </div>
     </div>
 
-    <!-- KPI 4: Kesiapan Tugas -->
-    <div class="bento-kpi" id="guide-task-prog">
+    <!-- KPI 4: Kesiapan Tugas — Tactile 5-Phase Heatmap Pill Matrix Widget -->
+    <div class="bento-kpi" id="guide-task-prog" style="justify-content: space-between; gap: 8px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kesiapan Tugas</span>
-        <span class="bento-kpi-icon"><i data-lucide="check-circle-2"></i></span>
+        <span class="dw-pill-ink tabular-nums">{{ task_stats.done }}/{{ task_stats.total }}</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">{{ task_progress }}%</span>
-        <span class="bento-delta is-neutral">{{ task_stats.done }}/{{ task_stats.total }}</span>
+        <span class="bento-kpi-val tabular-nums">{{ task_progress }}%</span>
+        <span class="bento-kpi-sub" style="margin-left:auto;">5 fase</span>
       </div>
-      <div class="bento-kpi-sub">langkah persiapan telah tuntas</div>
+      <div class="dw-heat-grid" aria-label="Matriks progres 5 fase persiapan">
+        {% for ph in phase_matrix %}
+        <div class="dw-heat-row" title="{{ ph.label }}: {{ ph.done }}/{{ ph.total }} ({{ ph.pct }}%)">
+          {% for filled in ph.cells %}
+          <span class="dw-heat-cell {% if filled %}is-on{% endif %}"
+                {% if filled %}style="opacity: {% if forloop.counter <= 3 %}0.95{% elif forloop.counter <= 6 %}0.76{% else %}0.56{% endif %};"{% endif %}></span>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
     </div>
+
   </section>
 
   <!-- Row 2: Asymmetric 2:1 Soft Tactile Bento Workspace -->
@@ -206,7 +262,29 @@
         </div>
         {% endif %}
 
-        <!-- 3-Segment Tactile Breakdown Bar -->
+        <!-- Hatched Vertical Column Cards (Top 4 Pos Pengeluaran) -->
+        {% if top_budget_bars %}
+        <div class="dw-col-bars-head">
+          <span>Pos Pengeluaran Terbesar</span>
+          <span class="tabular-nums">{{ booked_vendors|length }} vendor booked · {{ paid_pct }}% terbayar</span>
+        </div>
+        <div class="dw-col-bars">
+          {% for bar in top_budget_bars %}
+          <div class="dw-col-item {% if bar.is_top %}is-top{% endif %}" title="{{ bar.name }}: Rp {{ bar.amount|intcomma }} ({{ bar.pct }}%)">
+            <div class="dw-col-pct tabular-nums">
+              <span>{{ bar.pct }}%</span>
+              {% if bar.is_top %}<span>Terbesar</span>{% endif %}
+            </div>
+            <div class="dw-col-well">
+              <div class="dw-col-bar" style="height: {{ bar.bar_h }}%;">
+                <span class="dw-col-val-pill tabular-nums">{{ bar.val_short }}</span>
+              </div>
+            </div>
+            <div class="dw-col-name">{{ bar.short_name }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
         <div class="bento-seg-wrap">
           <div class="bento-seg-item">
             <span class="bento-seg-val">Rp {{ total_paid|intcomma }}</span>
@@ -216,7 +294,7 @@
           <div class="bento-seg-item">
             <span class="bento-seg-val">Rp {{ budget_remaining|intcomma }}</span>
             <span class="bento-seg-label">Sisa Ruang Anggaran</span>
-            <div class="bento-seg-bar"><span style="width: 72%; background: #22b588;"></span></div>
+            <div class="bento-seg-bar"><span style="width: 72%; background: var(--primary); opacity: 0.6;"></span></div>
           </div>
           <div class="bento-seg-item">
             <span class="bento-seg-val">{{ booked_vendors|length }} Vendor</span>
@@ -224,10 +302,11 @@
             <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: #e69d2c;"></span></div>
           </div>
         </div>
+        {% endif %}
       </section>
       {% endif %}
 
-      <!-- Spacious Task Focus Card -->
+      <!-- Spacious Task Focus Card with 5-Phase Mini Strip -->
       <section class="bento-card" id="guide-active-tasks">
         <div class="bento-card-head">
           <h2 class="bento-card-title">
@@ -240,6 +319,20 @@
             Lihat Semua <i data-lucide="arrow-up-right"></i>
           </a>
         </div>
+
+        {% if phase_matrix %}
+        <div class="dw-phase-strip">
+          {% for ph in phase_matrix %}
+          <div class="dw-phase-chip {% if ph.is_current %}is-current{% endif %}" title="{{ ph.label }}">
+            <div class="dw-phase-chip-top">
+              <span>{{ ph.short_label }}</span>
+              <span class="font-mono tabular-nums" style="color:{% if ph.is_current %}var(--primary){% else %}var(--muted-foreground){% endif %};">{{ ph.pct }}%</span>
+            </div>
+            <div class="dw-phase-chip-bar"><span style="width: {{ ph.pct }}%;"></span></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
 
         {% if active_tasks %}
         <div class="bento-list">
@@ -283,7 +376,7 @@
     <!-- RIGHT COLUMN (1/3): Radial Arc Gauge + Due Payments + Booked Vendors -->
     <div class="bento-col">
 
-      <!-- Widget 1: 24-Segment Radial Readiness Arc Gauge (Shopeers Signature!) -->
+      <!-- Widget 1: Chunky Tapered-Segment Readiness Arc Gauge + Insight Banner + Sub-Tiles -->
       <section class="bento-card"
                x-data="{
                  pct: {{ task_progress|default:0 }},
@@ -291,50 +384,93 @@
                    const svg = this.$refs.gaugeSvg;
                    if (!svg) return;
                    svg.innerHTML = '';
-                   const total = 24;
-                   const activeCount = Math.round((this.pct / 100) * total);
+                   const total = 11;
+                   const activeExact = (this.pct / 100) * total;
+                   const activeCount = Math.ceil(activeExact);
                    const ns = 'http://www.w3.org/2000/svg';
-                   const cx = 110, cy = 104, r1 = 74, r2 = 96;
+                   const cx = 130, cy = 122, rIn = 80, rOut = 104;
+                   const sweep = 180;
+                   const gapDeg = 7.4;
+                   const segDeg = (sweep - gapDeg * (total - 1)) / total;
                    for (let i = 0; i < total; i++) {
-                     const angle = -180 + (i / (total - 1)) * 180;
-                     const rad = (angle * Math.PI) / 180;
-                     const line = document.createElementNS(ns, 'line');
-                     line.setAttribute('x1', (cx + r1 * Math.cos(rad)).toFixed(2));
-                     line.setAttribute('y1', (cy + r1 * Math.sin(rad)).toFixed(2));
-                     line.setAttribute('x2', (cx + r2 * Math.cos(rad)).toFixed(2));
-                     line.setAttribute('y2', (cy + r2 * Math.sin(rad)).toFixed(2));
-                     const active = i < activeCount;
-                     line.setAttribute('stroke', active ? 'var(--primary)' : 'var(--secondary-hover)');
-                     if (active) line.setAttribute('stroke-opacity', (0.55 + (i / total) * 0.45).toFixed(2));
-                     line.setAttribute('stroke-width', '6.5');
-                     line.setAttribute('stroke-linecap', 'round');
-                     svg.appendChild(line);
+                     const a0 = (-180 + i * (segDeg + gapDeg)) * Math.PI / 180;
+                     const a1 = (a0 + segDeg * Math.PI / 180);
+                     const x1 = cx + rOut * Math.cos(a0), y1 = cy + rOut * Math.sin(a0);
+                     const x2 = cx + rOut * Math.cos(a1), y2 = cy + rOut * Math.sin(a1);
+                     const x3 = cx + rIn * Math.cos(a1), y3 = cy + rIn * Math.sin(a1);
+                     const x4 = cx + rIn * Math.cos(a0), y4 = cy + rIn * Math.sin(a0);
+                     const path = document.createElementNS(ns, 'path');
+                     const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
+                     path.setAttribute('d', d);
+                     const isActive = i < activeCount && this.pct > 0;
+                     const col = isActive ? 'var(--primary)' : 'var(--secondary)';
+                     path.setAttribute('fill', col);
+                     path.setAttribute('stroke', col);
+                     path.setAttribute('stroke-width', '8');
+                     path.setAttribute('stroke-linejoin', 'round');
+                     path.setAttribute('stroke-linecap', 'round');
+                     if (isActive) {
+                       const isEdge = i === activeCount - 1 && (activeExact % 1 !== 0);
+                       path.setAttribute('opacity', isEdge ? '0.45' : (0.72 + (i / Math.max(1, activeCount)) * 0.28).toFixed(2));
+                     }
+                     svg.appendChild(path);
                    }
                  }
                }">
         <div class="bento-card-head">
           <h2 class="bento-card-title">Kesiapan Pernikahan</h2>
-        </div>
-
-        <div class="bento-gauge-box">
-          <div class="bento-gauge-svg-wrap">
-            <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 220 116" role="img" aria-label="Progres kesiapan {{ task_progress }} persen"></svg>
-            <div class="bento-gauge-center">
-              <span class="bento-gauge-pct">{{ task_progress }}%</span>
-              <span class="bento-gauge-sub">{{ task_stats.done }} dari {{ task_stats.total }} langkah</span>
-            </div>
-          </div>
           <a href="{% url 'operations-checklist:checklist' %}"
              hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
-             data-slot="button" data-variant="outline" data-size="sm"
-             style="border-radius: 9999px; margin-top: 4px;">
-            Lihat Rincian Tugas
+             data-slot="button" data-variant="ghost" data-size="sm">
+            Rincian <i data-lucide="arrow-up-right"></i>
           </a>
+        </div>
+
+        <div class="dw-insight-banner">
+          <i data-lucide="sparkles"></i>
+          <span>
+            {% if current_phase %}
+              Sedang di <strong>{{ current_phase.label }}</strong> &middot; {{ task_stats.done }} dari {{ task_stats.total }} langkah tuntas
+            {% else %}
+              <strong>{{ task_progress }}%</strong> langkah persiapan pernikahan telah diselesaikan
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="bento-gauge-box" style="padding: 4px 0 2px;">
+          <div class="bento-gauge-svg-wrap" style="width: 248px; height: 128px;">
+            <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 260 132" role="img" aria-label="Progres kesiapan {{ task_progress }} persen"></svg>
+            <div class="bento-gauge-center" style="bottom: 4px;">
+              <span class="bento-gauge-pct tabular-nums">{{ task_progress }}%</span>
+              <span class="bento-gauge-sub">{{ task_stats.done }} / {{ task_stats.total }} tugas</span>
+            </div>
+          </div>
+          <div class="tabular-nums" style="width:236px;display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted-foreground);font-family:var(--font-mono);margin-top:-2px;">
+            <span>0</span>
+            <span>{{ task_stats.total }} tugas</span>
+          </div>
+        </div>
+
+        <div class="dw-subtiles-2">
+          <div class="dw-subtile">
+            <div class="dw-subtile-top">
+              <span>Tugas Selesai</span>
+              <span class="bento-delta is-up tabular-nums">{{ task_progress }}%</span>
+            </div>
+            <div class="dw-subtile-num tabular-nums">{{ task_stats.done }}</div>
+          </div>
+          <div class="dw-subtile">
+            <div class="dw-subtile-top">
+              <span>Tersisa</span>
+              <span class="dw-pill-ink tabular-nums">{{ task_stats.in_progress }} aktif</span>
+            </div>
+            <div class="dw-subtile-num tabular-nums">{{ task_stats.remaining }}</div>
+          </div>
         </div>
       </section>
 
       {% if can_access_finance %}
-      <!-- Widget 2: Jadwal Pembayaran Mendatang -->
+      <!-- Widget 2: Jadwal Pembayaran Mendatang (Vibrant Accent Card on Urgent / Calm Hatched Card on Clear) -->
       <section class="bento-card" id="guide-attention">
         <div class="bento-card-head">
           <h2 class="bento-card-title">
@@ -351,6 +487,33 @@
         {% if overdue_items %}
         <div style="display: flex; flex-direction: column; gap: 10px;">
           {% for item in overdue_items %}
+          {% if forloop.first %}
+          <div class="dw-pay-urgent-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div style="min-width:0;">
+                <div class="dw-pay-urgent-title">{{ item.name }}</div>
+                <div class="dw-pay-urgent-due tabular-nums">
+                  Jatuh tempo {{ item.due_date }}
+                </div>
+              </div>
+              <span class="font-mono tabular-nums" style="font-size:0.84rem;font-weight:750;white-space:nowrap;">Rp {{ item.remaining|intcomma }}</span>
+            </div>
+            <div class="dw-pay-urgent-inner">
+              <span style="font-size:0.75rem;font-weight:650;color:#404e48;">Termin mendesak</span>
+              <button type="button"
+                      data-slot="button"
+                      data-variant="default"
+                      data-size="sm"
+                      hx-post="{% url 'finances:toggle_status' item.pk %}?settle=1&from=dashboard"
+                      hx-confirm="Tandai '{{ item.name }}' lunas penuh (sisa termin Rp {{ item.remaining|intcomma }})?"
+                      hx-target=".main-content"
+                      hx-select=".main-content"
+                      hx-swap="outerHTML show:none">
+                <i data-lucide="check"></i> Tandai Lunas
+              </button>
+            </div>
+          </div>
+          {% else %}
           <div class="bento-row-tile">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
               <div style="min-width: 0;">
@@ -375,18 +538,24 @@
               </button>
             </div>
           </div>
+          {% endif %}
           {% endfor %}
         </div>
         {% else %}
-        <div class="arch-empty" style="padding: 24px 12px;">
-          <p class="arch-empty-title">Semua tagihan terkendali</p>
-          <p class="arch-empty-desc">Tidak ada termin vendor mendesak saat ini.</p>
+        <div class="dw-pay-calm">
+          <span class="dw-pay-calm-icon"><i data-lucide="shield-check" style="width:19px;height:19px;"></i></span>
+          <div style="min-width:0;">
+            <div style="font-size:0.86rem;font-weight:700;color:var(--foreground);">Semua tagihan terkendali</div>
+            <div class="tabular-nums" style="font-size:0.76rem;color:var(--muted-foreground);margin-top:2px;">
+              Tidak ada termin mendesak · {{ paid_pct }}% anggaran sudah terbayar
+            </div>
+          </div>
         </div>
         {% endif %}
       </section>
       {% endif %}
 
-      <!-- Widget 3: Vendor Terpilih -->
+      <!-- Widget 3: Vendor Terpilih with Summary Footer -->
       <section class="bento-card" id="guide-vendors">
         <div class="bento-card-head">
           <h2 class="bento-card-title">
@@ -415,6 +584,10 @@
           </div>
           {% endfor %}
         </div>
+        <div class="dw-vendor-foot">
+          <span>Total {{ booked_vendors|length }} vendor deal</span>
+          <strong class="font-mono tabular-nums" style="color:var(--foreground);">Rp {{ booked_vendors_total|intcomma }}</strong>
+        </div>
         {% else %}
         <div class="arch-empty" style="padding: 24px 12px;">
           <p class="arch-empty-title">Belum ada vendor Booked</p>
@@ -424,21 +597,28 @@
       </section>
 
       {% if wedding and not is_crew %}
-      <!-- Collaboration Soft Bento Card (Fills Right Column Cleanly) -->
-      <section class="bento-card"
-               style="gap: 14px;"
+      <!-- Collaboration Obsidian Dark Widget with Member Avatar Stack -->
+      <section class="dw-collab-dark"
                hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
-          <span class="bento-kpi-icon"><i data-lucide="user-plus"></i></span>
-          <div style="min-width: 0; flex: 1;">
-            <h2 class="bento-card-title" style="margin-bottom: 4px;">Kolaborasi Workspace</h2>
-            <p style="margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted-foreground);">
-              Undang pasangan, WO Manager, atau Crew dengan batas akses peran yang aman.
-            </p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div class="dw-avatar-stack" aria-hidden="true">
+            {% for ini in member_initials %}
+            <span class="dw-avatar-chip">{{ ini }}</span>
+            {% empty %}
+            <span class="dw-avatar-chip">WO</span>
+            {% endfor %}
           </div>
+          <span class="dw-hero-badge">{{ member_initials|length|default:1 }} anggota</span>
         </div>
-        <a href="{% url 'core:settings' %}" data-slot="button" data-variant="outline" data-size="sm" style="width: 100%; justify-content: center;">
-          <i data-lucide="link"></i> Kelola Undangan
+        <div>
+          <h2 class="bento-card-title dw-collab-title">Kolaborasi Workspace</h2>
+          <p class="dw-collab-desc">
+            Undang pasangan, WO Manager, atau Crew dengan batas akses peran &amp; privasi yang aman.
+          </p>
+        </div>
+        <a href="{% url 'core:settings' %}" class="dw-collab-btn">
+          <i data-lucide="link" style="width:14px;height:14px;"></i>
+          <span>Kelola Undangan</span>
         </a>
       </section>
       {% endif %}
@@ -469,9 +649,10 @@
         data.addColumn('number', 'Alokasi (Rp)');
         data.addRows(chartData);
 
+        var primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
         var colors = isDark
-          ? ['#22A87B', '#14B8A6', '#34D399', '#64748B', '#528E7B', '#71717A', '#10B981', '#94A3B8']
-          : ['#107A57', '#189A6F', '#22B588', '#4A7C6A', '#64748B', '#94A3B8', '#0E6F4F', '#788882'];
+          ? [primaryHex, '#14B8A6', '#34D399', '#64748B', '#528E7B', '#71717A', '#10B981', '#94A3B8']
+          : [primaryHex, '#189A6F', '#22B588', '#4A7C6A', '#64748B', '#94A3B8', '#0E6F4F', '#788882'];
 
         var options = {
           width: '100%',

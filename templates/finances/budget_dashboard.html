@@ -426,77 +426,82 @@ window.sankeyStudio = function() {
     </div>
   </header>
 
-  <!-- 1. Row 1: 4 Pillowy Soft Tactile Bento KPI Cards -->
+  <!-- 1. Row 1: 4 Expressive Tactile Bento KPI Widgets (Solid -> Hatched -> Solid -> Hatched) -->
   <section class="bento-kpi-grid" id="guide-budget-summary" aria-label="Ringkasan anggaran dan arus kas">
-    <!-- KPI 1: Dana Terkumpul -->
-    <div class="bento-kpi">
-      <div class="bento-kpi-top">
+    <!-- KPI 1: Dana Terkumpul (Solid Theme Hero Card + Floating Kelola Pill) -->
+    <div class="dw-kpi-hero">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
+        <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
+      </svg>
+      <div class="bento-kpi-top" style="position:relative;z-index:2;">
         <span class="bento-kpi-label">Dana Terkumpul</span>
-        <span class="bento-kpi-icon"><i data-lucide="piggy-bank"></i></span>
+        <span class="dw-hero-badge tabular-nums">{{ saved_vs_need_pct }}%</span>
       </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val is-primary">Rp {{ total_saved|intcomma }}</span>
-        <span class="bento-delta is-up">{{ saved_vs_need_pct }}%</span>
+      <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;">Rp {{ total_saved|intcomma }}</span>
       </div>
-      <div class="bento-kpi-sub tabular-nums">
-        Rate <strong>Rp {{ monthly_saving_rate|intcomma }}/bln</strong>
-        · <a href="{% url 'finances:savings_tracker' %}"
-             hx-get="{% url 'finances:savings_tracker' %}"
-             hx-target=".main-content"
-             hx-select=".main-content"
-             hx-swap="outerHTML show:top"
-             hx-push-url="true"
-             style="color: var(--primary); font-weight: 600; text-decoration: none;">Kelola</a>
-      </div>
+      <a href="{% url 'finances:savings_tracker' %}"
+         hx-get="{% url 'finances:savings_tracker' %}"
+         hx-target=".main-content"
+         hx-select=".main-content"
+         hx-swap="outerHTML show:top"
+         hx-push-url="true"
+         class="dw-hero-pill-link">
+        <span class="tabular-nums">Rate Rp {{ monthly_saving_rate|intcomma }}/bln</span>
+        <i data-lucide="arrow-up-right" style="width:14px;height:14px;flex-shrink:0;color:var(--primary);"></i>
+      </a>
     </div>
 
-    <!-- KPI 2: Sisa Kas -->
-    <div class="bento-kpi">
+    <!-- KPI 2: Sisa Kas (Crisp White + Hatched Bar) -->
+    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Kas</span>
-        <span class="bento-kpi-icon is-muted"><i data-lucide="wallet"></i></span>
+        <span class="dw-pill-ink tabular-nums">{{ paid_of_saved_pct }}%</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val {% if is_cash_deficit %}is-danger{% endif %}">
+        <span class="bento-kpi-val tabular-nums {% if is_cash_deficit %}is-danger{% endif %}" style="font-size:1.48rem;">
           {% if is_cash_deficit %}-Rp {{ cash_deficit_amount|intcomma }}{% else %}Rp {{ available_cash|intcomma }}{% endif %}
         </span>
-        <span class="bento-delta is-neutral">{{ paid_of_saved_pct }}%</span>
       </div>
-      <div class="bento-kpi-sub tabular-nums">
-        Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> ({{ paid_items|length }} item)
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="dw-hatch-track">
+          <div class="dw-hatch-fill" style="width: {{ paid_of_saved_pct|default:0 }}%;"></div>
+        </div>
+        <div class="bento-kpi-sub tabular-nums">
+          Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> ({{ paid_items|length }} item)
+        </div>
       </div>
     </div>
 
-    <!-- KPI 3: Target Anggaran (Editable in-place) -->
-    <div class="bento-kpi" x-data="{ editingTotalBudget: false }">
-      <div class="bento-kpi-top">
+    <!-- KPI 3: Target Anggaran (Solid Theme Card, Editable in-place) -->
+    <div class="dw-kpi-hero" x-data="{ editingTotalBudget: false }">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="80" cy="40" r="38" stroke="currentColor" stroke-width="10"/>
+        <circle cx="80" cy="40" r="18" stroke="currentColor" stroke-width="8"/>
+      </svg>
+      <div class="bento-kpi-top" style="position:relative;z-index:2;">
         <span class="bento-kpi-label">Target Anggaran</span>
         <button type="button"
-                data-slot="button"
-                data-variant="ghost"
-                data-size="icon-sm"
                 @click="editingTotalBudget = !editingTotalBudget"
-                class="bento-kpi-icon is-muted"
-                style="border: 0;"
+                class="dw-hero-badge"
+                style="border:0;cursor:pointer;gap:4px;"
                 title="Ubah Target Total Anggaran"
                 aria-label="Ubah Target Total Anggaran">
-          <i data-lucide="pencil" style="width: 15px; height: 15px;"></i>
+          <i data-lucide="pencil" style="width:12px;height:12px;"></i> Ubah
         </button>
       </div>
-      <div x-show="!editingTotalBudget" style="display: flex; flex-direction: column; gap: 8px;">
+      <div x-show="!editingTotalBudget" style="position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;">
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val" style="cursor: pointer;" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
+          <span class="bento-kpi-val tabular-nums" style="cursor:pointer;font-size:1.48rem;" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
             Rp {{ total_allocated|intcomma }}
           </span>
         </div>
-        <div class="bento-kpi-sub tabular-nums">
+        <div class="dw-hero-static-pill tabular-nums">
           {% if is_over_allocated %}
-            <span style="color: var(--destructive); font-weight: 600;">Pagu Rp {{ total_cat_planned|intcomma }} (+{{ over_allocated_pct }}%)</span>
+            <span>Pagu Rp {{ total_cat_planned|intcomma }} (+{{ over_allocated_pct }}%)</span>
           {% else %}
-            Deal <strong>Rp {{ total_actual|intcomma }}</strong>
-            {% if total_remaining > 0 %}
-              · Sisa <strong>Rp {{ total_remaining|intcomma }}</strong>
-            {% endif %}
+            <span>Deal Rp {{ total_actual|intcomma }}{% if total_remaining > 0 %} · Sisa Rp {{ total_remaining|intcomma }}{% endif %}</span>
           {% endif %}
         </div>
       </div>
@@ -507,7 +512,7 @@ window.sankeyStudio = function() {
             hx-select=".main-content"
             hx-swap="outerHTML show:none"
             novalidate
-            style="display: flex; flex-direction: column; gap: 8px;">
+            style="position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;">
         {% csrf_token %}
         <input type="number"
                name="total_budget"
@@ -516,42 +521,46 @@ window.sankeyStudio = function() {
                placeholder="Misal: 100000000"
                min="0"
                step="any"
-               style="padding: 7px 11px; font-size: 0.9rem; font-weight: 600;"
+               style="padding:7px 11px;font-size:0.9rem;font-weight:600;background:#ffffff;color:#0f1714;"
                required>
-        <div style="display: flex; gap: 6px; justify-content: flex-end;">
-          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingTotalBudget = false">Batal</button>
-          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
+        <div style="display:flex;gap:6px;justify-content:flex-end;">
+          <button type="button" class="dw-hero-badge" style="border:0;cursor:pointer;padding:5px 10px;" @click="editingTotalBudget = false">Batal</button>
+          <button type="submit" class="dw-hero-pill-btn" style="width:auto;padding:5px 12px;">Simpan</button>
         </div>
       </form>
     </div>
 
-    <!-- KPI 4: Kekurangan Dana -->
-    <div class="bento-kpi">
+    <!-- KPI 4: Kekurangan Dana (Crisp White + Hatched Bar) -->
+    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kekurangan Dana</span>
-        <span class="bento-kpi-icon {% if shortfall_from_saved == 0 %}is-muted{% else %}is-warn{% endif %}"><i data-lucide="calendar-clock"></i></span>
-      </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">
-          {% if shortfall_from_saved > 0 %}Rp {{ shortfall_from_saved|intcomma }}{% else %}Rp 0{% endif %}
-        </span>
         {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
           <span class="bento-delta is-up">Aman</span>
         {% elif months_needed > 0 %}
-          <span class="bento-delta {% if is_saving_on_track %}is-neutral{% else %}is-down{% endif %}">~{{ months_needed }} bln</span>
+          <span class="bento-delta {% if is_saving_on_track %}is-up{% else %}is-down{% endif %} tabular-nums">~{{ months_needed }} bln</span>
         {% endif %}
       </div>
-      <div class="bento-kpi-sub tabular-nums">
-        {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
-          Seluruh rencana anggaran tertutup tabungan.
-        {% elif monthly_saving_rate > 0 and months_needed > 0 %}
-          Est. lunas <strong>{{ estimated_finish_date|date:"M Y" }}</strong>
-          {% if not is_saving_on_track and required_monthly_for_dday %}
-            · <span style="color: var(--destructive); font-weight: 600;">Butuh Rp {{ required_monthly_for_dday|intcomma }}/bln</span>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;">
+          {% if shortfall_from_saved > 0 %}Rp {{ shortfall_from_saved|intcomma }}{% else %}Rp 0{% endif %}
+        </span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="dw-hatch-track">
+          <div class="dw-hatch-fill" style="width: {% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}%;"></div>
+        </div>
+        <div class="bento-kpi-sub tabular-nums">
+          {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
+            Seluruh rencana anggaran tertutup tabungan.
+          {% elif monthly_saving_rate > 0 and months_needed > 0 %}
+            Est. lunas <strong>{{ estimated_finish_date|date:"M Y" }}</strong>
+            {% if not is_saving_on_track and required_monthly_for_dday %}
+              · <span style="color: var(--destructive); font-weight: 600;">Butuh Rp {{ required_monthly_for_dday|intcomma }}/bln</span>
+            {% endif %}
+          {% else %}
+            Atur setoran/bln di Tabungan Bersama
           {% endif %}
-        {% else %}
-          Atur setoran/bln di Tabungan Bersama
-        {% endif %}
+        </div>
       </div>
     </div>
   </section>

@@ -1,9 +1,18 @@
 {% load humanize %}
 <div data-slot="card"
-     class="vendor-card-item"
+     class="vendor-card-item{% if vendor.status == 'booked' %} is-booked-card{% endif %}"
      data-search="{{ vendor.name|lower }} {{ vendor.contact_pic|default:''|lower }} {{ vendor.notes|default:''|lower }}"
      x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())"
      style="height: 100%; padding: 0; gap: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: visible; border-color: {% if vendor.status == 'booked' %}var(--primary-border){% elif vendor.status == 'rejected' %}var(--destructive-border){% else %}var(--border){% endif %};">
+  {% if vendor.status == 'booked' %}
+  <div class="dw-vendor-booked-strip">
+    <span style="display: inline-flex; align-items: center; gap: 5px;">
+      <i data-lucide="check-circle-2" style="width: 13px; height: 13px;"></i>
+      Vendor Terpilih &middot; Booked
+    </span>
+    <span class="tabular-nums">Skor {{ vendor.weighted_total_score }}</span>
+  </div>
+  {% endif %}
   <div style="padding: 16px 18px; display: flex; flex-direction: column; flex: 1;">
     <!-- Header: Title & Status Pill -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; min-height: 36px;">
@@ -98,28 +107,28 @@
           <span style="color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="wallet" style="width: 12px; height: 12px;"></i> Harga ({{ vendor.weight_price }}%)</span>
           <span class="tabular-nums" style="font-weight: 600; color: var(--foreground);">{{ vendor.score_price }}/5</span>
         </div>
-        <div class="cl-progress-track" style="height: 5px; margin-top: 0;"><div class="cl-progress-fill" style="width: {% widthratio vendor.score_price 5 100 %}%;"></div></div>
+        <div class="dw-hatch-track" style="height: 6px; margin-top: 0;"><div class="dw-hatch-fill" style="width: {% widthratio vendor.score_price 5 100 %}%;"></div></div>
       </div>
       <div>
         <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
           <span style="color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="star" style="width: 12px; height: 12px;"></i> Kualitas ({{ vendor.weight_quality }}%)</span>
           <span class="tabular-nums" style="font-weight: 600; color: var(--foreground);">{{ vendor.score_quality }}/5</span>
         </div>
-        <div class="cl-progress-track" style="height: 5px; margin-top: 0;"><div class="cl-progress-fill" style="width: {% widthratio vendor.score_quality 5 100 %}%;"></div></div>
+        <div class="dw-hatch-track" style="height: 6px; margin-top: 0;"><div class="dw-hatch-fill" style="width: {% widthratio vendor.score_quality 5 100 %}%;"></div></div>
       </div>
       <div>
         <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
           <span style="color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="building" style="width: 12px; height: 12px;"></i> Fasilitas ({{ vendor.weight_facility }}%)</span>
           <span class="tabular-nums" style="font-weight: 600; color: var(--foreground);">{{ vendor.score_facility }}/5</span>
         </div>
-        <div class="cl-progress-track" style="height: 5px; margin-top: 0;"><div class="cl-progress-fill" style="width: {% widthratio vendor.score_facility 5 100 %}%;"></div></div>
+        <div class="dw-hatch-track" style="height: 6px; margin-top: 0;"><div class="dw-hatch-fill" style="width: {% widthratio vendor.score_facility 5 100 %}%;"></div></div>
       </div>
       <div>
         <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
           <span style="color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="handshake" style="width: 12px; height: 12px;"></i> Reputasi ({{ vendor.weight_reputation }}%)</span>
           <span class="tabular-nums" style="font-weight: 600; color: var(--foreground);">{{ vendor.score_reputation }}/5</span>
         </div>
-        <div class="cl-progress-track" style="height: 5px; margin-top: 0;"><div class="cl-progress-fill" style="width: {% widthratio vendor.score_reputation 5 100 %}%;"></div></div>
+        <div class="dw-hatch-track" style="height: 6px; margin-top: 0;"><div class="dw-hatch-fill" style="width: {% widthratio vendor.score_reputation 5 100 %}%;"></div></div>
       </div>
     </div>
 
@@ -142,8 +151,8 @@
           {{ vendor.weighted_total_score }}
         </span>
       </div>
-      <div class="cl-progress-track" style="margin-top: 6px; height: 6px;">
-        <div class="cl-progress-fill" style="width: {{ vendor.weighted_total_score }}%;"></div>
+      <div class="dw-hatch-track" style="margin-top: 6px; height: 8px;">
+        <div class="dw-hatch-fill" style="width: {{ vendor.weighted_total_score }}%;"></div>
       </div>
     </div>
   </div>

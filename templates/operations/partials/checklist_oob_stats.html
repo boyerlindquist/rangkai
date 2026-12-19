@@ -5,50 +5,60 @@
 </span>
 
 <div id="checklist-metrics" class="bento-kpi-grid is-3" hx-swap-oob="true">
-  <div class="bento-kpi">
-    <div class="bento-kpi-top">
+  <div class="dw-kpi-dark">
+    <div class="dw-kpi-dark-left">
       <span class="bento-kpi-label">Progres Keseluruhan</span>
-      <span class="bento-kpi-icon"><i data-lucide="check-circle-2"></i></span>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val metric-value tabular-nums">{{ overall_progress }}%</span>
+      </div>
+      <div class="bento-kpi-sub metric-sub tabular-nums">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
     </div>
-    <div class="bento-kpi-num-row">
-      <span class="bento-kpi-val is-primary metric-value tabular-nums">{{ overall_progress }}%</span>
-      <span class="bento-delta is-up tabular-nums">{{ done_tasks }}/{{ total_tasks }}</span>
-    </div>
-    <div class="cl-progress-track" style="margin-top: 2px;">
-      <div class="cl-progress-fill" style="width: {{ overall_progress }}%;"></div>
-    </div>
-    <div class="bento-kpi-sub metric-sub tabular-nums">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
+    {% include "partials/dw_radial_ring.html" with pct=overall_progress %}
   </div>
 
-  <div class="bento-kpi">
+  <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
     <div class="bento-kpi-top">
       <span class="bento-kpi-label">Fase Saat Ini</span>
-      <span class="bento-kpi-icon"><i data-lucide="compass"></i></span>
+      {% if days_remaining is not None %}
+      <span class="dw-pill-ink tabular-nums">H-{{ days_remaining }}</span>
+      {% endif %}
     </div>
     <div class="bento-kpi-num-row">
-      <span class="bento-kpi-val is-wrap" style="font-size: 1.25rem; line-height: 1.32;">{{ current_phase_label|default:"Fase Awal" }}</span>
+      <span class="bento-kpi-val is-wrap" style="font-size: 1.18rem; line-height: 1.3;">{{ current_phase_label|default:"Fase Awal" }}</span>
     </div>
-    <div class="bento-kpi-sub tabular-nums">
-      {% if days_remaining is not None %}
-        <strong>H-{{ days_remaining }} Hari</strong> menuju Hari-H
-      {% else %}
-        Tanggal pernikahan belum diset
-      {% endif %}
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="dw-hatch-track">
+        <div class="dw-hatch-fill" style="width: {{ overall_progress }}%;"></div>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        {% if days_remaining is not None %}
+          <strong>{{ days_remaining }} Hari</strong> menuju Hari-H
+        {% else %}
+          Tanggal pernikahan belum diset
+        {% endif %}
+      </div>
     </div>
   </div>
 
-  <div class="bento-kpi">
+  <div class="dw-kpi-hero">
+    <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
+      <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
+    </svg>
     <div class="bento-kpi-top">
       <span class="bento-kpi-label">Fokus Penyelesaian</span>
-      <span class="bento-kpi-icon {% if total_overdue_tasks > 0 %}is-warn{% endif %}"><i data-lucide="flag"></i></span>
+      <span class="dw-hero-badge">
+        {% if total_overdue_tasks > 0 %}Perlu Aksi{% else %}On Track{% endif %}
+      </span>
     </div>
     <div class="bento-kpi-num-row">
-      <span class="bento-kpi-val is-wrap {% if total_overdue_tasks > 0 %}{% else %}is-primary{% endif %}" style="font-size: 1.25rem; line-height: 1.32; {% if total_overdue_tasks > 0 %}color: var(--warning);{% endif %}">
+      <span class="bento-kpi-val is-wrap" style="font-size: 1.24rem; line-height: 1.32;">
         {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
       </span>
     </div>
-    <div class="bento-kpi-sub">
-      {% if total_overdue_tasks > 0 %}Prioritaskan tugas yang melewati jadwal{% else %}Jadwal persiapan berjalan sesuai rencana{% endif %}
+    <div class="dw-hero-static-pill">
+      <span>{% if total_overdue_tasks > 0 %}Prioritaskan tugas lewat jadwal{% else %}Persiapan berjalan sesuai rencana{% endif %}</span>
+      <i data-lucide="{% if total_overdue_tasks > 0 %}alert-circle{% else %}shield-check{% endif %}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
     </div>
   </div>
 </div>

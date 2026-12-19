@@ -61,18 +61,22 @@
     </div>
   </header>
 
-  <!-- KPI Row (4 Soft Tactile Bento Cards) -->
+  <!-- KPI Row (4 Expressive Bento Cards) -->
   <section class="bento-kpi-grid" aria-label="Ringkasan berkas dan seserahan">
-    <div class="bento-kpi" style="cursor: pointer;" @click="setTab('docs')">
-      <div class="bento-kpi-top">
+    <div class="dw-kpi-dark" style="cursor: pointer;" @click="setTab('docs')">
+      <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Kelengkapan Berkas</span>
-        <span class="bento-kpi-icon"><i data-lucide="file-check-2"></i></span>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums" style="white-space: nowrap;">{{ doc_done_count }} / {{ documents|length }}</span>
+        </div>
+        <div class="bento-kpi-sub">dokumen KUA / Sipil</div>
       </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val is-primary">{{ doc_done_count }} / {{ documents|length }}</span>
-        <span class="bento-delta {% if documents and doc_done_count == documents|length %}is-up{% else %}is-neutral{% endif %}">KUA / Sipil</span>
-      </div>
-      <div class="bento-kpi-sub">dokumen administrasi selesai</div>
+      {% if documents|length %}
+        {% widthratio doc_done_count documents|length 100 as doc_pct %}
+        {% include "partials/dw_radial_ring.html" with pct=doc_pct %}
+      {% else %}
+        {% include "partials/dw_radial_ring.html" with pct=0 %}
+      {% endif %}
     </div>
 
     <div class="bento-kpi" style="cursor: pointer;" @click="setTab('ses')">
@@ -81,21 +85,33 @@
         <span class="bento-kpi-icon is-warn"><i data-lucide="gift"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val" style="color: var(--warning);">{{ ses_done_count }} / {{ seserahan|length }}</span>
-        <span class="bento-delta {% if seserahan and ses_done_count == seserahan|length %}is-up{% else %}is-warn{% endif %}">Hantaran</span>
+        <span class="bento-kpi-val tabular-nums">{{ ses_done_count }} / {{ seserahan|length }}</span>
+        <span class="dw-pill-ink tabular-nums">
+          {% if seserahan|length %}{% widthratio ses_done_count seserahan|length 100 %}%{% else %}0%{% endif %}
+        </span>
+      </div>
+      <div class="dw-hatch-track">
+        <div class="dw-hatch-fill" style="width: {% if seserahan|length %}{% widthratio ses_done_count seserahan|length 100 %}{% else %}0{% endif %}%;"></div>
       </div>
       <div class="bento-kpi-sub">barang hantaran sudah siap</div>
     </div>
 
-    <div class="bento-kpi">
+    <div class="bento-kpi dw-kpi-hero">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
+        <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
+      </svg>
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Estimasi Seserahan</span>
-        <span class="bento-kpi-icon is-muted"><i data-lucide="calculator"></i></span>
+        <span class="dw-hero-badge">Anggaran</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">Rp {{ ses_total_est|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);">Rp {{ ses_total_est|intcomma }}</span>
       </div>
-      <div class="bento-kpi-sub">total anggaran seserahan</div>
+      <div class="dw-hero-static-pill">
+        <span>Total anggaran seserahan</span>
+        <i data-lucide="calculator" style="width: 13px; height: 13px;"></i>
+      </div>
     </div>
 
     <div class="bento-kpi">
@@ -104,7 +120,10 @@
         <span class="bento-kpi-icon"><i data-lucide="shopping-bag"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val">Rp {{ ses_total_actual|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);">Rp {{ ses_total_actual|intcomma }}</span>
+      </div>
+      <div class="dw-hatch-track">
+        <div class="dw-hatch-fill" style="width: {% if ses_total_est %}{% widthratio ses_total_actual ses_total_est 100 %}{% else %}0{% endif %}%;"></div>
       </div>
       <div class="bento-kpi-sub tabular-nums">
         Selisih:

@@ -614,26 +614,30 @@ window.rangkaiCalendarApp = function () {
     </div>
   </header>
 
-  <!-- Active Phase Top Status Bar -->
-  <div class="cal-status-bar">
-    <div class="cal-status-main">
+  <!-- Active Phase Top Status Bar (Solid Theme Hero Widget) -->
+  <div class="dw-cal-hero">
+    <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
+      <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
+    </svg>
+    <div class="cal-status-main" style="position:relative;z-index:2;">
       <div>
-        <div style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:3px;">
+        <div style="font-size:0.75rem;color:rgba(255,255,255,0.84);margin-bottom:4px;font-weight:600;">
           Fase Berjalan Saat Ini
         </div>
         {% if active_phase %}
-        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
-          <span class="cal-phase-vline cal-bar-{{ active_phase.color }}" style="height:18px;align-self:center;"></span>
-          <strong style="font-size:1.02rem;letter-spacing:-0.015em;">{{ active_phase.label }}</strong>
-          <span data-slot="badge" data-variant="emerald" class="font-mono tabular-nums">{{ active_phase.range_display }}</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:1.12rem;letter-spacing:-0.015em;color:#ffffff;">{{ active_phase.label }}</strong>
+          <span class="dw-hero-badge">{{ active_phase.range_display }}</span>
         </div>
         {% else %}
-        <strong>Belum ada fase aktif</strong>
+        <strong style="color:#ffffff;">Belum ada fase aktif</strong>
         {% endif %}
       </div>
     </div>
-    <a href="{% url 'operations-checklist:checklist' %}" data-slot="button" data-variant="outline" data-size="sm">
-      <i data-lucide="sliders-horizontal"></i> Kelola Fase
+    <a href="{% url 'operations-checklist:checklist' %}" class="dw-cal-hero-btn">
+      <i data-lucide="sliders-horizontal" style="width:14px;height:14px;"></i>
+      <span>Kelola Fase</span>
     </a>
   </div>
 

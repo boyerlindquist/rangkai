@@ -75,6 +75,13 @@ def vendor_compare(request):
     if category_filter:
         initial_data['category'] = category_filter
 
+    booked_vendors = [v for v in vendors_list if v.status == 'booked']
+    shortlist_vendors = [v for v in vendors_list if v.status == 'shortlist']
+    total_vendor_count = len(vendors_list)
+    booked_count = len(booked_vendors)
+    booked_pct = min(100, round((booked_count / total_vendor_count) * 100)) if total_vendor_count else 0
+    booked_total_price = sum((v.price_estimate or 0) for v in booked_vendors)
+
     context = {
         'vendors': vendors_list,
         'vendor_groups': vendor_groups,
@@ -83,6 +90,14 @@ def vendor_compare(request):
         'weights': weights,
         'category_filter': category_filter,
         'categories': VendorCandidate.CATEGORY_CHOICES,
+        'vendor_summary': {
+            'total_count': total_vendor_count,
+            'booked_count': booked_count,
+            'shortlist_count': len(shortlist_vendors),
+            'booked_pct': booked_pct,
+            'booked_total_price': booked_total_price,
+            'categories_count': len(vendor_groups),
+        },
     }
     return render(request, 'vendors/vendor_compare.html', context)
 

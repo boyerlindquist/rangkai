@@ -2379,6 +2379,7 @@ def dashboard_view(request):
     seen_item_names = {}  # track name usage to avoid Google Sankey node collision
     urgent_cutoff = timezone.now().date() + timedelta(days=7)
     overdue_items = []
+    category_totals = []
 
     for cat in categories_with_items:
         cat_items = list(cat.items.all())
@@ -2394,6 +2395,7 @@ def dashboard_view(request):
                 overdue_items.append(item)
 
         if cat_total > 0:
+            category_totals.append((cat.name, cat_total))
             # Layer 1: Total Budget → Category
             sankey_data.append(['Total Budget', cat.name, cat_total])
             # Layer 2: Category → each Item
@@ -2406,6 +2408,34 @@ def dashboard_view(request):
 
     overdue_items.sort(key=lambda i: i.due_date)
     budget_remaining = wedding.total_budget - total_actual
+    paid_pct = min(100, round((float(total_paid) / float(total_actual)) * 100)) if total_actual and total_actual > 0 else 0
+
+    # Top 4 budget categories for hatched vertical column widget
+    category_totals.sort(key=lambda x: x[1], reverse=True)
+    top_cats_raw = category_totals[:4]
+    max_cat_val = top_cats_raw[0][1] if top_cats_raw else 1.0
+    top_budget_bars = []
+    for idx_c, (cname, cval) in enumerate(top_cats_raw):
+        short_nm = cname.split('&')[0].split('/')[0].strip()
+        if len(short_nm) > 12:
+            short_nm = short_nm[:11] + '.'
+        if cval >= 1_000_000:
+            val_short = f"{cval / 1_000_000:.1f} jt".replace('.0 jt', ' jt')
+        elif cval >= 1_000:
+            val_short = f"{round(cval / 1_000)} rb"
+        else:
+            val_short = str(int(cval))
+        pct_of_total = round((cval / float(total_actual)) * 100) if total_actual else 0
+        bar_h = max(26, round((cval / max_cat_val) * 100))
+        top_budget_bars.append({
+            'name': cname,
+            'short_name': short_nm,
+            'amount': int(cval),
+            'val_short': val_short,
+            'pct': pct_of_total,
+            'bar_h': bar_h,
+            'is_top': idx_c == 0,
+        })
 
     if budget_remaining > 0:
         sankey_data.append(['Total Budget', 'Sisa Budget', float(budget_remaining)])
@@ -2414,15 +2444,25 @@ def dashboard_view(request):
 
     # Booked Vendors
     booked_vendors = list(VendorCandidate.objects.filter(wedding=wedding, status='booked'))
+    booked_vendors_total = sum((v.price_estimate or 0) for v in booked_vendors)
 
     # KPI 3: RSVP stats
     from guests.models import Guest
     guest_stats = Guest.objects.filter(wedding=wedding).aggregate(
         total_guests=Count('id'),
         attending=Count('id', filter=Q(rsvp_status='attending')),
+        pending=Count('id', filter=Q(rsvp_status='pending')),
         total_pax=Sum('pax_allocation'),
         attending_pax=Sum('pax_allocation', filter=Q(rsvp_status='attending')),
     )
+    total_pax_val = guest_stats.get('total_pax') or 0
+    attending_pax_val = guest_stats.get('attending_pax') or 0
+    if total_pax_val > 0:
+        rsvp_pct = min(100, round((attending_pax_val / total_pax_val) * 100))
+    elif guest_stats.get('total_guests'):
+        rsvp_pct = min(100, round(((guest_stats.get('attending') or 0) / guest_stats['total_guests']) * 100))
+    else:
+        rsvp_pct = 0
 
     # KPI 4: Task progress + active tasks + today's exact TimelinePhase (if within any phase range)
     from operations.models import TaskMilestone
@@ -2434,16 +2474,47 @@ def dashboard_view(request):
         days_before_today = (wedding.wedding_date - timezone.localdate()).days
         current_phase = next((p for p in phase_objs if p.contains_days_before(days_before_today)), None)
 
+    # Phase breakdown for heatmap pill matrix & phase progress strip
+    tasks_by_phase = {}
+    for t in all_wedding_tasks:
+        tasks_by_phase.setdefault(t.phase, []).append(t)
+    phase_matrix = []
+    for idx_p, ph in enumerate(phase_objs[:5]):
+        p_tasks = tasks_by_phase.get(ph.key, [])
+        p_tot = len(p_tasks)
+        p_done = sum(1 for t in p_tasks if t.status == 'done')
+        p_pct = round((p_done / p_tot) * 100) if p_tot else 0
+        filled_cells = round((p_pct / 100) * 10)
+        cells = [i < filled_cells for i in range(10)]
+        phase_matrix.append({
+            'num': idx_p + 1,
+            'label': ph.label,
+            'short_label': f"Fase {idx_p + 1}",
+            'done': p_done,
+            'total': p_tot,
+            'pct': p_pct,
+            'is_current': bool(current_phase and current_phase.pk == ph.pk),
+            'cells': cells,
+        })
+
     done_count = sum(1 for t in all_wedding_tasks if t.status == 'done')
     in_progress_count = sum(1 for t in all_wedding_tasks if t.status == 'in_progress')
+    remaining_task_count = max(0, len(all_wedding_tasks) - done_count)
     task_stats = {
         'total': len(all_wedding_tasks),
         'done': done_count,
         'in_progress': in_progress_count,
+        'remaining': remaining_task_count,
     }
     task_total = task_stats['total'] or 1
     task_progress = round((done_count / task_total) * 100)
     active_tasks = [t for t in all_wedding_tasks if t.status in ('todo', 'in_progress')][:10]
+
+    # Workspace members initials for collaboration avatar stack
+    member_initials = [
+        (m.user.username[:2] or 'U').upper()
+        for m in WeddingMembership.objects.filter(wedding=wedding).select_related('user')[:4]
+    ]
 
     context = {
         'days_remaining': days_remaining,
@@ -2451,13 +2522,19 @@ def dashboard_view(request):
         'budget_remaining': budget_remaining,
         'total_actual': total_actual,
         'total_paid': total_paid,
+        'paid_pct': paid_pct,
+        'top_budget_bars': top_budget_bars,
         'sankey_data_json': sankey_data_json,
         'booked_vendors': booked_vendors,
+        'booked_vendors_total': booked_vendors_total,
         'guest_stats': guest_stats,
+        'rsvp_pct': rsvp_pct,
+        'phase_matrix': phase_matrix,
         'task_stats': task_stats,
         'task_progress': task_progress,
         'overdue_items': overdue_items,
         'active_tasks': active_tasks,
+        'member_initials': member_initials,
     }
     return render(request, 'core/dashboard.html', context)
 
