@@ -252,8 +252,9 @@
         </div>
 
         {% if sankey_data_json and sankey_data_json != '[]' %}
-        <div style="width: 100%; padding-top: 4px;">
-          <div id="sankey_chart" style="width: 100%; height: 260px;"></div>
+        <div style="width: 100%; padding-top: 6px; position: relative;">
+          <div id="sankey_chart" style="width: 100%; min-height: 260px;"></div>
+          <div id="dash-sankey-tip" class="dw-sankey-tip" role="tooltip" aria-hidden="true"></div>
         </div>
         {% else %}
         <div class="arch-empty" style="padding: 36px 16px;">
@@ -351,9 +352,21 @@
                       aria-label="Tandai selesai: {{ task.title }}">
                 {% if task.status == 'in_progress' %}<i data-lucide="clock"></i>{% endif %}
               </button>
-              <span class="arch-row-title" style="font-weight: 550;">{{ task.title }}</span>
+              <div style="min-width: 0; flex: 1;">
+                <span class="arch-row-title" style="font-weight: 550; display: block;">{{ task.title }}</span>
+                {% if task.due_date %}
+                <span class="tabular-nums" style="font-size: 0.75rem; color: {% if task.focus_is_overdue %}var(--destructive){% else %}var(--muted-foreground){% endif %};">
+                  Tenggat {{ task.due_date|date:"d M Y" }}
+                </span>
+                {% endif %}
+              </div>
             </div>
-            <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">
+              {% if task.focus_is_overdue %}
+              <span class="dw-focus-phase-tag is-overdue">Tertunda &middot; {{ task.focus_phase_short }}</span>
+              {% else %}
+              <span class="dw-focus-phase-tag {% if task.focus_is_current %}is-current{% endif %}">{{ task.focus_phase_short }}</span>
+              {% endif %}
               {% if task.is_critical %}
               <span class="bento-delta is-warn">Prioritas</span>
               {% endif %}
@@ -631,74 +644,288 @@
 {% if sankey_data_json and sankey_data_json != '[]' %}
 <script type="text/javascript">
   (function() {
+    const rawLinks = {{ sankey_data_json|safe }};
+
+    function fmtRp(val) {
+      return 'Rp ' + Math.round(val || 0).toLocaleString('id-ID');
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/\u200b/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function trunc(s, maxLen) {
+      const clean = String(s || '').replace(/\u200b/g, '');
+      return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '…' : clean;
+    }
+
+    function mixHex(hexA, hexB, ratio) {
+      const parse = (h) => {
+        const clean = (h || '#107A57').replace('#', '').trim();
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+        const n = parseInt(full, 16);
+        if (isNaN(n)) return [16, 122, 87];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const a = parse(hexA), b = parse(hexB);
+      const r = Math.round(a[0] * (1 - ratio) + b[0] * ratio);
+      const g = Math.round(a[1] * (1 - ratio) + b[1] * ratio);
+      const bl = Math.round(a[2] * (1 - ratio) + b[2] * ratio);
+      return '#' + [r, g, bl].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    }
+
     function renderSankey() {
       const container = document.getElementById('sankey_chart');
-      if (!container) return;
+      if (!container || !rawLinks || rawLinks.length === 0) return;
 
-      const chartData = {{ sankey_data_json|safe }};
-      if (!chartData || chartData.length === 0) return;
+      const W = Math.max(320, Math.floor(container.clientWidth || container.parentElement.clientWidth || 680));
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
+      const textMain = isDark ? '#F2F5F4' : '#11181C';
+      const textMuted = isDark ? '#9BA8A3' : '#687370';
+      const sisaColor = isDark ? '#52525B' : '#94A3B8';
 
-      function draw() {
-        if (!document.getElementById('sankey_chart')) return;
-        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var labelColor = isDark ? '#F2F5F4' : '#11181C';
-
-        var data = new google.visualization.DataTable();
-        data.addColumn('string', 'Dari');
-        data.addColumn('string', 'Ke');
-        data.addColumn('number', 'Alokasi (Rp)');
-        data.addRows(chartData);
-
-        var primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
-        var colors = isDark
-          ? [primaryHex, '#14B8A6', '#34D399', '#64748B', '#528E7B', '#71717A', '#10B981', '#94A3B8']
-          : [primaryHex, '#189A6F', '#22B588', '#4A7C6A', '#64748B', '#94A3B8', '#0E6F4F', '#788882'];
-
-        var options = {
-          width: '100%',
-          height: 260,
-          sankey: {
-            node: {
-              colors: colors,
-              nodePadding: 14,
-              width: 8,
-              label: {
-                fontName: 'Plus Jakarta Sans',
-                fontSize: 12,
-                color: labelColor,
-                bold: false
-              }
-            },
-            link: {
-              colorMode: 'target',
-              fillOpacity: isDark ? 0.28 : 0.18,
-              colors: colors
-            }
-          }
-        };
-
-        var chart = new google.visualization.Sankey(document.getElementById('sankey_chart'));
-        chart.draw(data, options);
-      }
-
-      if (typeof google !== 'undefined' && google.charts) {
-        if (!google.visualization || !google.visualization.Sankey) {
-          google.charts.load('current', {'packages':['sankey']});
-          google.charts.setOnLoadCallback(draw);
+      // Build ordered 3-column tree (Col 0: Total Budget -> Col 1: Categories -> Col 2: Items)
+      // Strict parent-grouped ordering guarantees ZERO crossing ribbons & ZERO overlap.
+      const layer1 = [];
+      const layer2ByCat = {};
+      rawLinks.forEach(([from, to, amt]) => {
+        const w = Number(amt) || 0;
+        if (w <= 0) return;
+        if (from === 'Total Budget') {
+          layer1.push({ name: to, amount: w, isSisa: to === 'Sisa Budget' });
         } else {
-          draw();
+          if (!layer2ByCat[from]) layer2ByCat[from] = [];
+          layer2ByCat[from].push({ from, name: to, cleanName: to.replace(/\u200b/g, ''), amount: w });
         }
-      } else {
-        setTimeout(renderSankey, 100);
+      });
+
+      // Sort categories descending; keep 'Sisa Budget' neatly at bottom
+      layer1.sort((a, b) => {
+        if (a.isSisa !== b.isSisa) return a.isSisa ? 1 : -1;
+        return b.amount - a.amount;
+      });
+
+      const totalBudgetVal = layer1.reduce((acc, c) => acc + c.amount, 0) || 1;
+      const hasCol2 = Object.keys(layer2ByCat).length > 0;
+
+      // Build Col 2 items strictly in Col 1 category order so links never cross!
+      const col2Items = [];
+      layer1.forEach((cat, catIdx) => {
+        const kids = (layer2ByCat[cat.name] || []).slice().sort((a, b) => b.amount - a.amount);
+        kids.forEach((it) => {
+          col2Items.push({ ...it, catIdx });
+        });
+      });
+
+      // Generate cohesive theme-derived palette for categories (no random mismatched greens!)
+      const catPalette = layer1.map((cat, idx) => {
+        if (cat.isSisa) return sisaColor;
+        const t = layer1.length <= 1 ? 0 : idx / Math.max(1, layer1.length - 1);
+        if (idx === 0) return primaryHex;
+        if (isDark) return mixHex(primaryHex, '#94A3B8', Math.min(0.68, t * 0.72));
+        return mixHex(primaryHex, '#64748B', Math.min(0.66, t * 0.70));
+      });
+
+      // Layout geometry: non-overlapping minimum height + guaranteed vertical padding
+      const compact = W < 540;
+      const nodeW = 9;
+      const padTop = 10;
+      const padBottom = 14;
+      const col1Gap = 11;
+      const col2Gap = 9;
+      const minCatH = 26;
+      const minItemH = 22;
+
+      const x0 = 6;
+      const x1 = hasCol2 ? Math.round(W * (compact ? 0.36 : 0.34)) : Math.round(W * 0.62);
+      const x2 = Math.round(W * (compact ? 0.70 : 0.69));
+
+      const labelMax1 = Math.max(10, Math.floor((x2 - x1 - nodeW - 22) / 6.7));
+      const labelMax2 = Math.max(10, Math.floor((W - x2 - nodeW - 14) / 6.6));
+
+      // Compute natural target height for Col 1 & Col 2 so no label ever collides
+      const baseScaleH = Math.max(230, Math.max(layer1.length * 36, col2Items.length * 32));
+      const col1Heights = layer1.map(c => Math.max(minCatH, (c.amount / totalBudgetVal) * baseScaleH));
+      const col1TotalH = col1Heights.reduce((a, b) => a + b, 0) + Math.max(0, layer1.length - 1) * col1Gap;
+
+      const col2TotalVal = col2Items.reduce((a, b) => a + b.amount, 0) || totalBudgetVal;
+      const col2Heights = col2Items.map(it => Math.max(minItemH, (it.amount / col2TotalVal) * baseScaleH));
+      const col2TotalH = col2Heights.reduce((a, b) => a + b, 0) + Math.max(0, col2Items.length - 1) * col2Gap;
+
+      const innerH = Math.max(240, col1TotalH, col2TotalH);
+      const H = Math.ceil(innerH + padTop + padBottom);
+
+      // Center Col 1 & Col 2 vertically inside innerH
+      const col1Start = padTop + Math.max(0, (innerH - col1TotalH) / 2);
+      const col1Nodes = [];
+      let cy = col1Start;
+      layer1.forEach((cat, idx) => {
+        const h = col1Heights[idx];
+        col1Nodes.push({ ...cat, idx, x: x1, y: cy, h, color: catPalette[idx], outY: cy });
+        cy += h + col1Gap;
+      });
+
+      const col2Start = padTop + Math.max(0, (innerH - col2TotalH) / 2);
+      const col2Nodes = [];
+      cy = col2Start;
+      col2Items.forEach((it, idx) => {
+        const h = col2Heights[idx];
+        const parent = col1Nodes[it.catIdx];
+        col2Nodes.push({ ...it, x: x2, y: cy, h, color: parent ? parent.color : primaryHex });
+        cy += h + col2Gap;
+      });
+
+      // Col 0 node spans cleanly from top of Col 1 to bottom of Col 1
+      const c0Y = col1Nodes.length ? col1Nodes[0].y : padTop;
+      const c0Bottom = col1Nodes.length ? (col1Nodes[col1Nodes.length - 1].y + col1Nodes[col1Nodes.length - 1].h) : (H - padBottom);
+      const c0H = Math.max(40, c0Bottom - c0Y);
+
+      function ribbonPath(sx, sy, sh, tx, ty, th) {
+        const mx = (sx + tx) / 2;
+        return `M ${sx} ${sy.toFixed(1)} C ${mx.toFixed(1)} ${sy.toFixed(1)}, ${mx.toFixed(1)} ${ty.toFixed(1)}, ${tx} ${ty.toFixed(1)} L ${tx} ${(ty + th).toFixed(1)} C ${mx.toFixed(1)} ${(ty + th).toFixed(1)}, ${mx.toFixed(1)} ${(sy + sh).toFixed(1)}, ${sx} ${(sy + sh).toFixed(1)} Z`;
       }
+
+      let svg = `<svg class="dw-sankey-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;">`;
+
+      // Layer 1 ribbons: Total Budget -> Categories (non-overlapping contiguous stack on Col 0!)
+      let c0Cursor = c0Y;
+      const linkOp = isDark ? 0.30 : 0.22;
+      col1Nodes.forEach((cat) => {
+        const sh = Math.max(2, (cat.amount / totalBudgetVal) * c0H);
+        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
+        const d = ribbonPath(x0 + nodeW, c0Cursor, sh, cat.x, cat.y, cat.h);
+        svg += `<path class="dw-sk-link" d="${d}" fill="${cat.color}" fill-opacity="${linkOp}" ` +
+          `data-tag="${cat.isSisa ? 'Sisa Ruang Anggaran' : 'Alur Kategori'}" ` +
+          `data-from="Total Budget" data-to="${escHtml(cat.name)}" ` +
+          `data-amt="${fmtRp(cat.amount)}" data-pct="${pct}%" data-color="${cat.color}" />`;
+        c0Cursor += sh;
+      });
+
+      // Layer 2 ribbons: Categories -> Items (ordered strictly by parent so ZERO crossings!)
+      col2Nodes.forEach((it) => {
+        const parent = col1Nodes[it.catIdx];
+        if (!parent) return;
+        const sh = Math.max(2, (it.amount / (parent.amount || 1)) * parent.h);
+        const pct = Math.round((it.amount / totalBudgetVal) * 100);
+        const d = ribbonPath(parent.x + nodeW, parent.outY, sh, it.x, it.y, it.h);
+        svg += `<path class="dw-sk-link" d="${d}" fill="${it.color}" fill-opacity="${linkOp}" ` +
+          `data-tag="Rincian Item" data-from="${escHtml(parent.name)}" data-to="${escHtml(it.cleanName)}" ` +
+          `data-amt="${fmtRp(it.amount)}" data-pct="${pct}%" data-color="${it.color}" />`;
+        parent.outY += sh;
+      });
+
+      // Col 0 node bar + label
+      svg += `<g class="dw-sk-node" data-tag="Sumber Dana" data-title="Total Budget" data-amt="${fmtRp(totalBudgetVal)}" data-pct="100%" data-color="${primaryHex}">` +
+        `<rect x="${x0}" y="${c0Y.toFixed(1)}" width="${nodeW}" height="${c0H.toFixed(1)}" rx="4" fill="${primaryHex}" />` +
+        `<text x="${x0 + nodeW + 9}" y="${(c0Y + c0H / 2 - 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="${textMain}">Total Budget</text>` +
+        `<text x="${x0 + nodeW + 9}" y="${(c0Y + c0H / 2 + 12).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="${textMuted}">${fmtRp(totalBudgetVal)}</text>` +
+        `</g>`;
+
+      // Col 1 node bars + crisp 2-line labels (never overlapping!)
+      col1Nodes.forEach((cat) => {
+        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
+        const midY = cat.y + cat.h / 2;
+        const showSub = cat.h >= 24;
+        svg += `<g class="dw-sk-node" data-tag="${cat.isSisa ? 'Sisa Ruang' : 'Kategori Anggaran'}" data-title="${escHtml(cat.name)}" data-amt="${fmtRp(cat.amount)}" data-pct="${pct}%" data-color="${cat.color}">` +
+          `<rect x="${cat.x}" y="${cat.y.toFixed(1)}" width="${nodeW}" height="${cat.h.toFixed(1)}" rx="3.5" fill="${cat.color}" />` +
+          `<text x="${cat.x + nodeW + 8}" y="${(showSub ? midY - 2 : midY + 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="${textMain}">${escHtml(trunc(cat.name, labelMax1))}</text>` +
+          (showSub ? `<text x="${cat.x + nodeW + 8}" y="${(midY + 11).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="10.5" fill="${textMuted}">${fmtRp(cat.amount)}</text>` : '') +
+          `</g>`;
+      });
+
+      // Col 2 node bars + crisp labels
+      col2Nodes.forEach((it) => {
+        const pct = Math.round((it.amount / totalBudgetVal) * 100);
+        const midY = it.y + it.h / 2;
+        const showSub = it.h >= 26;
+        svg += `<g class="dw-sk-node" data-tag="Item Pengeluaran" data-route="${escHtml(it.from)}" data-title="${escHtml(it.cleanName)}" data-amt="${fmtRp(it.amount)}" data-pct="${pct}%" data-color="${it.color}">` +
+          `<rect x="${it.x}" y="${it.y.toFixed(1)}" width="${nodeW}" height="${it.h.toFixed(1)}" rx="3.5" fill="${it.color}" />` +
+          `<text x="${it.x + nodeW + 8}" y="${(showSub ? midY - 2 : midY + 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="500" fill="${textMain}">${escHtml(trunc(it.cleanName, labelMax2))}</text>` +
+          (showSub ? `<text x="${it.x + nodeW + 8}" y="${(midY + 11).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="10.5" fill="${textMuted}">${fmtRp(it.amount)}</text>` : '') +
+          `</g>`;
+      });
+
+      svg += '</svg>';
+      container.innerHTML = svg;
+
+      // Custom web-styled floating hover tooltip
+      const tip = document.getElementById('dash-sankey-tip');
+      if (!tip) return;
+
+      function moveTip(e) {
+        const tw = tip.offsetWidth || 230;
+        const th = tip.offsetHeight || 96;
+        let tx = e.clientX + 14;
+        let ty = e.clientY + 14;
+        if (tx + tw + 12 > window.innerWidth) tx = Math.max(10, e.clientX - tw - 14);
+        if (ty + th + 12 > window.innerHeight) ty = Math.max(10, e.clientY - th - 14);
+        tip.style.left = tx + 'px';
+        tip.style.top = ty + 'px';
+      }
+
+      container.querySelectorAll('.dw-sk-link').forEach((el) => {
+        el.addEventListener('mouseenter', (e) => {
+          el.style.fillOpacity = isDark ? '0.62' : '0.48';
+          const tag = el.getAttribute('data-tag');
+          const from = el.getAttribute('data-from');
+          const to = el.getAttribute('data-to');
+          const amt = el.getAttribute('data-amt');
+          const pct = el.getAttribute('data-pct');
+          const col = el.getAttribute('data-color');
+          tip.innerHTML =
+            `<div class="dw-sankey-tip-top">` +
+              `<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot" style="background:${col};"></span>${tag}</span>` +
+              `<span class="dw-sankey-tip-pct">${pct}</span>` +
+            `</div>` +
+            `<div class="dw-sankey-tip-title">${to}</div>` +
+            `<div class="dw-sankey-tip-route">${from} &rarr; ${to}</div>` +
+            `<div class="dw-sankey-tip-amount">${amt}</div>`;
+          moveTip(e);
+          tip.classList.add('is-show');
+        });
+        el.addEventListener('mousemove', moveTip);
+        el.addEventListener('mouseleave', () => {
+          el.style.fillOpacity = '';
+          tip.classList.remove('is-show');
+        });
+      });
+
+      container.querySelectorAll('.dw-sk-node').forEach((el) => {
+        el.addEventListener('mouseenter', (e) => {
+          const tag = el.getAttribute('data-tag');
+          const title = el.getAttribute('data-title');
+          const route = el.getAttribute('data-route');
+          const amt = el.getAttribute('data-amt');
+          const pct = el.getAttribute('data-pct');
+          const col = el.getAttribute('data-color');
+          tip.innerHTML =
+            `<div class="dw-sankey-tip-top">` +
+              `<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot" style="background:${col};"></span>${tag}</span>` +
+              `<span class="dw-sankey-tip-pct">${pct}</span>` +
+            `</div>` +
+            `<div class="dw-sankey-tip-title">${title}</div>` +
+            (route ? `<div class="dw-sankey-tip-route">Kategori: ${route}</div>` : '') +
+            `<div class="dw-sankey-tip-amount">${amt}</div>`;
+          moveTip(e);
+          tip.classList.add('is-show');
+        });
+        el.addEventListener('mousemove', moveTip);
+        el.addEventListener('mouseleave', () => {
+          tip.classList.remove('is-show');
+        });
+      });
     }
 
     renderSankey();
-
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', renderSankey);
     }
-
     window.addEventListener('themeChanged', renderSankey);
 
     const chartContainer = document.getElementById('sankey_chart');
@@ -706,9 +933,7 @@
       let resizeTimer;
       const resizeObserver = new ResizeObserver(() => {
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-          renderSankey();
-        }, 150);
+        resizeTimer = setTimeout(renderSankey, 120);
       });
       resizeObserver.observe(chartContainer.parentElement);
     }

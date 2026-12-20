@@ -2464,38 +2464,48 @@ def dashboard_view(request):
     else:
         rsvp_pct = 0
 
-    # KPI 4: Task progress + active tasks + today's exact TimelinePhase (if within any phase range)
+    # KPI 4: Task progress + smart 3-tier chronological Fokus Persiapan + today's exact TimelinePhase
     from operations.models import TaskMilestone
     from operations.views import _ensure_wedding_phases
     all_wedding_tasks = list(TaskMilestone.objects.filter(wedding=wedding))
     phase_objs = _ensure_wedding_phases(wedding, all_tasks_list=all_wedding_tasks)
+    today_local = timezone.localdate()
+    days_before_today = (wedding.wedding_date - today_local).days if wedding.wedding_date else None
     current_phase = None
-    if wedding.wedding_date:
-        days_before_today = (wedding.wedding_date - timezone.localdate()).days
+    if days_before_today is not None:
         current_phase = next((p for p in phase_objs if p.contains_days_before(days_before_today)), None)
 
     # Phase breakdown for heatmap pill matrix & phase progress strip
     tasks_by_phase = {}
     for t in all_wedding_tasks:
         tasks_by_phase.setdefault(t.phase, []).append(t)
+    phase_meta_by_key = {}
     phase_matrix = []
-    for idx_p, ph in enumerate(phase_objs[:5]):
-        p_tasks = tasks_by_phase.get(ph.key, [])
-        p_tot = len(p_tasks)
-        p_done = sum(1 for t in p_tasks if t.status == 'done')
-        p_pct = round((p_done / p_tot) * 100) if p_tot else 0
-        filled_cells = round((p_pct / 100) * 10)
-        cells = [i < filled_cells for i in range(10)]
-        phase_matrix.append({
-            'num': idx_p + 1,
+    for idx_p, ph in enumerate(phase_objs):
+        phase_meta_by_key[ph.key] = {
+            'rank': idx_p,
+            'short': f"Fase {idx_p + 1}",
             'label': ph.label,
-            'short_label': f"Fase {idx_p + 1}",
-            'done': p_done,
-            'total': p_tot,
-            'pct': p_pct,
-            'is_current': bool(current_phase and current_phase.pk == ph.pk),
-            'cells': cells,
-        })
+            'obj': ph,
+        }
+        if idx_p < 5:
+            p_tasks = tasks_by_phase.get(ph.key, [])
+            p_tot = len(p_tasks)
+            p_done = sum(1 for t in p_tasks if t.status == 'done')
+            p_pct = round((p_done / p_tot) * 100) if p_tot else 0
+            filled_cells = round((p_pct / 100) * 10)
+            cells = [i < filled_cells for i in range(10)]
+            phase_matrix.append({
+                'num': idx_p + 1,
+                'key': ph.key,
+                'label': ph.label,
+                'short_label': f"Fase {idx_p + 1}",
+                'done': p_done,
+                'total': p_tot,
+                'pct': p_pct,
+                'is_current': bool(current_phase and current_phase.pk == ph.pk),
+                'cells': cells,
+            })
 
     done_count = sum(1 for t in all_wedding_tasks if t.status == 'done')
     in_progress_count = sum(1 for t in all_wedding_tasks if t.status == 'in_progress')
@@ -2508,7 +2518,71 @@ def dashboard_view(request):
     }
     task_total = task_stats['total'] or 1
     task_progress = round((done_count / task_total) * 100)
-    active_tasks = [t for t in all_wedding_tasks if t.status in ('todo', 'in_progress')][:10]
+
+    # Smart 3-tier chronological priority for Fokus Persiapan:
+    # Tier 0: Overdue (due_date <= today OR past phase still incomplete)
+    # Tier 1: Active current phase OR due within 14 days (critical & in_progress first)
+    # Tier 2: Nearest upcoming phases by TimelinePhase.sort_order (never alphabetical phase key!)
+    soon_cutoff = today_local + timedelta(days=14)
+    far_date = date(9999, 12, 31)
+    scored_focus = []
+    for t in all_wedding_tasks:
+        if t.status not in ('todo', 'in_progress'):
+            continue
+        pm = phase_meta_by_key.get(t.phase)
+        rank = pm['rank'] if pm else 999
+        ph_obj = pm['obj'] if pm else None
+        short_lbl = pm['short'] if pm else t.phase
+
+        is_date_past = bool(t.due_date and t.due_date < today_local)
+        is_due_today = bool(t.due_date and t.due_date == today_local)
+        is_phase_past = bool(days_before_today is not None and ph_obj and ph_obj.end_day_before > days_before_today)
+        is_overdue = is_date_past or is_due_today or is_phase_past
+        is_curr = bool(current_phase and t.phase == current_phase.key)
+        is_due_soon = bool(t.due_date and today_local < t.due_date <= soon_cutoff)
+
+        if is_overdue:
+            tier = 0
+            sort_key = (
+                0,
+                0 if is_date_past else (1 if is_due_today else 2),
+                t.due_date or far_date,
+                rank,
+                0 if t.is_critical else 1,
+                0 if t.status == 'in_progress' else 1,
+                t.sort_order,
+                t.title.lower(),
+            )
+        elif is_curr or is_due_soon:
+            tier = 1
+            sort_key = (
+                1,
+                0 if t.is_critical else 1,
+                0 if t.status == 'in_progress' else 1,
+                t.due_date or far_date,
+                rank,
+                t.sort_order,
+                t.title.lower(),
+            )
+        else:
+            tier = 2
+            sort_key = (
+                2,
+                rank,
+                0 if t.is_critical else 1,
+                t.due_date or far_date,
+                t.sort_order,
+                t.title.lower(),
+            )
+
+        t.focus_phase_short = short_lbl
+        t.focus_is_overdue = is_overdue
+        t.focus_is_current = is_curr
+        t.focus_tier = tier
+        scored_focus.append((sort_key, t))
+
+    scored_focus.sort(key=lambda pair: pair[0])
+    active_tasks = [t for _, t in scored_focus[:10]]
 
     # Workspace members initials for collaboration avatar stack
     member_initials = [

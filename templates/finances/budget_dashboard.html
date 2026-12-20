@@ -863,7 +863,7 @@ window.sankeyStudio = function() {
           <i data-lucide="chevrons-right" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i>
           <span>Geser horizontal &rarr; untuk melihat seluruh alur anggaran</span>
         </div>
-        <div id="sankey-tooltip" class="sankey-tooltip-card"></div>
+        <div id="sankey-tooltip" class="dw-sankey-tip" role="tooltip" aria-hidden="true"></div>
         {% if has_sankey_data %}
           <div id="budget_sankey_chart" style="width: 100%; height: 100%; min-height: 520px; flex: 1 1 auto; overflow: hidden !important;"></div>
           <div id="budget_sankey_empty_filter" class="empty-state" style="display: none; padding: 36px 20px; text-align: center; height: 340px; flex-direction: column; align-items: center; justify-content: center;">
@@ -1876,27 +1876,41 @@ window.sankeyStudio = function() {
       }
 
       if (tooltipEl) {
+        const totalTargetRef = Number(meta.target_budget) || 0;
+        const parseRpNum = (txt) => {
+          const digits = String(txt || '').replace(/[^\d]/g, '');
+          return digits ? parseInt(digits, 10) : 0;
+        };
+
         targetEl.querySelectorAll('.sankey-link').forEach(function(link) {
           link.addEventListener('mouseenter', function(e) {
-            link.style.fillOpacity = '0.62';
+            link.style.fillOpacity = '0.58';
             const from = link.getAttribute('data-from');
             const to = link.getAttribute('data-to');
             const weight = link.getAttribute('data-weight');
             const isUnfunded = (from === 'Belum Ada Sumber Dana');
             const isUnused = (to === 'Belum Dialokasikan (Unused)');
-            const flowSub = isUnfunded ? 'Defisit Rencana Pagu' : (isUnused ? 'Sisa Pagu Belum Dialokasikan' : 'Alur Distribusi Anggaran');
-            const flowColor = isUnfunded ? '#C2543D' : goldColor;
-            tooltipEl.innerHTML = '<div style="font-size: 12px; color: ' + (isUnfunded ? '#C2543D' : titleColor) + '; font-weight: 500; margin-bottom: 2px;">' + flowSub + '</div>' +
-                                  '<div style="font-weight: 600; color: ' + (isUnfunded ? '#C2543D' : bodyColor) + '; margin-bottom: 4px;">' + from + ' &rarr; ' + to + '</div>' +
-                                  '<div style="font-size: 13px; font-weight: 700; color: ' + flowColor + ';">' + weight + '</div>' +
-                                  '<div style="font-size: 12px; color: ' + goldColor + '; margin-top: 4px;">Klik untuk kelola ' + to + ' langsung di sini &darr;</div>';
+            const flowSub = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Pagu' : 'Alur Anggaran');
+            const amtNum = parseRpNum(weight);
+            const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
+            const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
+            const amtCls = isUnfunded ? 'is-danger' : '';
+            tooltipEl.innerHTML =
+              '<div class="dw-sankey-tip-top">' +
+                '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + flowSub + '</span>' +
+                (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
+              '</div>' +
+              '<div class="dw-sankey-tip-title">' + to + '</div>' +
+              '<div class="dw-sankey-tip-route">' + from + ' &rarr; ' + to + '</div>' +
+              '<div class="dw-sankey-tip-amount ' + amtCls + '">' + weight + '</div>' +
+              '<div class="dw-sankey-tip-hint"><span>Klik untuk kelola ' + to + '</span><span>&darr;</span></div>';
             moveTooltip(e);
-            tooltipEl.style.opacity = '1';
+            tooltipEl.classList.add('is-show');
           });
           link.addEventListener('mousemove', moveTooltip);
           link.addEventListener('mouseleave', function() {
             link.style.fillOpacity = '';
-            tooltipEl.style.opacity = '0';
+            tooltipEl.classList.remove('is-show');
           });
 
           // Click on ribbon: Open target in Sankey Control Studio!
@@ -1914,32 +1928,35 @@ window.sankeyStudio = function() {
             const val = node.getAttribute('data-val');
             const isUnfunded = (name === 'Belum Ada Sumber Dana');
             const isUnused = (name === 'Belum Dialokasikan (Unused)');
-            let actionHint = '';
+            let hintText = 'Klik untuk kelola detail';
             if (col === 0) {
-              actionHint = '<div style="font-size: 12px; color: ' + goldColor + '; margin-top: 4px;">&#9998; Klik untuk ubah Target Tabungan / tambah kategori &darr;</div>';
+              hintText = 'Klik untuk ubah target atau tambah kategori';
             } else if (col === 1) {
-              if (isUnused) {
-                actionHint = '<div style="font-size: 12px; color: ' + goldColor + '; margin-top: 4px;">&#9998; Klik untuk buat kategori baru / alokasikan dana Unused ini &darr;</div>';
-              } else {
-                actionHint = '<div style="font-size: 12px; color: ' + goldColor + '; margin-top: 4px;">&#9998; Klik untuk edit kategori, hapus, atau kelola item di sini &darr;</div>';
-              }
+              hintText = isUnused ? 'Klik untuk alokasikan sisa pagu ini' : 'Klik untuk edit kategori & rincian item';
             } else if (col === 2) {
-              actionHint = '<div style="font-size: 12px; color: ' + goldColor + '; margin-top: 4px;">&#9998; Klik untuk edit nominal, status, PJ, atau hapus item ini &darr;</div>';
+              hintText = 'Klik untuk edit nominal, status, atau PJ item';
             }
 
-            const valColor = isUnfunded ? '#C2543D' : (isUnused ? goldColor : tealColor);
-            const subTitle = isUnfunded ? 'Defisit Rencana Pagu' : (isUnused ? 'Cabang Sisa Target Tabungan' : (col === 0 ? 'Sumber Anggaran Statis' : (col === 1 ? 'Kategori Anggaran' : 'Item Pengeluaran')));
+            const amtNum = parseRpNum(val);
+            const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
+            const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
+            const amtCls = isUnfunded ? 'is-danger' : '';
+            const subTitle = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Target' : (col === 0 ? 'Sumber Anggaran' : (col === 1 ? 'Kategori Pagu' : 'Item Pengeluaran')));
 
-            tooltipEl.innerHTML = '<div style="font-size: 12px; color: ' + (isUnfunded ? '#C2543D' : titleColor) + '; font-weight: 500; margin-bottom: 2px;">' + subTitle + '</div>' +
-                                  '<div style="font-weight: 600; color: ' + (isUnfunded ? '#C2543D' : bodyColor) + '; margin-bottom: 4px;">' + name + '</div>' +
-                                  '<div style="font-size: 13px; font-weight: 700; color: ' + valColor + ';">' + val + '</div>' +
-                                  actionHint;
+            tooltipEl.innerHTML =
+              '<div class="dw-sankey-tip-top">' +
+                '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + subTitle + '</span>' +
+                (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
+              '</div>' +
+              '<div class="dw-sankey-tip-title">' + name + '</div>' +
+              '<div class="dw-sankey-tip-amount ' + amtCls + '">' + val + '</div>' +
+              '<div class="dw-sankey-tip-hint"><span>' + hintText + '</span><span>&darr;</span></div>';
             moveTooltip(e);
-            tooltipEl.style.opacity = '1';
+            tooltipEl.classList.add('is-show');
           });
           node.addEventListener('mousemove', moveTooltip);
           node.addEventListener('mouseleave', function() {
-            tooltipEl.style.opacity = '0';
+            tooltipEl.classList.remove('is-show');
           });
 
           // Click on node: Open directly inside the Sankey Interactive Control Studio!

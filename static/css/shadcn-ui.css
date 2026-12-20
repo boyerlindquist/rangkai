@@ -8440,9 +8440,9 @@ body.cl-is-dragging-task {
   border-radius: 9999px;
   background: var(--primary-soft);
   color: var(--primary);
-  border: 1px solid var(--primary-border);
+  border: 0;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -8450,7 +8450,7 @@ body.cl-is-dragging-task {
 [data-theme="dark"] .dw-pill-ink {
   background: color-mix(in srgb, var(--primary) 22%, transparent);
   color: color-mix(in srgb, var(--primary) 45%, #ffffff);
-  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+  border: 0;
 }
 
 /* 5. Hatched Vertical Column Cards (Pos Anggaran Terbesar inside Budget Card) */
@@ -9123,6 +9123,175 @@ body.cl-is-dragging-task {
     height: var(--header-height);
     padding: 0 12px;
   }
+}
+
+/* ==========================================================================
+   CUSTOM SANKEY FLOATING TOOLTIP & ZERO-OVERLAP SVG SANKEY (Ringkasan + Anggaran)
+   ========================================================================== */
+.dw-sankey-tip {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  pointer-events: none !important;
+  opacity: 0;
+  transform: translateY(4px) scale(0.985);
+  z-index: 9999 !important;
+  min-width: 210px;
+  max-width: 290px;
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-family: var(--font-sans);
+  box-shadow:
+    0 18px 40px -10px rgba(15, 23, 42, 0.16),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06);
+  transition: opacity 130ms ease, transform 130ms var(--ease-out);
+}
+
+.dw-sankey-tip.is-show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+[data-theme="dark"] .dw-sankey-tip {
+  background: color-mix(in srgb, #161b1f 95%, transparent);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.65),
+    0 4px 14px -2px rgba(0, 0, 0, 0.35);
+}
+
+.dw-sankey-tip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dw-sankey-tip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.dw-sankey-tip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.dw-sankey-tip-dot.is-danger {
+  background: var(--destructive);
+}
+
+.dw-sankey-tip-dot.is-muted {
+  background: var(--muted-foreground);
+}
+
+.dw-sankey-tip-pct {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dw-sankey-tip-pct.is-danger {
+  background: var(--destructive-soft);
+  color: var(--destructive);
+}
+
+.dw-sankey-tip-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.35;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.dw-sankey-tip-route {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.dw-sankey-tip-amount {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-sankey-tip-amount.is-danger {
+  color: var(--destructive);
+}
+
+.dw-sankey-tip-hint {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Focus phase subtle tag in Dashboard Fokus Persiapan */
+.dw-focus-phase-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dw-focus-phase-tag.is-current {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dw-focus-phase-tag.is-overdue {
+  background: var(--destructive-soft);
+  color: var(--destructive);
+}
+
+.dw-sankey-svg .dw-sk-link {
+  transition: fill-opacity 150ms ease;
+  cursor: pointer;
+}
+
+.dw-sankey-svg .dw-sk-node {
+  cursor: pointer;
+}
+
+.dw-sankey-svg .dw-sk-node:hover rect {
+  filter: brightness(1.1);
 }
 
 
