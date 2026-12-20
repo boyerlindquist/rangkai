@@ -101,7 +101,7 @@
   <section class="bento-kpi-grid {% if not can_access_finance %}is-3{% endif %}" id="guide-dday" aria-label="Ringkasan metrik utama">
 
     <!-- KPI 1: Hitung Mundur — Vibrant Brand Accent Hero Card -->
-    <div class="dw-kpi-hero">
+    <div class="dw-kpi-hero{% if not can_access_finance %} dw-mobile-span-2{% endif %}">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
