@@ -70,6 +70,38 @@ CITY_META = {
         'lat': 0.5071,
         'lng': 101.4478,
     },
+    'bogor': {
+        'name': 'Bogor',
+        'area': 'Kota Bogor, Sentul, Puncak, Cibinong & Ciawi',
+        'tagline': 'Villa & Resort Outdoor Sentul-Puncak, Resto Garden & Hotel',
+        'market_tip': 'Bogor & Puncak rawan hujan sore: siapkan Plan B tenda transparan/semi-indoor & cek jadwal ganjil-genap Puncak akhir pekan.',
+        'lat': -6.5971,
+        'lng': 106.8060,
+    },
+    'bekasi': {
+        'name': 'Bekasi',
+        'area': 'Kota Bekasi, Summarecon, Harapan Indah, Grand Galaxy & Cikarang',
+        'tagline': 'Gedung Favorit, Clubhouse Outdoor, Resto Intimate & Hotel 4*',
+        'market_tip': 'Cek akses tol & kapasitas parkir di koridor Summarecon/Kalimalang/Jatiasih serta biaya rekanan katering (corkage) sebelum DP.',
+        'lat': -6.2383,
+        'lng': 106.9756,
+    },
+    'tangerang': {
+        'name': 'Tangerang',
+        'area': 'Tangerang, Tangsel, BSD City, Gading Serpong, Alam Sutera & Bintaro',
+        'tagline': 'Glasshouse & Outdoor BSD-Bintaro, Hotel 4-5* Serpong & Gedung',
+        'market_tip': 'Koridor BSD, Serpong & Bintaro kaya opsi glasshouse dan hotel 4-5*: wajib tanya biaya charge vendor non-rekanan & pajak ++21%.',
+        'lat': -6.2442,
+        'lng': 106.6525,
+    },
+    'depok': {
+        'name': 'Depok',
+        'area': 'Margonda, Cinere, Sawangan, Beji, Cimanggis & Grand Depok City',
+        'tagline': 'Outdoor Pendopo Sawangan-Cinere, Resto Intimate & Hotel Margonda',
+        'market_tip': 'Sawangan & Cinere banyak venue taman/pendopo asri berharga ramah; untuk koridor Margonda perhatikan kemacetan akhir pekan & slot parkir.',
+        'lat': -6.4025,
+        'lng': 106.7942,
+    },
 }
 
 CATEGORY_SLUG_TO_CODE = {
@@ -482,8 +514,8 @@ def public_directory_home(request):
         'featured_venues': featured_venues,
         'seo_title': f'Direktori {total_vendors:,}+ Vendor Wedding Indonesia 2026 | Rangkai.click',
         'seo_desc': (
-            f'Cari {total_vendors:,}+ vendor pernikahan terkurasi di Jakarta, Bandung, Surabaya, '
-            'Yogyakarta, Bali & Pekanbaru. Venue, catering, dekorasi, MUA, foto/video & WO.'
+            f'Cari {total_vendors:,}+ vendor pernikahan terkurasi di Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi), '
+            'Bandung, Surabaya, Yogyakarta, Bali & Pekanbaru. Venue, catering, dekorasi, MUA, foto/video & WO.'
         ),
         'canonical_path': '/direktori/',
         **_public_viewer_context(request),
