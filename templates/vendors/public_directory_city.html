@@ -1,0 +1,142 @@
+{% extends "vendors/public_directory_base.html" %}
+{% load humanize %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "{{ seo_title|escapejs }}",
+  "description": "{{ seo_desc|escapejs }}",
+  "url": "https://rangkai.click{{ canonical_path }}",
+  "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": {{ page_obj.paginator.count }},
+    "itemListElement": [
+      {% for dv in page_obj.object_list %}
+      {
+        "@type": "ListItem",
+        "position": {{ forloop.counter }},
+        "name": "{{ dv.name|escapejs }}"
+      }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" style="font-size: 0.8rem; color: var(--dir-muted); margin-bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap;">
+  <a href="{% url 'public_directory_home' %}" style="color: inherit; text-decoration: none;">Direktori Vendor</a>
+  <span>/</span>
+  {% if active_cat_label %}
+  <a href="{% url 'public_directory_city' city_slug %}" style="color: inherit; text-decoration: none;">{{ city_name }}</a>
+  <span>/</span>
+  <strong style="color: var(--dir-ink);">{{ active_cat_label }}</strong>
+  {% else %}
+  <strong style="color: var(--dir-ink);">{{ city_name }}</strong>
+  {% endif %}
+</nav>
+
+<section class="pd-hero" style="padding: 32px 30px;">
+  <span class="pd-eyebrow">{{ city_area }} &middot; Edisi 2026</span>
+  <h1>
+    {% if active_cat_label %}
+      {{ page_obj.paginator.count|intcomma }} {{ active_cat_label }} Wedding {{ city_name }}
+    {% else %}
+      {{ city_total|intcomma }}+ Vendor Wedding {{ city_name }}
+    {% endif %}
+  </h1>
+  <p class="pd-lead">{{ city_tagline }}. Pilih kategori di bawah untuk membandingkan rating, konsep, dan kontak vendor terkurasi.</p>
+
+  <form class="pd-hero-search" method="get" action="{{ request.path }}">
+    <input type="search" name="q" value="{{ search_q }}" placeholder="Cari nama vendor, area, atau segmen di {{ city_name }}...">
+    {% if active_subsegment %}<input type="hidden" name="segmen" value="{{ active_subsegment }}">{% endif %}
+    <select name="sort" aria-label="Urutkan">
+      <option value="curated" {% if active_sort == 'curated' %}selected{% endif %}>Kurasi Terbaik</option>
+      <option value="rating" {% if active_sort == 'rating' %}selected{% endif %}>Rating Tertinggi</option>
+      <option value="reviews" {% if active_sort == 'reviews' %}selected{% endif %}>Ulasan Terbanyak</option>
+    </select>
+    <button type="submit" class="pd-hero-btn">Filter</button>
+  </form>
+</section>
+
+{% if city_tip %}
+<div class="pd-tip-box">
+  <strong>Pro Tip Survei {{ city_name }}:</strong> {{ city_tip }}
+</div>
+{% endif %}
+
+<!-- Category SEO Tabs -->
+<nav class="pd-tabs" aria-label="Kategori Vendor {{ city_name }}">
+  <a href="{% url 'public_directory_city' city_slug %}" class="pd-tab {% if not active_cat_code %}is-active{% endif %}">
+    Semua <span class="cnt">({{ city_total }})</span>
+  </a>
+  {% for tab in city_cat_tabs %}
+  <a href="{% url 'public_directory_category' city_slug tab.slug %}" class="pd-tab {% if active_cat_code == tab.code %}is-active{% endif %}">
+    {{ tab.label }} <span class="cnt">({{ tab.count }})</span>
+  </a>
+  {% endfor %}
+</nav>
+
+<!-- Subsegment Chips -->
+{% if subsegments %}
+<div class="pd-sub-row">
+  <a href="{{ request.path }}{% if search_q %}?q={{ search_q|urlencode }}{% endif %}" class="pd-chip {% if not active_subsegment %}is-active{% endif %}">Semua Segmen</a>
+  {% for s in subsegments %}
+  <a href="{{ request.path }}?segmen={{ s.subsegment|urlencode }}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="pd-chip {% if active_subsegment == s.subsegment %}is-active{% endif %}">
+    {{ s.subsegment }} ({{ s.c }})
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Listing Grid -->
+{% if page_obj.object_list %}
+<div style="font-size: 0.82rem; color: var(--dir-muted); margin-bottom: 14px;" class="tabular-nums">
+  Menampilkan <strong>{{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</strong> dari <strong>{{ page_obj.paginator.count|intcomma }}</strong> vendor
+  {% if not can_view_contacts %}&middot; <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" style="color: var(--dir-emerald-2); font-weight: 700;">Masuk untuk buka seluruh kontak WA 1-klik</a>{% endif %}
+</div>
+
+<div class="pd-vendor-grid">
+  {% for dv in page_obj.object_list %}
+  {% include "vendors/partials/public_vendor_card.html" %}
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pd-pager">
+  {% if page_obj.has_previous %}
+  <a href="?page={{ page_obj.previous_page_number }}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}{% if active_subsegment %}&segmen={{ active_subsegment|urlencode }}{% endif %}{% if active_sort != 'curated' %}&sort={{ active_sort|urlencode }}{% endif %}">&larr; Sebelumnya</a>
+  {% endif %}
+  <span style="font-size: 0.84rem; color: var(--dir-muted);" class="tabular-nums">Halaman {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a href="?page={{ page_obj.next_page_number }}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}{% if active_subsegment %}&segmen={{ active_subsegment|urlencode }}{% endif %}{% if active_sort != 'curated' %}&sort={{ active_sort|urlencode }}{% endif %}">Berikutnya &rarr;</a>
+  {% endif %}
+</div>
+{% endif %}
+{% else %}
+<div style="text-align: center; padding: 48px 20px; border: 1px dashed var(--dir-border); border-radius: 16px; background: var(--dir-surface);">
+  <p style="font-weight: 700; margin: 0 0 6px;">Belum ada vendor yang cocok dengan filter ini.</p>
+  <a href="{{ request.path }}" data-slot="button" data-variant="outline" data-size="sm">Tampilkan Semua Vendor {{ city_name }}</a>
+</div>
+{% endif %}
+
+<section class="pd-cta-banner">
+  <div>
+    <h3>Kelola Persiapan Nikah {{ city_name }} di 1 Tempat</h3>
+    <p>
+      Simpan shortlist vendor favoritmu, bandingkan penawaran harga dengan sistem scoring berbobot, atur tabungan bersama pasangan, sampai cetak PDF rundown Hari-H di Rangkai.click.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    {% if user.is_authenticated %}
+    <a href="{% url 'vendors:compare' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Buka Shortlist Vendor</a>
+    {% else %}
+    <a href="{% url 'core:register' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Daftar &amp; Simpan Shortlist</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

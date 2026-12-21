@@ -1,0 +1,436 @@
+{% load static humanize %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ seo_title|default:"Direktori Vendor Wedding Indonesia | Rangkai.click" }}</title>
+  <meta name="description" content="{{ seo_desc|default:'Direktori ribuan vendor pernikahan terkurasi di kota besar Indonesia.' }}">
+  <link rel="canonical" href="https://rangkai.click{{ canonical_path|default:'/direktori/' }}">
+  <meta property="og:title" content="{{ seo_title|default:'Direktori Vendor Wedding Indonesia | Rangkai.click' }}">
+  <meta property="og:description" content="{{ seo_desc }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rangkai.click{{ canonical_path|default:'/direktori/' }}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}?v=22">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=109">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <script>
+    (function() {
+      var saved = localStorage.getItem('theme');
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      --dir-bg: #f6f8f7;
+      --dir-surface: #ffffff;
+      --dir-emerald: #0b3b2b;
+      --dir-emerald-2: #107a57;
+      --dir-gold: #c89b54;
+      --dir-border: #dce6e1;
+      --dir-ink: #0f1f1a;
+      --dir-muted: #546962;
+    }
+    html.dark {
+      --dir-bg: #0b1110;
+      --dir-surface: #121c19;
+      --dir-emerald: #0b3b2b;
+      --dir-emerald-2: #16a374;
+      --dir-gold: #e6be7a;
+      --dir-border: #20312c;
+      --dir-ink: #eef5f2;
+      --dir-muted: #93aba3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--dir-bg);
+      color: var(--dir-ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .pd-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--dir-surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--dir-border);
+    }
+    .pd-nav-in {
+      max-width: 1180px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .pd-brand {
+      display: inline-flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--dir-ink); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em;
+    }
+    .pd-brand img { width: 26px; height: 26px; }
+    .pd-brand .tld { color: var(--dir-emerald-2); }
+    .pd-nav-links { display: flex; align-items: center; gap: 20px; }
+    .pd-nav-links a {
+      text-decoration: none; color: var(--dir-muted); font-size: 0.86rem; font-weight: 600;
+      transition: color 140ms ease;
+    }
+    .pd-nav-links a:hover, .pd-nav-links a.is-active { color: var(--dir-ink); }
+    .pd-nav-actions { display: flex; align-items: center; gap: 10px; }
+    .pd-btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 10px; text-decoration: none; font-size: 0.84rem; font-weight: 600;
+      color: var(--dir-ink); background: transparent; border: 1px solid transparent; cursor: pointer;
+    }
+    .pd-btn-ghost:hover { background: color-mix(in srgb, var(--dir-border) 50%, transparent); }
+    .pd-btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 15px; border-radius: 10px; text-decoration: none; font-size: 0.84rem; font-weight: 700;
+      color: #ffffff; background: #0b3b2b; border: 1px solid #0b3b2b; cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .pd-btn-primary:hover { background: #107a57; border-color: #107a57; }
+    html.dark .pd-btn-primary { background: #16a374; border-color: #16a374; color: #051812; }
+    @media (max-width: 820px) { .pd-nav-links { display: none; } }
+
+    .pd-wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Hero Banner */
+    .pd-hero {
+      background: radial-gradient(circle at 86% 18%, rgba(200, 155, 84, 0.24) 0%, transparent 45%),
+                  linear-gradient(135deg, #06251b 0%, #0e4a35 55%, #07291e 100%);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 40px 36px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 44px rgba(6, 37, 27, 0.16);
+    }
+    @media (max-width: 640px) { .pd-hero { padding: 28px 20px; border-radius: 18px; } }
+    .pd-eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 13px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; color: #f5d08a;
+      text-transform: uppercase;
+    }
+    .pd-hero h1 {
+      margin: 14px 0 0;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .pd-hero p.pd-lead {
+      margin: 12px 0 0; max-width: 680px;
+      font-size: 0.96rem; line-height: 1.55; color: #d5efe5;
+    }
+    .pd-hero-search {
+      margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; max-width: 720px;
+    }
+    .pd-hero-search input, .pd-hero-search select {
+      height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.96); color: #0f1f1a;
+      padding: 0 14px; font-size: 0.9rem; font-family: inherit;
+    }
+    .pd-hero-search input { flex: 1 1 260px; }
+    .pd-hero-search select { flex: 0 1 170px; font-weight: 600; }
+    .pd-hero-btn {
+      height: 44px; padding: 0 22px; border-radius: 12px; border: 0; cursor: pointer;
+      background: linear-gradient(135deg, #f5d08a, #c89b54); color: #1a1205;
+      font-weight: 800; font-size: 0.88rem; font-family: inherit;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+    .pd-hero-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+    /* City Grid */
+    .pd-sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .pd-sec-head h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .pd-sec-head p { margin: 4px 0 0; font-size: 0.86rem; color: var(--dir-muted); }
+
+    .pd-city-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 36px;
+    }
+    @media (max-width: 960px) { .pd-city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .pd-city-grid { grid-template-columns: 1fr; } }
+
+    .pd-city-card {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      padding: 20px 22px; border-radius: 18px;
+      background: var(--dir-surface); border: 1px solid var(--dir-border);
+      text-decoration: none; color: inherit;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .pd-city-card:hover {
+      transform: translateY(-2px); border-color: var(--dir-emerald-2);
+      box-shadow: 0 12px 28px rgba(11, 59, 43, 0.08);
+    }
+    .pd-city-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pd-city-name { font-family: 'Playfair Display', serif; font-size: 1.45rem; font-weight: 700; margin: 0; }
+    .pd-city-cnt {
+      padding: 4px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      background: #dcfce7; color: #0f7a43; white-space: nowrap;
+    }
+    html.dark .pd-city-cnt { background: rgba(22, 163, 116, 0.18); color: #6ee7b7; }
+    .pd-city-tag { font-size: 0.83rem; color: var(--dir-muted); line-height: 1.45; margin: 0; }
+    .pd-city-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 12px; border-top: 1px solid var(--dir-border);
+      font-size: 0.78rem; font-weight: 600; color: var(--dir-muted);
+    }
+    .pd-city-go { color: var(--dir-emerald-2); font-weight: 700; }
+
+    /* Vendor Cards Grid */
+    .pd-vendor-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px;
+    }
+    @media (max-width: 1024px) { .pd-vendor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .pd-vendor-grid { grid-template-columns: 1fr; } }
+
+    .pd-vcard {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      padding: 18px; border-radius: 16px;
+      background: var(--dir-surface); border: 1px solid var(--dir-border);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .pd-vcard:hover {
+      border-color: color-mix(in srgb, var(--dir-emerald-2) 50%, var(--dir-border));
+      box-shadow: 0 10px 24px rgba(11, 59, 43, 0.06);
+    }
+    .pd-vhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .pd-vname { margin: 0; font-size: 0.98rem; font-weight: 700; line-height: 1.3; }
+    .pd-vrating {
+      flex-shrink: 0; font-size: 0.76rem; font-weight: 700;
+      background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .pd-vbadges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .pd-vb {
+      font-size: 0.71rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--dir-border) 55%, var(--dir-surface)); color: var(--dir-ink);
+    }
+    .pd-vb.is-em { background: color-mix(in srgb, var(--dir-emerald-2) 14%, var(--dir-surface)); color: var(--dir-emerald-2); }
+    .pd-vaddr { margin: 8px 0 0; font-size: 0.78rem; color: var(--dir-muted); line-height: 1.4; }
+    .pd-vdesc { margin: 6px 0 0; font-size: 0.81rem; line-height: 1.45; opacity: 0.9; }
+
+    .pd-vfoot {
+      padding-top: 12px; border-top: 1px solid var(--dir-border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .pd-vcontacts { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; }
+    .pd-locked-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.77rem; color: var(--dir-muted); font-family: ui-monospace, monospace;
+    }
+    .pd-unlock-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 8px 12px; border-radius: 10px; text-decoration: none;
+      background: #0b3b2b; color: #ffffff; font-size: 0.8rem; font-weight: 700;
+      transition: background 140ms ease;
+    }
+    .pd-unlock-btn:hover { background: #107a57; }
+    .pd-claim-link {
+      background: transparent; border: 0; padding: 0; cursor: pointer;
+      font-size: 0.73rem; color: var(--dir-muted); text-decoration: underline; align-self: flex-start;
+    }
+    .pd-claim-link:hover { color: var(--dir-ink); }
+
+    /* Tabs & Filter Bar */
+    .pd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pd-tab {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 999px; text-decoration: none;
+      background: var(--dir-surface); border: 1px solid var(--dir-border);
+      color: var(--dir-muted); font-size: 0.82rem; font-weight: 600;
+    }
+    .pd-tab:hover { border-color: var(--dir-emerald-2); color: var(--dir-ink); }
+    .pd-tab.is-active { background: #0b3b2b; border-color: #0b3b2b; color: #ffffff; }
+    .pd-tab span.cnt { opacity: 0.75; font-size: 0.75rem; }
+
+    .pd-sub-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+    .pd-chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--dir-border);
+      background: var(--dir-surface); color: var(--dir-muted);
+    }
+    .pd-chip.is-active { background: color-mix(in srgb, var(--dir-emerald-2) 15%, var(--dir-surface)); border-color: var(--dir-emerald-2); color: var(--dir-emerald-2); }
+
+    .pd-tip-box {
+      padding: 14px 18px; border-radius: 14px; margin-bottom: 20px;
+      background: color-mix(in srgb, #f5d08a 18%, var(--dir-surface));
+      border: 1px solid color-mix(in srgb, #c89b54 45%, var(--dir-border));
+      font-size: 0.84rem; line-height: 1.5;
+    }
+
+    .pd-cta-banner {
+      margin-top: 36px; padding: 26px 28px; border-radius: 20px;
+      background: linear-gradient(135deg, #0b3b2b, #107a57); color: #ffffff;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .pd-cta-banner h3 { margin: 0; font-size: 1.18rem; font-weight: 800; }
+    .pd-cta-banner p { margin: 6px 0 0; font-size: 0.86rem; color: #d5efe5; max-width: 600px; }
+
+    .pd-pager {
+      margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .pd-pager a {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--dir-border);
+      background: var(--dir-surface); color: var(--dir-ink); text-decoration: none; font-size: 0.84rem; font-weight: 600;
+    }
+    .pd-pager a:hover { border-color: var(--dir-emerald-2); }
+
+    .pd-footer {
+      border-top: 1px solid var(--dir-border); padding: 28px 20px;
+      text-align: center; font-size: 0.8rem; color: var(--dir-muted);
+    }
+    .pd-footer a { color: var(--dir-emerald-2); text-decoration: none; font-weight: 600; }
+
+    /* Modal */
+    .pd-modal-bg {
+      position: fixed; inset: 0; z-index: 90; background: rgba(6, 18, 14, 0.56);
+      backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .pd-modal {
+      width: min(480px, 100%); background: var(--dir-surface); color: var(--dir-ink);
+      border: 1px solid var(--dir-border); border-radius: 18px; padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+    }
+    .pd-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .pd-field label { font-size: 0.78rem; font-weight: 700; }
+    .pd-field input, .pd-field select, .pd-field textarea {
+      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--dir-border);
+      background: var(--dir-bg); color: var(--dir-ink); font-family: inherit; font-size: 0.86rem;
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body x-data="{
+  isDark: document.documentElement.classList.contains('dark'),
+  claimOpen: false,
+  claimVendorId: '',
+  claimVendorName: '',
+  claimType: 'claim',
+  toggleTheme() {
+    this.isDark = !this.isDark;
+    document.documentElement.classList.toggle('dark', this.isDark);
+    localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+  },
+  openClaim(id, name, type) {
+    this.claimVendorId = id || '';
+    this.claimVendorName = name || '';
+    this.claimType = type || 'claim';
+    this.claimOpen = true;
+  }
+}">
+  <header class="pd-nav">
+    <div class="pd-nav-in">
+      <a href="{% url 'core:landing' %}" class="pd-brand">
+        <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click">
+        <span>Rangkai<span class="tld">.click</span></span>
+      </a>
+      <nav class="pd-nav-links" aria-label="Navigasi Direktori">
+        <a href="{% url 'public_directory_home' %}" class="{% if canonical_path == '/direktori/' %}is-active{% endif %}">Semua Kota</a>
+        {% for c in cities|slice:":6" %}
+        <a href="{% url 'public_directory_city' c.slug %}" class="{% if city_slug == c.slug %}is-active{% endif %}">{{ c.name }}</a>
+        {% endfor %}
+      </nav>
+      <div class="pd-nav-actions">
+        <button type="button" class="pd-btn-ghost" style="padding: 7px 9px;" @click="toggleTheme()" title="Ganti tema">
+          <i :data-lucide="isDark ? 'sun' : 'moon'" style="width: 17px; height: 17px;"></i>
+        </button>
+        {% if user.is_authenticated %}
+        <a href="{% url 'vendors:compare' %}" class="pd-btn-primary">Shortlist Saya</a>
+        {% else %}
+        <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" class="pd-btn-ghost">Masuk</a>
+        <a href="{% url 'core:register' %}" class="pd-btn-primary">Coba Rangkai</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+  <div style="max-width: 1180px; margin: 14px auto 0; padding: 0 20px;">
+    {% for msg in messages %}
+    <div style="padding: 12px 16px; border-radius: 12px; background: #dcfce7; color: #166534; font-size: 0.86rem; font-weight: 600; margin-bottom: 8px;">
+      {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="pd-wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="pd-footer">
+    <p style="margin: 0 0 8px;">
+      <strong>Rangkai.click</strong> &middot; Direktori Vendor Wedding Indonesia (Informasi Bisnis Publik Terkurasi 2026)
+    </p>
+    <p style="margin: 0;">
+      <a href="{% url 'core:landing' %}">Beranda Rangkai.click</a> &middot;
+      <a href="{% url 'public_directory_home' %}">Direktori Vendor</a> &middot;
+      <button type="button" class="pd-claim-link" style="display: inline; font-size: 0.8rem;" @click="openClaim('', '', 'claim')">Pemilik Vendor? Klaim / Koreksi Profil</button>
+    </p>
+  </footer>
+
+  <!-- Inbound B2B Claim / Correction Modal -->
+  <div class="pd-modal-bg" x-show="claimOpen" x-cloak @click.self="claimOpen = false" @keydown.escape.window="claimOpen = false">
+    <div class="pd-modal" role="dialog" aria-modal="true" aria-label="Klaim atau Koreksi Profil Vendor">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800;">Klaim Profil / Koreksi Data Vendor</h3>
+        <button type="button" @click="claimOpen = false" style="background: transparent; border: 0; font-size: 1.3rem; cursor: pointer; color: var(--dir-muted);">&times;</button>
+      </div>
+      <p style="margin: 0 0 14px; font-size: 0.82rem; color: var(--dir-muted); line-height: 1.45;">
+        Pemilik atau tim resmi vendor ini? Kamu bisa update pricelist terbaru, klaim profil gratis, koreksi kontak, atau mengajukan penghapusan listing.
+      </p>
+      <form method="post" action="{% url 'public_directory_claim' %}">
+        {% csrf_token %}
+        <input type="hidden" name="vendor_id" :value="claimVendorId">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="pd-field">
+          <label>Nama Vendor / Bisnis</label>
+          <input type="text" name="vendor_name" x-model="claimVendorName" required placeholder="Contoh: Melodi Rasa">
+        </div>
+        <div class="pd-field">
+          <label>Jenis Permintaan</label>
+          <select name="request_type" x-model="claimType">
+            <option value="claim">Klaim Profil &amp; Update Pricelist (Gratis)</option>
+            <option value="correction">Koreksi Nomor WA / IG / Alamat</option>
+            <option value="removal">Ajukan Penghapusan Listing</option>
+          </select>
+        </div>
+        <div class="pd-field">
+          <label>Nama PIC / Pemilik</label>
+          <input type="text" name="requester_name" required placeholder="Nama lengkap kamu">
+        </div>
+        <div class="pd-field">
+          <label>Nomor WhatsApp Aktif</label>
+          <input type="text" name="requester_phone" required placeholder="0812-xxxx-xxxx">
+        </div>
+        <div class="pd-field">
+          <label>Detail Update / Catatan (Opsional)</label>
+          <textarea name="message" rows="3" placeholder="Tuliskan range harga terbaru, paket unggulan, atau info yang perlu diperbarui..."></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="claimOpen = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Kirim Permintaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

@@ -82,6 +82,14 @@ def vendor_compare(request):
     booked_pct = min(100, round((booked_count / total_vendor_count) * 100)) if total_vendor_count else 0
     booked_total_price = sum((v.price_estimate or 0) for v in booked_vendors)
 
+    from vendors.models import DirectoryVendor
+    from vendors.directory_views import is_wo_client_workspace
+    hide_wo_directory = is_wo_client_workspace(request)
+    dir_qs = DirectoryVendor.objects.filter(is_active=True)
+    if hide_wo_directory:
+        dir_qs = dir_qs.exclude(category='wo_package')
+    directory_total_count = dir_qs.count()
+
     context = {
         'vendors': vendors_list,
         'vendor_groups': vendor_groups,
@@ -90,6 +98,8 @@ def vendor_compare(request):
         'weights': weights,
         'category_filter': category_filter,
         'categories': VendorCandidate.CATEGORY_CHOICES,
+        'directory_total_count': directory_total_count,
+        'hide_wo_directory': hide_wo_directory,
         'vendor_summary': {
             'total_count': total_vendor_count,
             'booked_count': booked_count,

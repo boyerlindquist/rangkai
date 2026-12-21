@@ -1,0 +1,137 @@
+{% load humanize %}
+<div class="vd-picker-inner">
+  <!-- Filter Bar -->
+  <form class="vd-filters"
+        hx-get="{% url 'vendors:directory_picker' %}"
+        hx-target="#vendor-directory-body"
+        hx-swap="innerHTML"
+        hx-trigger="change, submit, keyup changed delay:350ms from:input[name='q']">
+    <div class="vd-filter-row">
+      <div class="vd-search-box">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted-foreground); flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="search" name="q" value="{{ search_q }}" placeholder="Cari nama venue, catering, area, atau @ig..." aria-label="Cari vendor di direktori">
+      </div>
+      <select name="city" aria-label="Filter kota" class="vd-select">
+        <option value="">Semua Kota ({{ cities|length }})</option>
+        {% for c in cities %}
+        <option value="{{ c.slug }}" {% if selected_city == c.slug %}selected{% endif %}>{{ c.name }} ({{ c.total }})</option>
+        {% endfor %}
+      </select>
+      <select name="category" aria-label="Filter kategori" class="vd-select">
+        <option value="">Semua Kategori</option>
+        {% for code, label in dir_categories %}
+        <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if subsegments %}
+    <div class="vd-sub-chips">
+      <button type="button"
+              class="vd-chip {% if not selected_subsegment %}is-active{% endif %}"
+              hx-get="{% url 'vendors:directory_picker' %}?q={{ search_q|urlencode }}&city={{ selected_city|urlencode }}&category={{ selected_category|urlencode }}"
+              hx-target="#vendor-directory-body"
+              hx-swap="innerHTML">Semua Segmen</button>
+      {% for sub in subsegments %}
+      <button type="button"
+              class="vd-chip {% if selected_subsegment == sub %}is-active{% endif %}"
+              hx-get="{% url 'vendors:directory_picker' %}?q={{ search_q|urlencode }}&city={{ selected_city|urlencode }}&category={{ selected_category|urlencode }}&subsegment={{ sub|urlencode }}"
+              hx-target="#vendor-directory-body"
+              hx-swap="innerHTML">{{ sub }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </form>
+
+  <!-- Result Counter -->
+  <div class="vd-meta-bar">
+    <span class="tabular-nums">Menampilkan <strong>{{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</strong> dari <strong>{{ total_matches|intcomma }}</strong> vendor terkurasi</span>
+    {% if hide_wo %}
+    <span class="vd-wo-note">Mode Klien WO aktif</span>
+    {% endif %}
+  </div>
+
+  <!-- Vendor Cards -->
+  {% if page_obj.object_list %}
+  <div class="vd-list">
+    {% for dv in page_obj.object_list %}
+    <article class="vd-item">
+      <div class="vd-item-main">
+        <div class="vd-item-top">
+          <div class="vd-item-title-wrap">
+            <h4 class="vd-item-name">{{ dv.name }}</h4>
+            <div class="vd-item-badges">
+              <span class="vd-badge-city">{{ dv.city_name }}</span>
+              <span class="vd-badge-cat">{{ dv.get_category_display }}</span>
+              {% if dv.subsegment %}<span class="vd-badge-sub">{{ dv.subsegment }}</span>{% endif %}
+            </div>
+          </div>
+          {% if dv.rating %}
+          <span class="vd-rating tabular-nums" title="Rating Google Maps">
+            &#9733; {{ dv.rating }}{% if dv.review_count %} <small>({{ dv.review_count|intcomma }})</small>{% endif %}
+          </span>
+          {% endif %}
+        </div>
+
+        {% if dv.address %}
+        <p class="vd-item-addr">{{ dv.address|truncatechars:95 }}</p>
+        {% endif %}
+        {% if dv.description %}
+        <p class="vd-item-desc">{{ dv.description|truncatechars:140 }}</p>
+        {% endif %}
+
+        <div class="vd-item-foot">
+          <div class="vd-item-links">
+            {% if dv.has_wa_mobile %}
+            <a href="{{ dv.wa_chat_url }}" target="_blank" rel="noopener noreferrer" class="vd-link-wa">Chat WA &#8599;</a>
+            {% elif dv.phone %}
+            <span class="vd-link-muted">{{ dv.phone }}</span>
+            {% endif %}
+            {% if dv.instagram_url %}
+            <a href="{{ dv.instagram_url }}" target="_blank" rel="noopener noreferrer" class="vd-link-ig">@{{ dv.instagram_handle }}</a>
+            {% endif %}
+            {% if dv.external_url %}
+            <a href="{{ dv.external_url }}" target="_blank" rel="noopener noreferrer" class="vd-link-ext">{{ dv.external_label|default:"Maps" }} &#8599;</a>
+            {% endif %}
+          </div>
+
+          <div class="vd-item-action">
+            {% if dv.pk in shortlisted_ids %}
+              {% include "vendors/partials/directory_shortlist_btn.html" with dv=dv is_shortlisted=True %}
+            {% else %}
+              {% include "vendors/partials/directory_shortlist_btn.html" with dv=dv is_shortlisted=False %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <div class="vd-pager">
+    {% if page_obj.has_previous %}
+    <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+            hx-get="{% url 'vendors:directory_picker' %}?q={{ search_q|urlencode }}&city={{ selected_city|urlencode }}&category={{ selected_category|urlencode }}&subsegment={{ selected_subsegment|urlencode }}&page={{ page_obj.previous_page_number }}"
+            hx-target="#vendor-directory-body" hx-swap="innerHTML">&larr; Sebelumnya</button>
+    {% else %}
+    <span></span>
+    {% endif %}
+    <span class="tabular-nums" style="font-size: 0.78rem; color: var(--muted-foreground);">Halaman {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+            hx-get="{% url 'vendors:directory_picker' %}?q={{ search_q|urlencode }}&city={{ selected_city|urlencode }}&category={{ selected_category|urlencode }}&subsegment={{ selected_subsegment|urlencode }}&page={{ page_obj.next_page_number }}"
+            hx-target="#vendor-directory-body" hx-swap="innerHTML">Berikutnya &rarr;</button>
+    {% else %}
+    <span></span>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="vd-empty">
+    <p style="font-weight: 600; margin: 0 0 4px;">Tidak ada vendor yang cocok dengan filter ini.</p>
+    <p style="font-size: 0.82rem; color: var(--muted-foreground); margin: 0;">Coba ubah kata kunci atau pilih "Semua Kota / Semua Kategori".</p>
+  </div>
+  {% endif %}
+</div>

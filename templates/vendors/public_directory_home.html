@@ -1,0 +1,126 @@
+{% extends "vendors/public_directory_base.html" %}
+{% load humanize %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "{{ seo_title|escapejs }}",
+  "description": "{{ seo_desc|escapejs }}",
+  "url": "https://rangkai.click/direktori/"
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="pd-hero">
+  <span class="pd-eyebrow">Direktori Vendor Wedding Indonesia &middot; Edisi 2026</span>
+  <h1>Jelajahi {{ total_vendors|intcomma }}+ Vendor Wedding Terkurasi</h1>
+  <p class="pd-lead">
+    Temukan venue, catering, dekorasi, MUA, fotografer, hingga Wedding Organizer aktif di 6 kota besar Indonesia.
+    Bandingkan rating Google Maps dan simpan langsung ke Shortlist &amp; Scoring di Rangkai.click.
+  </p>
+
+  <form class="pd-hero-search" method="get" action="{% url 'public_directory_home' %}">
+    <input type="search" name="q" value="{{ search_q }}" placeholder="Cari nama venue, outdoor, catering, MUA, atau area...">
+    <select name="city" aria-label="Pilih kota">
+      <option value="">Semua Kota</option>
+      {% for c in cities %}
+      <option value="{{ c.slug }}">{{ c.name }} ({{ c.total }})</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="pd-hero-btn">Cari Vendor</button>
+  </form>
+</section>
+
+{% if search_results %}
+<section style="margin-bottom: 36px;">
+  <div class="pd-sec-head">
+    <div>
+      <h2>Hasil Pencarian "{{ search_q }}"</h2>
+      <p>Ditemukan {{ search_results.paginator.count|intcomma }} vendor terkurasi lintas kota.</p>
+    </div>
+    <a href="{% url 'public_directory_home' %}" data-slot="button" data-variant="outline" data-size="sm">Reset Pencarian</a>
+  </div>
+
+  <div class="pd-vendor-grid">
+    {% for dv in search_results %}
+    {% include "vendors/partials/public_vendor_card.html" %}
+    {% endfor %}
+  </div>
+
+  {% if search_results.has_other_pages %}
+  <div class="pd-pager">
+    {% if search_results.has_previous %}
+    <a href="?q={{ search_q|urlencode }}&page={{ search_results.previous_page_number }}">&larr; Sebelumnya</a>
+    {% endif %}
+    <span style="font-size: 0.82rem; color: var(--dir-muted);">Halaman {{ search_results.number }} dari {{ search_results.paginator.num_pages }}</span>
+    {% if search_results.has_next %}
+    <a href="?q={{ search_q|urlencode }}&page={{ search_results.next_page_number }}">Berikutnya &rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <div class="pd-sec-head">
+    <div>
+      <h2>Pilih Kota Tujuan Pernikahan</h2>
+      <p>100% vendor terverifikasi lokasi &amp; memiliki kontak bisnis aktif (WhatsApp / Instagram).</p>
+    </div>
+  </div>
+
+  <div class="pd-city-grid">
+    {% for c in cities %}
+    <a href="{% url 'public_directory_city' c.slug %}" class="pd-city-card">
+      <div>
+        <div class="pd-city-top">
+          <h3 class="pd-city-name">{{ c.name }}</h3>
+          <span class="pd-city-cnt tabular-nums">{{ c.total|intcomma }} Vendor</span>
+        </div>
+        <p class="pd-city-tag" style="margin-top: 8px;">{{ c.tagline }}</p>
+      </div>
+      <div class="pd-city-foot">
+        <span class="tabular-nums">{{ c.venue_count }} Venue &middot; {{ c.wa_count }} WA Aktif</span>
+        <span class="pd-city-go">Jelajahi &rarr;</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if featured_venues %}
+<section>
+  <div class="pd-sec-head">
+    <div>
+      <h2>Venue Pilihan Lintas Kota</h2>
+      <p>Outdoor villa, resto intimate, ballroom hotel, dan gedung favorit dengan rating tinggi.</p>
+    </div>
+  </div>
+
+  <div class="pd-vendor-grid">
+    {% for dv in featured_venues %}
+    {% include "vendors/partials/public_vendor_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="pd-cta-banner">
+  <div>
+    <h3>Mau Simpan Shortlist, Bandingkan Skor &amp; Hitung Budget Otomatis?</h3>
+    <p>
+      Buka semua nomor WhatsApp 1-klik, simpan kandidat vendor ke workspace pernikahanmu, kelola checklist H-360, tabungan pasangan, daftar tamu, dan cetak PDF rundown di Rangkai.click.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    {% if user.is_authenticated %}
+    <a href="{% url 'vendors:compare' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Buka Shortlist Vendor</a>
+    {% else %}
+    <a href="{% url 'core:register' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Mulai Pakai Rangkai.click</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

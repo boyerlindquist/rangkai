@@ -1,0 +1,18 @@
+{% if is_shortlisted %}
+<span class="vd-added-pill" title="Sudah masuk ke Shortlist Evaluasi Vendor">
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+  <span>Di Shortlist</span>
+</span>
+{% else %}
+<form method="post"
+      action="{% url 'vendors:directory_shortlist' dv.pk %}"
+      hx-post="{% url 'vendors:directory_shortlist' dv.pk %}"
+      hx-swap="outerHTML"
+      style="margin: 0;">
+  {% csrf_token %}
+  <button type="submit" data-slot="button" data-variant="default" data-size="sm" class="vd-add-btn">
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <span>Shortlist</span>
+  </button>
+</form>
+{% endif %}

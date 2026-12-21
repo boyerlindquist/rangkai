@@ -1,0 +1,1650 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Direktori Vendor | Rangkai.click{% endblock %}
+{% block breadcrumb %}Direktori Vendor{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'vendors:compare' %}" data-slot="button" data-variant="outline" data-size="sm">
+  <i data-lucide="store"></i>
+  <span>Shortlist Saya (<span id="dex-header-shortlist-count" class="tabular-nums">{{ workspace_shortlist_count }}</span>)</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Direktori Vendor: Google Search Rows + Sticky Live Google Maps Knowledge Panel ── */
+  .dex-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Filter & Search Hub */
+  .dex-filter-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl, 20px);
+    padding: 16px 18px 14px;
+    box-shadow: var(--shadow-xs, 0 1px 2px rgba(17, 24, 28, 0.04));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    overflow: visible;
+  }
+  .dex-search-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(150px, 0.72fr) minmax(155px, 0.72fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .dex-search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 13px;
+    border-radius: var(--radius-md, 11px);
+    border: 1px solid var(--border);
+    background: var(--background);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .dex-search-input-wrap:focus-within {
+    border-color: var(--primary);
+    background: var(--card);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+  .dex-search-input-wrap i,
+  .dex-search-input-wrap svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+  }
+  .dex-search-input-wrap input {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    width: 100%;
+    height: 100%;
+    padding: 0 !important;
+    font-size: 0.87rem;
+    color: var(--foreground);
+  }
+  .dex-search-input-wrap input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .dex-clear-btn {
+    border: 0;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .dex-clear-btn:hover {
+    background: var(--border);
+    color: var(--foreground);
+  }
+
+  .dex-wa-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 13px;
+    border-radius: var(--radius-md, 11px);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.81rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 150ms ease;
+  }
+  .dex-wa-toggle:hover {
+    color: var(--foreground);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+  .dex-wa-toggle.is-active {
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .dex-wa-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  .dex-wa-toggle.is-active .dex-wa-dot {
+    opacity: 1;
+  }
+
+  /* Category Tabs Rail */
+  .dex-cat-rail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  @media (max-width: 640px) {
+    .dex-cat-rail {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .dex-cat-rail::-webkit-scrollbar { display: none; }
+  }
+  .dex-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .dex-cat-pill:hover {
+    color: var(--foreground);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+  .dex-cat-pill.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  /* Subtle HTMX Loading Bar inside Filter Card */
+  .dex-loading-bar {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 0;
+    height: 2.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  .dex-loading-bar.htmx-request {
+    opacity: 1;
+    animation: dexPulseBar 1.1s ease-in-out infinite;
+  }
+  @keyframes dexPulseBar {
+    0%, 100% { transform: scaleX(0.45); opacity: 0.6; }
+    50% { transform: scaleX(1); opacity: 1; }
+  }
+  @keyframes dexSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Sub-segment Chips & City Tip */
+  .dex-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .dex-sub-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 768px) {
+    .dex-sub-row {
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .dex-sub-chips {
+      display: grid;
+      grid-template-rows: repeat(2, auto);
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      gap: 6px 7px;
+      width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 1px 16px 3px 1px;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+    }
+    .dex-sub-chips::-webkit-scrollbar {
+      display: none;
+    }
+    .dex-sub-chip {
+      white-space: nowrap;
+      width: max-content;
+    }
+  }
+  .dex-sub-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .dex-sub-chip:hover {
+    color: var(--foreground);
+    border-color: var(--primary);
+  }
+  .dex-sub-chip.is-active {
+    background: color-mix(in srgb, var(--primary) 13%, var(--card));
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .dex-sub-chip span.cnt {
+    opacity: 0.65;
+    font-variant-numeric: tabular-nums;
+  }
+  .dex-city-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+    font-size: 0.79rem;
+    color: var(--foreground);
+    margin-bottom: 14px;
+    line-height: 1.45;
+  }
+  .dex-city-tip i, .dex-city-tip svg {
+    width: 15px;
+    height: 15px;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  /* Split-Pane Grid: Google Search Rows (Left) + Sticky Knowledge Panel Map (Right) */
+  .dex-split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(350px, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Left: Google Search Results List */
+  .dex-list-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl, 20px);
+    overflow: hidden;
+    box-shadow: var(--shadow-xs, 0 1px 2px rgba(17, 24, 28, 0.04));
+  }
+  .dex-list-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
+    font-size: 0.79rem;
+    color: var(--muted-foreground);
+  }
+  .dex-list-meta strong {
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .dex-reset-link {
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .dex-reset-link:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+
+  /* Individual Google Search Row */
+  .dex-row {
+    position: relative;
+    padding: 16px 18px 15px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dex-row:last-of-type {
+    border-bottom: 0;
+  }
+  .dex-row::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: transparent;
+    transition: background-color 150ms ease;
+  }
+  .dex-row:hover {
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
+  }
+  .dex-row.is-selected {
+    background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  }
+  .dex-row.is-selected::before {
+    background: var(--primary);
+  }
+
+  /* Row Top: Breadcrumb Path + Rating */
+  .dex-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .dex-row-crumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    min-width: 0;
+  }
+  .dex-crumb-city {
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .dex-crumb-sep {
+    opacity: 0.45;
+  }
+  .dex-crumb-sub {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--foreground);
+    font-size: 0.71rem;
+    font-weight: 600;
+  }
+  .dex-rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.13);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  [data-theme="dark"] .dex-rating-pill {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.15);
+  }
+  .dex-rating-pill small {
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  /* Row Title (Google Search Headline) */
+  .dex-row-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: -0.016em;
+    line-height: 1.3;
+    color: var(--foreground);
+    transition: color 140ms ease;
+  }
+  .dex-row:hover .dex-row-title,
+  .dex-row.is-selected .dex-row-title {
+    color: var(--primary);
+  }
+
+  /* Row Address & Snippet */
+  .dex-row-addr {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 0;
+    font-size: 0.79rem;
+    color: var(--muted-foreground);
+    line-height: 1.4;
+  }
+  .dex-row-addr svg,
+  .dex-row-addr i {
+    width: 13px;
+    height: 13px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
+  .dex-row-desc {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--foreground);
+    opacity: 0.84;
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Row Action Bar */
+  .dex-row-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .dex-row-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dex-link-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    transition: all 140ms ease;
+  }
+  .dex-link-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .dex-link-chip.is-wa {
+    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+    color: var(--primary);
+  }
+  .dex-link-chip.is-wa:hover {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .dex-link-chip svg, .dex-link-chip i {
+    width: 13px;
+    height: 13px;
+  }
+  .dex-mobile-map-btn {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .dex-shortlist-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.77rem;
+    font-weight: 650;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    cursor: pointer;
+    transition: all 140ms ease;
+    white-space: nowrap;
+  }
+  .dex-shortlist-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  }
+  .dex-shortlist-btn.is-added {
+    background: color-mix(in srgb, var(--primary) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    color: var(--primary);
+    cursor: default;
+  }
+  .dex-shortlist-btn svg, .dex-shortlist-btn i {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Pagination Bar */
+  .dex-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 40%, var(--card));
+  }
+  .dex-pager-info {
+    font-size: 0.79rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Right Column: Sticky Live Google Maps Knowledge Panel */
+  .dex-preview-panel {
+    position: sticky;
+    top: 68px;
+    max-height: calc(100vh - 86px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl, 20px);
+    box-shadow: var(--shadow-sm, 0 4px 16px rgba(17, 24, 28, 0.06));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .dex-map-stage {
+    position: relative;
+    width: 100%;
+    height: 276px;
+    background: var(--muted);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .dex-map-canvas {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background: var(--muted);
+    font-family: var(--font-sans);
+  }
+  /* Sleek instant Dark Mode on Positron WebGL canvas (HTML pins sit outside canvas so stay 100% un-inverted!) */
+  [data-theme="dark"] .dex-map-canvas .maplibregl-canvas {
+    filter: invert(94%) hue-rotate(180deg) brightness(86%) contrast(96%);
+  }
+  .dex-map-attrib {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    z-index: 410;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--card) 74%, transparent);
+    color: var(--muted-foreground);
+    font-size: 9.5px;
+    line-height: 1.4;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+  .dex-map-shimmer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    backdrop-filter: blur(2px);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .dex-map-overlay-bar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 420;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .dex-map-area-pill {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    z-index: 420;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    border: 1px solid var(--border);
+    color: var(--foreground);
+    font-size: 0.71rem;
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 8px rgba(17, 24, 28, 0.12);
+    pointer-events: none;
+  }
+  .dex-map-controls {
+    position: absolute;
+    bottom: 12px;
+    right: 10px;
+    z-index: 420;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dex-map-ctrl-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    color: var(--foreground);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(17, 24, 28, 0.12);
+    backdrop-filter: blur(6px);
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+  }
+  .dex-map-ctrl-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--card);
+  }
+  .dex-map-ctrl-btn:active {
+    transform: scale(0.94);
+  }
+  .dex-map-badge {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(17, 24, 28, 0.84);
+    color: #ffffff;
+    font-size: 0.73rem;
+    font-weight: 650;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 3px 10px rgba(17, 24, 28, 0.18);
+    text-decoration: none;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  .dex-map-badge:hover {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .dex-map-badge svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Custom Rangkai Vector Map Pins & Labels (NEVER override MapLibre's position:absolute on marker root!) */
+  .dex-ml-active-marker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 20;
+  }
+  .dex-ml-label {
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px 9px;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(17, 24, 28, 0.16);
+    white-space: nowrap;
+    max-width: 215px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+    pointer-events: none;
+  }
+  .dex-pin-active-wrap {
+    position: relative;
+    width: 32px;
+    height: 38px;
+  }
+  .dex-pin-pulse {
+    position: absolute;
+    left: 6px;
+    top: 26px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 34%, transparent);
+    animation: dexPinPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+  }
+  @keyframes dexPinPulse {
+    0% { transform: scale(0.5); opacity: 0.9; }
+    80% { transform: scale(1.7); opacity: 0; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+  .dex-pin-svg {
+    position: relative;
+    display: block;
+    width: 32px;
+    height: 38px;
+    filter: drop-shadow(0 3px 6px rgba(17, 24, 28, 0.32));
+  }
+  .dex-ml-dot-marker {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+  }
+  .dex-pin-dot {
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    background: var(--primary);
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 5px rgba(17, 24, 28, 0.28);
+    transition: transform 140ms ease;
+  }
+  .dex-ml-dot-marker:hover {
+    z-index: 15;
+  }
+  .dex-ml-dot-marker:hover .dex-pin-dot {
+    transform: scale(1.35);
+  }
+  .dex-ml-dot-tip {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 650;
+    box-shadow: 0 4px 12px rgba(17, 24, 28, 0.16);
+    white-space: nowrap;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 130ms ease;
+  }
+  .dex-ml-dot-marker:hover .dex-ml-dot-tip {
+    opacity: 1;
+  }
+
+  /* Knowledge Panel Body */
+  .dex-preview-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    scrollbar-width: thin;
+  }
+  .dex-preview-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.28;
+    color: var(--foreground);
+  }
+  .dex-preview-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .dex-pill-city,
+  .dex-pill-cat,
+  .dex-pill-sub {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 650;
+  }
+  .dex-pill-city {
+    background: color-mix(in srgb, var(--primary) 13%, var(--card));
+    color: var(--primary);
+  }
+  .dex-pill-cat {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .dex-pill-sub {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .dex-preview-stat-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--muted);
+    font-size: 0.8rem;
+  }
+  .dex-preview-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    margin: 0 0 4px;
+  }
+  .dex-preview-text {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.55;
+    color: var(--foreground);
+    white-space: pre-line;
+  }
+  .dex-preview-contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dex-preview-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dex-empty-box {
+    padding: 48px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .dex-empty-box h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .dex-empty-box p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--muted-foreground);
+    max-width: 380px;
+  }
+
+  /* Mobile Bottom Sheet for Map + Details (<= 1024px) */
+  .dex-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 940;
+    background: rgba(9, 9, 11, 0.48);
+    backdrop-filter: blur(2px);
+  }
+  .dex-mobile-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    max-height: 88vh;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -10px 36px rgba(9, 9, 11, 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .dex-mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 1080px) {
+    .dex-search-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .dex-search-input-wrap {
+      grid-column: 1 / -1;
+    }
+    .dex-wa-toggle {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+    .dex-split-grid {
+      grid-template-columns: 1fr;
+    }
+    .dex-preview-panel {
+      display: none;
+    }
+    .dex-mobile-map-btn {
+      display: inline-flex;
+    }
+  }
+  @media (max-width: 640px) {
+    .dex-filter-card {
+      padding: 13px 13px 11px;
+    }
+    .dex-row {
+      padding: 14px 14px 13px 16px;
+    }
+  }
+</style>
+
+<script>
+  // Idempotent singleton loader for MapLibre GL JS (OpenFreeMap Positron Vector, works on full load & HTMX hx-boost)
+  window._rangkaiLoadMapLibre = function() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (window._rangkaiMapLibrePromise) return window._rangkaiMapLibrePromise;
+    window._rangkaiMapLibrePromise = new Promise(function(resolve, reject) {
+      if (!document.getElementById('rangkai-maplibre-css')) {
+        var link = document.createElement('link');
+        link.id = 'rangkai-maplibre-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+        document.head.appendChild(link);
+      }
+      var script = document.createElement('script');
+      script.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+      script.async = true;
+      script.onload = function() { resolve(window.maplibregl); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+    return window._rangkaiMapLibrePromise;
+  };
+
+  // Plain non-proxied MapLibre registry (kept OUTSIDE Alpine x-data so Alpine Proxy never touches MapLibre!)
+  window._rangkaiDexMapState = window._rangkaiDexMapState || {
+    desktop: { map: null, markers: new Map(), activeMarker: null, activeId: null, listKey: '', styleReady: false },
+    mobile:  { map: null, markers: new Map(), activeMarker: null, activeId: null, listKey: '', styleReady: false },
+  };
+
+  window._rangkaiBuildCircleGeoJSON = function(lng, lat, radiusMeters) {
+    var pts = [];
+    var steps = 48;
+    var km = radiusMeters / 1000;
+    var distX = km / (111.32 * Math.cos(lat * Math.PI / 180));
+    var distY = km / 110.574;
+    for (var i = 0; i <= steps; i++) {
+      var theta = (i / steps) * (2 * Math.PI);
+      pts.push([lng + distX * Math.cos(theta), lat + distY * Math.sin(theta)]);
+    }
+    return {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } }]
+    };
+  };
+
+  window._rangkaiCreateActivePinEl = function(name) {
+    var wrap = document.createElement('div');
+    wrap.className = 'dex-ml-active-marker';
+    var lbl = document.createElement('div');
+    lbl.className = 'dex-ml-label';
+    lbl.textContent = name || '';
+    var pin = document.createElement('div');
+    pin.className = 'dex-pin-active-wrap';
+    pin.innerHTML = '<span class="dex-pin-pulse"></span>'
+      + '<svg class="dex-pin-svg" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">'
+      + '<path d="M16 2C8.82 2 3 7.82 3 15C3 24.75 16 38 16 38C16 38 29 24.75 29 15C29 7.82 23.18 2 16 2Z" fill="var(--primary, #107a57)" stroke="#ffffff" stroke-width="2.5"/>'
+      + '<circle cx="16" cy="14.5" r="4.5" fill="#ffffff"/>'
+      + '</svg>';
+    wrap.appendChild(lbl);
+    wrap.appendChild(pin);
+    return wrap;
+  };
+
+  window._rangkaiCreateDotPinEl = function(name) {
+    var wrap = document.createElement('div');
+    wrap.className = 'dex-ml-dot-marker';
+    var tip = document.createElement('div');
+    tip.className = 'dex-ml-dot-tip';
+    tip.textContent = name || '';
+    var dot = document.createElement('span');
+    dot.className = 'dex-pin-dot';
+    wrap.appendChild(tip);
+    wrap.appendChild(dot);
+    return wrap;
+  };
+
+  window.directoryExplorer = function(cfg) {
+    return {
+      vendors: [],
+      activeId: null,
+      shortlistedIds: Array.isArray(cfg.shortlistedIds) ? cfg.shortlistedIds.slice() : [],
+      shortlistCount: Number(cfg.shortlistCount || 0),
+      pendingIds: {},
+      mapLoaded: false,
+      isCompact: window.innerWidth <= 1080,
+      mobileSheetOpen: false,
+
+      // Filter state mirrored to hidden form inputs
+      q: cfg.q || '',
+      city: cfg.city || '',
+      category: cfg.category || '',
+      subsegment: cfg.subsegment || '',
+      sort: cfg.sort || 'curated',
+      waOnly: !!cfg.waOnly,
+      page: 1,
+
+      init() {
+        const mq = window.matchMedia('(max-width: 1080px)');
+        const syncMq = () => {
+          this.isCompact = mq.matches;
+          if (!mq.matches) {
+            this.mobileSheetOpen = false;
+            this.$nextTick(() => this.renderMap('desktop', false));
+          }
+        };
+        mq.addEventListener('change', syncMq);
+        syncMq();
+
+        this.syncFromPayload();
+        this.$nextTick(() => {
+          if (window.lucide) lucide.createIcons();
+        });
+      },
+
+      get activeVendor() {
+        if (!this.vendors.length) return null;
+        return this.vendors.find(v => v.id === this.activeId) || this.vendors[0];
+      },
+
+      destroyMap(slot) {
+        const st = window._rangkaiDexMapState[slot];
+        if (!st) return;
+        st.markers.forEach((m) => { try { m.remove(); } catch (e) {} });
+        if (st.activeMarker) { try { st.activeMarker.remove(); } catch (e) {} }
+        if (st.map) { try { st.map.remove(); } catch (e) {} }
+        st.map = null;
+        st.markers = new Map();
+        st.activeMarker = null;
+        st.activeId = null;
+        st.listKey = '';
+        st.styleReady = false;
+      },
+
+      updateAreaOverlay(st, v) {
+        const map = st.map;
+        if (!map || !st.styleReady) return;
+        const src = map.getSource('dex-area-zone');
+        if (!src) return;
+        if (v && !v.has_coordinates) {
+          src.setData(window._rangkaiBuildCircleGeoJSON(Number(v.city_lng), Number(v.city_lat), 3200));
+        } else {
+          src.setData({ type: 'FeatureCollection', features: [] });
+        }
+      },
+
+      async renderMap(slot, animatePan) {
+        const v = this.activeVendor;
+        if (!v) return;
+        const elId = slot === 'mobile' ? 'dex-mobile-map' : 'dex-desktop-map';
+        const container = document.getElementById(elId);
+        if (!container) return;
+
+        try {
+          const maplibregl = await window._rangkaiLoadMapLibre();
+          if (!document.body.contains(container)) return;
+
+          const st = window._rangkaiDexMapState[slot];
+          if (st.map && st.map.getContainer() !== container) {
+            this.destroyMap(slot);
+          }
+
+          const targetLat = v.has_coordinates ? Number(v.lat) : Number(v.city_lat);
+          const targetLng = v.has_coordinates ? Number(v.lng) : Number(v.city_lng);
+          const targetZoom = v.has_coordinates ? 14.8 : 11.8;
+
+          let justCreated = false;
+          if (!st.map) {
+            const map = new maplibregl.Map({
+              container: container,
+              style: 'https://tiles.openfreemap.org/styles/positron',
+              center: [targetLng, targetLat],
+              zoom: targetZoom,
+              attributionControl: false,
+              dragRotate: false,
+              pitchWithRotate: false,
+              scrollZoom: true,
+            });
+            st.map = map;
+            st.styleReady = false;
+            justCreated = true;
+
+            map.on('load', () => {
+              st.styleReady = true;
+              if (!map.getSource('dex-area-zone')) {
+                map.addSource('dex-area-zone', {
+                  type: 'geojson',
+                  data: { type: 'FeatureCollection', features: [] },
+                });
+                map.addLayer({
+                  id: 'dex-area-zone-fill',
+                  type: 'fill',
+                  source: 'dex-area-zone',
+                  paint: { 'fill-color': '#107a57', 'fill-opacity': 0.12 },
+                });
+                map.addLayer({
+                  id: 'dex-area-zone-line',
+                  type: 'line',
+                  source: 'dex-area-zone',
+                  paint: { 'line-color': '#107a57', 'line-width': 1.6, 'line-dasharray': [3, 3] },
+                });
+              }
+              this.updateAreaOverlay(st, this.activeVendor);
+              map.resize();
+              this.mapLoaded = true;
+            });
+            setTimeout(() => { try { map.resize(); this.mapLoaded = true; } catch (e) {} }, 900);
+          }
+
+          const map = st.map;
+          map.stop();
+
+          // Sync sibling dots (only rebuild when vendor list changes)
+          const listKey = this.vendors.map(x => x.id).join(',');
+          if (st.listKey !== listKey) {
+            st.markers.forEach((m) => { try { m.remove(); } catch (e) {} });
+            st.markers = new Map();
+            this.vendors.forEach((item) => {
+              if (!item.has_coordinates) return;
+              const dotEl = window._rangkaiCreateDotPinEl(item.name);
+              dotEl.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                this.selectVendor(item.id, false);
+              });
+              const m = new maplibregl.Marker({ element: dotEl, anchor: 'center' })
+                .setLngLat([Number(item.lng), Number(item.lat)])
+                .addTo(map);
+              st.markers.set(item.id, m);
+            });
+            st.listKey = listKey;
+          }
+
+          // Hide active vendor's dot & show crisp active teardrop pin on exact coordinates
+          st.markers.forEach((m, id) => {
+            m.getElement().style.display = (id === v.id) ? 'none' : 'flex';
+          });
+          if (st.activeMarker) {
+            try { st.activeMarker.remove(); } catch (e) {}
+            st.activeMarker = null;
+          }
+          if (v.has_coordinates) {
+            const activeEl = window._rangkaiCreateActivePinEl(v.name);
+            st.activeMarker = new maplibregl.Marker({ element: activeEl, anchor: 'bottom' })
+              .setLngLat([targetLng, targetLat])
+              .addTo(map);
+          }
+          st.activeId = v.id;
+
+          this.updateAreaOverlay(st, v);
+
+          if (!justCreated) {
+            if (animatePan) {
+              map.easeTo({ center: [targetLng, targetLat], zoom: targetZoom, duration: 420 });
+            } else {
+              map.jumpTo({ center: [targetLng, targetLat], zoom: targetZoom });
+            }
+          }
+        } catch (err) {
+          this.mapLoaded = true;
+        }
+      },
+
+      zoomMap(slot, delta) {
+        const st = window._rangkaiDexMapState[slot];
+        if (!st || !st.map) return;
+        st.map.easeTo({ zoom: st.map.getZoom() + delta, duration: 220 });
+      },
+
+      recenterMap(slot) {
+        const st = window._rangkaiDexMapState[slot];
+        const v = this.activeVendor;
+        if (!st || !st.map || !v) return;
+        const lat = v.has_coordinates ? Number(v.lat) : Number(v.city_lat);
+        const lng = v.has_coordinates ? Number(v.lng) : Number(v.city_lng);
+        st.map.easeTo({ center: [lng, lat], zoom: v.has_coordinates ? 14.8 : 11.8, duration: 360 });
+      },
+
+      syncFromPayload() {
+        this.destroyMap('desktop');
+        const el = document.getElementById('dex-vendors-json');
+        if (!el) return;
+        try {
+          const parsed = JSON.parse(el.textContent || '[]');
+          this.vendors = Array.isArray(parsed) ? parsed : [];
+          this.activeId = this.vendors.length ? this.vendors[0].id : null;
+          this.mapLoaded = false;
+          this.vendors.forEach(v => {
+            if (v.is_shortlisted && !this.shortlistedIds.includes(v.id)) {
+              this.shortlistedIds.push(v.id);
+            }
+          });
+        } catch (e) {
+          this.vendors = [];
+          this.activeId = null;
+        }
+        this.$nextTick(() => {
+          if (window.lucide) lucide.createIcons();
+          if (!this.isCompact && this.activeVendor) {
+            this.renderMap('desktop', false);
+          }
+        });
+      },
+
+      selectVendor(id, openSheetOnMobile) {
+        const changed = this.activeId !== id;
+        this.activeId = id;
+        if (!this.isCompact) {
+          this.$nextTick(() => this.renderMap('desktop', changed));
+        } else if (openSheetOnMobile) {
+          this.mobileSheetOpen = true;
+          this.$nextTick(() => {
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => this.renderMap('mobile', false), 60);
+          });
+        } else if (this.mobileSheetOpen) {
+          this.$nextTick(() => this.renderMap('mobile', changed));
+        }
+      },
+
+      isShortlisted(id) {
+        return this.shortlistedIds.includes(id);
+      },
+
+      async addToShortlist(vendor) {
+        if (!vendor || this.isShortlisted(vendor.id) || this.pendingIds[vendor.id]) return;
+        this.pendingIds[vendor.id] = true;
+        try {
+          const csrfInput = document.querySelector('#dex-csrf-wrap input[name="csrfmiddlewaretoken"]');
+          const csrf = csrfInput ? csrfInput.value : '';
+          const resp = await fetch(vendor.shortlist_url, {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              'X-CSRFToken': csrf,
+            },
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          if (data && data.ok) {
+            if (!this.shortlistedIds.includes(vendor.id)) {
+              this.shortlistedIds.push(vendor.id);
+            }
+            if (typeof data.shortlist_count === 'number') {
+              this.shortlistCount = data.shortlist_count;
+              const badge = document.getElementById('dex-header-shortlist-count');
+              if (badge) badge.textContent = String(data.shortlist_count);
+            }
+            if (window.showWpToast) {
+              window.showWpToast(
+                data.created
+                  ? ('"' + vendor.name + '" ditambahkan ke Shortlist Vendor!')
+                  : ('"' + vendor.name + '" sudah ada di Shortlist Vendor.'),
+                data.created ? 'success' : 'info'
+              );
+            }
+          }
+        } catch (err) {
+          if (window.showWpToast) {
+            window.showWpToast('Gagal menambahkan ke shortlist. Coba lagi ya.', 'error');
+          }
+        } finally {
+          delete this.pendingIds[vendor.id];
+        }
+      },
+
+      applyFilter(patch) {
+        if (patch.category !== undefined) {
+          this.category = patch.category;
+          this.subsegment = '';
+        }
+        if (patch.subsegment !== undefined) this.subsegment = patch.subsegment;
+        if (patch.city !== undefined) {
+          this.city = patch.city;
+          this.subsegment = '';
+        }
+        if (patch.sort !== undefined) this.sort = patch.sort;
+        if (patch.waOnly !== undefined) this.waOnly = !!patch.waOnly;
+        if (patch.q !== undefined) this.q = patch.q;
+        this.page = patch.page !== undefined ? patch.page : 1;
+
+        this.$nextTick(() => {
+          const form = document.getElementById('dex-filter-form');
+          if (form && window.htmx) {
+            window.htmx.trigger(form, 'submit');
+          }
+        });
+      },
+
+      resetAllFilters() {
+        this.q = '';
+        this.city = '';
+        this.category = '';
+        this.subsegment = '';
+        this.sort = 'curated';
+        this.waOnly = false;
+        this.page = 1;
+        this.$nextTick(() => {
+          // Keep enhanced custom selects visually synced
+          const citySel = document.getElementById('dex-city-select');
+          const sortSel = document.getElementById('dex-sort-select');
+          if (citySel) { citySel.value = ''; citySel.dispatchEvent(new Event('change')); }
+          if (sortSel) { sortSel.value = 'curated'; sortSel.dispatchEvent(new Event('change')); }
+          const form = document.getElementById('dex-filter-form');
+          if (form && window.htmx) {
+            window.htmx.trigger(form, 'submit');
+          }
+        });
+      },
+
+      goPage(p) {
+        this.applyFilter({ page: p });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      formatReviews(n) {
+        const num = Number(n || 0);
+        if (!num) return '';
+        return new Intl.NumberFormat('id-ID').format(num);
+      }
+    };
+  };
+</script>
+
+<div class="bento-page dex-page"
+     x-data="directoryExplorer({
+       shortlistedIds: {{ shortlisted_ids_list|safe }},
+       shortlistCount: {{ workspace_shortlist_count }},
+       q: '{{ search_q|escapejs }}',
+       city: '{{ selected_city|escapejs }}',
+       category: '{{ selected_category|escapejs }}',
+       subsegment: '{{ selected_subsegment|escapejs }}',
+       sort: '{{ selected_sort|escapejs }}',
+       waOnly: {% if wa_only %}true{% else %}false{% endif %}
+     })"
+     @keydown.escape.window="mobileSheetOpen = false">
+
+  <div id="dex-csrf-wrap" style="display:none;">{% csrf_token %}</div>
+
+  <!-- Header -->
+  <header class="bento-head">
+    <div class="bento-head-left">
+      <h1 class="bento-title">{% if wo_brand %}Katalog Referensi Vendor{% else %}Direktori Vendor{% endif %}</h1>
+      <span class="bento-pill-meta tabular-nums">
+        <strong>{{ total_catalog_count|intcomma }}</strong> vendor &middot; {{ cities|length }} kota
+      </span>
+    </div>
+  </header>
+
+  <!-- Unified Google-Style Search & Filter Card -->
+  <section class="dex-filter-card" aria-label="Pencarian dan filter direktori vendor">
+    <form id="dex-filter-form"
+          hx-get="{% url 'vendors:directory_explore' %}"
+          hx-target="#dir-results-shell"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+          hx-indicator="#dex-loading-bar"
+          @submit.prevent>
+      <input type="hidden" name="category" :value="category">
+      <input type="hidden" name="subsegment" :value="subsegment">
+      <input type="hidden" name="wa" :value="waOnly ? '1' : ''">
+      <input type="hidden" name="page" :value="page">
+
+      <div class="dex-search-grid">
+        <!-- Search Input -->
+        <div class="dex-search-input-wrap">
+          <i data-lucide="search"></i>
+          <input type="search"
+                 name="q"
+                 x-model="q"
+                 @input.debounce.340ms="page = 1; $nextTick(() => htmx.trigger($el.form, 'submit'))"
+                 @keydown.enter.prevent="page = 1; htmx.trigger($el.form, 'submit')"
+                 placeholder="Cari nama venue, hotel, catering, MUA, alamat, atau @instagram..."
+                 aria-label="Cari vendor wedding">
+          <button type="button"
+                  class="dex-clear-btn"
+                  x-show="q.length > 0"
+                  x-cloak
+                  @click="applyFilter({ q: '' })"
+                  aria-label="Hapus kata kunci">
+            <i data-lucide="x" style="width:12px;height:12px;"></i>
+          </button>
+        </div>
+
+        <!-- City Selector -->
+        <select id="dex-city-select"
+                name="city"
+                aria-label="Filter kota"
+                @change="applyFilter({ city: $event.target.value })">
+          <option value="" {% if not selected_city %}selected{% endif %}>Semua Kota ({{ cities|length }})</option>
+          {% for c in cities %}
+          <option value="{{ c.slug }}" {% if selected_city == c.slug %}selected{% endif %}>{{ c.name }} ({{ c.total }})</option>
+          {% endfor %}
+        </select>
+
+        <!-- Sort Selector -->
+        <select id="dex-sort-select"
+                name="sort"
+                aria-label="Urutkan hasil"
+                @change="applyFilter({ sort: $event.target.value })">
+          <option value="curated" {% if selected_sort == 'curated' %}selected{% endif %}>Rekomendasi</option>
+          <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Rating Tertinggi</option>
+          <option value="reviews" {% if selected_sort == 'reviews' %}selected{% endif %}>Ulasan Terbanyak</option>
+        </select>
+
+        <!-- 1-Click WA Toggle -->
+        <button type="button"
+                class="dex-wa-toggle"
+                :class="{ 'is-active': waOnly }"
+                :aria-pressed="waOnly.toString()"
+                @click="applyFilter({ waOnly: !waOnly })"
+                title="Hanya tampilkan vendor dengan tombol Chat WhatsApp 1-klik">
+          <span class="dex-wa-dot"></span>
+          <span>WA 1-Klik</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Category Pills Rail -->
+    <div class="dex-cat-rail" role="tablist" aria-label="Filter kategori vendor">
+      <button type="button"
+              role="tab"
+              class="dex-cat-pill"
+              :class="{ 'is-active': category === '' }"
+              @click="applyFilter({ category: '' })">
+        Semua Kategori
+      </button>
+      {% for code, label in dir_categories %}
+      <button type="button"
+              role="tab"
+              class="dex-cat-pill"
+              :class="{ 'is-active': category === '{{ code }}' }"
+              @click="applyFilter({ category: '{{ code }}' })">
+        {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <div id="dex-loading-bar" class="dex-loading-bar" aria-hidden="true"></div>
+  </section>
+
+  <!-- HTMX-Swappable Split-Pane Results Shell -->
+  <div id="dir-results-shell" @htmx:after-swap="syncFromPayload()">
+    {% include "vendors/partials/directory_explore_results.html" %}
+  </div>
+
+  <!-- Mobile Bottom Sheet: On-Demand Live Google Maps & Vendor Detail (Only mounts iframe when opened!) -->
+  <div class="dex-sheet-backdrop"
+       x-show="mobileSheetOpen"
+       x-transition.opacity.duration.180ms
+       x-cloak
+       @click="mobileSheetOpen = false"
+       aria-hidden="true"></div>
+
+  <aside class="dex-mobile-sheet"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Peta dan detail vendor"
+         x-show="mobileSheetOpen"
+         x-transition:enter="transition ease-out duration-220"
+         x-transition:enter-start="transform translate-y-full"
+         x-transition:enter-end="transform translate-y-0"
+         x-transition:leave="transition ease-in duration-170"
+         x-transition:leave-start="transform translate-y-0"
+         x-transition:leave-end="transform translate-y-full"
+         x-cloak>
+    <template x-if="mobileSheetOpen && activeVendor">
+      <div style="display:flex;flex-direction:column;max-height:88vh;min-height:0;">
+        <div class="dex-mobile-sheet-head">
+          <div style="min-width:0;">
+            <h3 class="dex-preview-title" style="font-size:0.98rem;" x-text="activeVendor.name"></h3>
+            <span style="font-size:0.75rem;color:var(--muted-foreground);" x-text="activeVendor.city_name + ' · ' + activeVendor.category_label"></span>
+          </div>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="mobileSheetOpen = false" aria-label="Tutup panel peta">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="dex-map-stage" style="height:230px;">
+          <div id="dex-mobile-map" class="dex-map-canvas"></div>
+          <div class="dex-map-attrib">&copy; OpenFreeMap &middot; OSM</div>
+          <div class="dex-map-overlay-bar">
+            <a class="dex-map-badge" :href="activeVendor.maps_open_url" target="_blank" rel="noopener">
+              <span>Buka Google Maps ↗</span>
+            </a>
+          </div>
+          <div class="dex-map-area-pill" x-show="!activeVendor.has_coordinates">
+            <span x-text="'Area ' + activeVendor.city_name + ' · Lokasi detail via Maps/WA'"></span>
+          </div>
+          <div class="dex-map-controls" aria-label="Kontrol zoom peta">
+            <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('mobile', 1)" title="Perbesar" aria-label="Perbesar peta">+</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('mobile', -1)" title="Perkecil" aria-label="Perkecil peta">&minus;</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('mobile')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">⌖</button>
+          </div>
+        </div>
+
+        <div class="dex-preview-body">
+          <div class="dex-preview-stat-row" x-show="activeVendor.rating || activeVendor.followers_label || activeVendor.subsegment">
+            <span class="dex-rating-pill" x-show="activeVendor.rating">
+              ★ <span x-text="activeVendor.rating"></span>
+              <small x-show="activeVendor.review_count > 0" x-text="'(' + formatReviews(activeVendor.review_count) + ' ulasan)'"></small>
+            </span>
+            <span class="dex-pill-sub" x-show="activeVendor.subsegment" x-text="activeVendor.subsegment"></span>
+            <span style="font-size:0.77rem;color:var(--muted-foreground);" x-show="activeVendor.followers_label" x-text="activeVendor.followers_label"></span>
+          </div>
+
+          <div x-show="activeVendor.address">
+            <p class="dex-preview-section-label">Alamat / Area</p>
+            <p class="dex-preview-text" x-text="activeVendor.address"></p>
+          </div>
+
+          <div x-show="activeVendor.description">
+            <p class="dex-preview-section-label">Info Layanan &amp; Catatan</p>
+            <p class="dex-preview-text" x-text="activeVendor.description"></p>
+          </div>
+
+          <div class="dex-preview-contacts">
+            <a x-show="activeVendor.has_wa" :href="activeVendor.wa_chat_url" target="_blank" rel="noopener" class="dex-link-chip is-wa">
+              <span>Chat WhatsApp ↗</span>
+            </a>
+            <a x-show="activeVendor.instagram_url" :href="activeVendor.instagram_url" target="_blank" rel="noopener" class="dex-link-chip">
+              <span x-text="'@' + activeVendor.instagram_handle + ' ↗'"></span>
+            </a>
+            <a :href="activeVendor.maps_open_url" target="_blank" rel="noopener" class="dex-link-chip">
+              <span>Google Maps ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="dex-preview-foot">
+          <button type="button"
+                  data-slot="button"
+                  :data-variant="isShortlisted(activeVendor.id) ? 'secondary' : 'default'"
+                  style="width:100%;"
+                  :disabled="isShortlisted(activeVendor.id) || !!pendingIds[activeVendor.id]"
+                  @click="addToShortlist(activeVendor)">
+            <span x-text="isShortlisted(activeVendor.id) ? '✓ Sudah di Shortlist Vendor' : (pendingIds[activeVendor.id] ? 'Menyimpan...' : '+ Simpan ke Shortlist Vendor')"></span>
+          </button>
+        </div>
+      </div>
+    </template>
+  </aside>
+</div>
+{% endblock %}

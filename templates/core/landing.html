@@ -2154,9 +2154,9 @@
 
       <nav class="lp-links" aria-label="Navigasi landing page">
         <a href="#fitur">Fitur</a>
+        <a href="{% url 'public_directory_home' %}">Direktori Vendor</a>
         <a href="#simulasi">Simulasi</a>
         <a href="#untuk-siapa">Peran</a>
-        <a href="#cara-mulai">Cara Mulai</a>
         <a href="#harga">Harga</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -2181,6 +2181,7 @@
 
     <nav class="lp-mobile-menu" x-show="mobileNav" x-transition x-cloak aria-label="Navigasi mobile">
       <a href="#fitur" @click="mobileNav = false">Fitur Lengkap</a>
+      <a href="{% url 'public_directory_home' %}" @click="mobileNav = false">Direktori Vendor (3.800+)</a>
       <a href="#simulasi" @click="mobileNav = false">Simulasi Budget</a>
       <a href="#untuk-siapa" @click="mobileNav = false">3 Peran &amp; Privasi</a>
       <a href="#cara-mulai" @click="mobileNav = false">Cara Mulai</a>

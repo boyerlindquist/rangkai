@@ -520,8 +520,12 @@
             {% endif %}
             {% if can_access_vendors %}
             <a href="{% url 'vendors:compare' %}" data-slot="sidebar-menu-button" title="Vendor" aria-label="Vendor"
-              class="{% if '/vendors/' in request.path %}active{% endif %}">
+              class="{% if '/vendors/' in request.path and '/vendors/explore/' not in request.path %}active{% endif %}">
               <i data-lucide="store"></i><span class="ui-nav-label">Vendor</span>
+            </a>
+            <a href="{% url 'vendors:directory_explore' %}" data-slot="sidebar-menu-button" title="Direktori Vendor" aria-label="Direktori Vendor"
+              class="{% if '/vendors/explore/' in request.path %}active{% endif %}">
+              <i data-lucide="database"></i><span class="ui-nav-label">Direktori Vendor</span>
             </a>
             {% endif %}
           </div>
@@ -1082,7 +1086,8 @@
         var p = String(urlPath || '').split('?')[0].split('#')[0];
         if (p.indexOf('/savings/') !== -1) return { key: 'savings', crumb: 'Tabungan Bersama' };
         if (p.indexOf('/budgets/') !== -1) return { key: 'budgets', crumb: 'Anggaran & Kas' };
-        if (p.indexOf('/vendors/') !== -1) return { key: 'vendors', crumb: 'Direktori Vendor' };
+        if (p.indexOf('/vendors/explore/') !== -1) return { key: 'vendors', crumb: 'Direktori Vendor' };
+        if (p.indexOf('/vendors/') !== -1) return { key: 'vendors', crumb: 'Vendor' };
         if (p.indexOf('/details/') !== -1) return { key: 'details', crumb: 'Berkas & Seserahan' };
         if (p.indexOf('/checklist/') !== -1) return { key: 'checklist', crumb: 'Timeline & Tugas' };
         if (p.indexOf('/guests/') !== -1) return { key: 'guests', crumb: 'Tamu & Katering' };

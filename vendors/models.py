@@ -1,8 +1,185 @@
 """
-Vendor models: VendorCandidate for multi-factor scoring.
+Vendor models: VendorCandidate for multi-factor scoring & DirectoryVendor curated catalog.
 """
+import urllib.parse
 from django.db import models
 from core.models import Wedding
+
+
+class DirectoryVendor(models.Model):
+    """Global curated Indonesian wedding vendor directory (shared catalog, separate from tenant data)."""
+    CATEGORY_CHOICES = [
+        ('venue', 'Venue & Gedung'),
+        ('catering', 'Catering & F&B'),
+        ('decoration', 'Dekorasi & Pelaminan'),
+        ('mua_attire', 'Attire & MUA'),
+        ('documentation', 'Dokumentasi'),
+        ('wo_package', 'Paket Wedding & WO'),
+        ('entertainment', 'MC, Sound & Hiburan'),
+        ('invitation_souvenir', 'Undangan & Souvenir'),
+    ]
+
+    CANDIDATE_CATEGORY_MAP = {
+        'venue': 'venue',
+        'catering': 'catering',
+        'decoration': 'decoration',
+        'mua_attire': 'mua_attire',
+        'documentation': 'documentation',
+        'wo_package': 'other',
+        'entertainment': 'entertainment',
+        'invitation_souvenir': 'other',
+    }
+
+    city_slug = models.SlugField('Slug Kota', max_length=60, db_index=True)
+    city_name = models.CharField('Kota', max_length=80, db_index=True)
+    name = models.CharField('Nama Vendor', max_length=255, db_index=True)
+    slug = models.SlugField('Slug Vendor', max_length=280, unique=True)
+    category = models.CharField('Kategori', max_length=25, choices=CATEGORY_CHOICES, db_index=True)
+    subsegment = models.CharField('Tipe / Segmen', max_length=120, blank=True, db_index=True)
+
+    rating = models.DecimalField('Rating Maps', max_digits=3, decimal_places=1, null=True, blank=True)
+    review_count = models.PositiveIntegerField('Jumlah Ulasan', default=0)
+    followers_label = models.CharField('Followers', max_length=40, blank=True)
+
+    phone = models.CharField('No. HP / WA', max_length=32, blank=True)
+    wa_digits = models.CharField('Nomor WA (62...)', max_length=24, blank=True)
+    instagram_handle = models.CharField('Handle Instagram', max_length=80, blank=True)
+    instagram_url = models.URLField('URL Instagram', max_length=300, blank=True)
+    external_url = models.URLField('URL Maps / Web', max_length=500, blank=True)
+    external_label = models.CharField('Label Tautan', max_length=40, blank=True)
+
+    description = models.TextField('Info Harga & Layanan', blank=True)
+    address = models.CharField('Alamat / Area', max_length=320, blank=True)
+    latitude = models.FloatField('Latitude', null=True, blank=True)
+    longitude = models.FloatField('Longitude', null=True, blank=True)
+
+    is_featured = models.BooleanField('Unggulan', default=False, db_index=True)
+    is_active = models.BooleanField('Aktif', default=True, db_index=True)
+    rank_order = models.PositiveIntegerField('Urutan Kurasi', default=9999)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['rank_order', '-rating', '-review_count', 'name']
+        verbose_name = 'Directory Vendor'
+        verbose_name_plural = 'Directory Vendors'
+        indexes = [
+            models.Index(fields=['city_slug', 'category', 'is_active', 'rank_order']),
+            models.Index(fields=['city_slug', 'is_active', 'is_featured']),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.city_name} - {self.get_category_display()})"
+
+    @property
+    def candidate_category(self):
+        return self.CANDIDATE_CATEGORY_MAP.get(self.category, 'other')
+
+    @property
+    def has_wa_mobile(self):
+        return bool(self.wa_digits and self.wa_digits.startswith('628'))
+
+    @property
+    def wa_chat_url(self):
+        if not self.has_wa_mobile:
+            return ''
+        msg = urllib.parse.quote(
+            f"Halo kak tim {self.name}, izin tanya pricelist & paket wedding untuk acara di {self.city_name} ya kak. Terima kasih!"
+        )
+        return f"https://wa.me/{self.wa_digits}?text={msg}"
+
+    @property
+    def masked_phone(self):
+        if not self.phone:
+            return ''
+        s = self.phone.strip()
+        if len(s) <= 6:
+            return s[:2] + '••••'
+        return f"{s[:4]}-••••-{s[-2:]}"
+
+    @property
+    def masked_instagram(self):
+        if not self.instagram_handle:
+            return ''
+        h = self.instagram_handle.lstrip('@')
+        if len(h) <= 4:
+            return '@' + h[:2] + '•••'
+        return '@' + h[:4] + '••••'
+
+    @property
+    def public_description(self):
+        """Description with inline phone numbers / @handles masked for anonymous SEO visitors."""
+        if not self.description:
+            return ''
+        import re
+        s = re.sub(r'(?:\+62|62|0)[\s\-]*(?:8[1-9][0-9]|[2-9]\d{1,2})[\s.\-()0-9]{5,14}', '[kontak di Rangkai]', self.description)
+        s = re.sub(r'@[A-Za-z0-9._]{3,30}', '@••••', s)
+        return s
+
+    @property
+    def has_coordinates(self):
+        return self.latitude is not None and self.longitude is not None
+
+    @property
+    def maps_embed_url(self):
+        """Free Google Maps iframe embed URL (no API key required)."""
+        q_parts = [self.name]
+        if self.city_name and self.city_name.lower() not in self.name.lower():
+            q_parts.append(self.city_name)
+        q = urllib.parse.quote(', '.join(q_parts))
+        if self.has_coordinates:
+            return f"https://maps.google.com/maps?q={q}&ll={self.latitude:.6f},{self.longitude:.6f}&hl=id&z=15&output=embed"
+        return f"https://maps.google.com/maps?q={q}&hl=id&z=14&output=embed"
+
+    @property
+    def maps_open_url(self):
+        """Direct Google Maps link for opening in a new tab / Google Maps app."""
+        url = (self.external_url or '').strip()
+        if url and any(h in url.lower() for h in ('google.com/maps', 'maps.google.', 'goo.gl/maps', 'maps.app.goo.gl')):
+            return url
+        if self.has_coordinates:
+            q = urllib.parse.quote(f"{self.name}, {self.city_name}")
+            return f"https://www.google.com/maps/search/?api=1&query={q}"
+        q = urllib.parse.quote(f"{self.name}, {self.city_name}")
+        return f"https://www.google.com/maps/search/?api=1&query={q}"
+
+
+class DirectoryClaimRequest(models.Model):
+    """Inbound B2B vendor profile claim, info correction, or removal request."""
+    REQUEST_TYPES = [
+        ('claim', 'Klaim Profil & Update Pricelist'),
+        ('correction', 'Koreksi Kontak / Informasi'),
+        ('removal', 'Ajukan Penghapusan Listing'),
+    ]
+    STATUS_CHOICES = [
+        ('new', 'Baru'),
+        ('reviewed', 'Ditinjau'),
+        ('done', 'Selesai'),
+    ]
+
+    vendor = models.ForeignKey(
+        DirectoryVendor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='claim_requests',
+    )
+    vendor_name_snapshot = models.CharField('Nama Vendor', max_length=255, blank=True)
+    request_type = models.CharField('Jenis Permintaan', max_length=20, choices=REQUEST_TYPES, default='claim')
+    requester_name = models.CharField('Nama Pemohon', max_length=120)
+    requester_phone = models.CharField('No. WA / HP', max_length=32)
+    requester_email = models.EmailField('Email', blank=True)
+    message = models.TextField('Detail / Pricelist / Koreksi', blank=True)
+    status = models.CharField('Status', max_length=15, choices=STATUS_CHOICES, default='new')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Permintaan Klaim / Koreksi Direktori'
+        verbose_name_plural = 'Permintaan Klaim / Koreksi Direktori'
+
+    def __str__(self):
+        return f"[{self.get_request_type_display()}] {self.vendor_name_snapshot or self.vendor} - {self.requester_name}"
 
 
 class VendorWeightConfig(models.Model):
@@ -47,6 +224,13 @@ class VendorCandidate(models.Model):
         Wedding,
         on_delete=models.CASCADE,
         related_name='vendor_candidates',
+    )
+    directory_vendor = models.ForeignKey(
+        DirectoryVendor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='shortlisted_candidates',
     )
     name = models.CharField('Nama Vendor', max_length=200)
     category = models.CharField(

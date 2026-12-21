@@ -1,0 +1,309 @@
+{% load humanize %}
+
+{{ vendors_payload|json_script:"dex-vendors-json" }}
+
+{% if city_meta.market_tip %}
+<div class="dex-city-tip">
+  <i data-lucide="sparkles"></i>
+  <span><strong>Tip {{ city_meta.name }}:</strong> {{ city_meta.market_tip }}</span>
+</div>
+{% endif %}
+
+{% if subsegments %}
+<div class="dex-sub-row">
+  <div class="dex-sub-chips" aria-label="Filter segmen layanan">
+    <button type="button"
+            class="dex-sub-chip {% if not selected_subsegment %}is-active{% endif %}"
+            @click="applyFilter({ subsegment: '' })">
+      Semua Tipe
+    </button>
+    {% for seg in subsegments %}
+    <button type="button"
+            class="dex-sub-chip {% if selected_subsegment == seg.subsegment %}is-active{% endif %}"
+            @click="applyFilter({ subsegment: '{{ seg.subsegment|escapejs }}' })">
+      <span>{{ seg.subsegment }}</span>
+      <span class="cnt">{{ seg.c }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if page_obj.object_list %}
+<div class="dex-split-grid">
+
+  <!-- LEFT: Google Search-Style Horizontal Rows -->
+  <section class="dex-list-card" aria-label="Daftar hasil pencarian vendor">
+    <div class="dex-list-meta">
+      <div>
+        Menampilkan <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+        dari <strong>{{ total_matches|intcomma }}</strong> vendor
+        {% if hide_wo %}
+        <span style="margin-left:6px;color:var(--primary);font-weight:600;">&middot; Filter Katalog Agency</span>
+        {% endif %}
+      </div>
+      {% if has_active_filters %}
+      <button type="button" class="dex-reset-link" @click="resetAllFilters()">Reset Filter</button>
+      {% endif %}
+    </div>
+
+    <div role="list">
+      {% for dv in page_obj.object_list %}
+      <article class="dex-row"
+               role="listitem"
+               :class="{ 'is-selected': activeId === {{ dv.pk }} }"
+               @click="selectVendor({{ dv.pk }}, true)">
+
+        <!-- Breadcrumb Line (Google Search URL-line style) + Rating -->
+        <div class="dex-row-top">
+          <div class="dex-row-crumb">
+            <span class="dex-crumb-city">{{ dv.city_name }}</span>
+            <span class="dex-crumb-sep">&rsaquo;</span>
+            <span>{{ dv.get_category_display }}</span>
+            {% if dv.subsegment %}
+            <span class="dex-crumb-sep">&middot;</span>
+            <span class="dex-crumb-sub">{{ dv.subsegment }}</span>
+            {% endif %}
+          </div>
+
+          {% if dv.rating %}
+          <span class="dex-rating-pill" title="Rating Google Maps">
+            ★ {{ dv.rating|floatformat:1 }}{% if dv.review_count %} <small>({{ dv.review_count|intcomma }})</small>{% endif %}
+          </span>
+          {% elif dv.followers_label %}
+          <span class="dex-crumb-sub">{{ dv.followers_label }}</span>
+          {% endif %}
+        </div>
+
+        <!-- Headline -->
+        <h2 class="dex-row-title">{{ dv.name }}</h2>
+
+        <!-- Address -->
+        {% if dv.address %}
+        <p class="dex-row-addr">
+          <i data-lucide="map-pin"></i>
+          <span>{{ dv.address|truncatechars:115 }}</span>
+        </p>
+        {% endif %}
+
+        <!-- Snippet Description -->
+        {% if dv.description %}
+        <p class="dex-row-desc">{{ dv.description|truncatechars:210 }}</p>
+        {% endif %}
+
+        <!-- Quick Action Row -->
+        <div class="dex-row-foot">
+          <div class="dex-row-links">
+            {% if dv.has_wa_mobile %}
+            <a href="{{ dv.wa_chat_url }}"
+               target="_blank"
+               rel="noopener"
+               class="dex-link-chip is-wa"
+               @click.stop>
+              <i data-lucide="message-circle"></i>
+              <span>Chat WA ↗</span>
+            </a>
+            {% elif dv.phone %}
+            <span class="dex-link-chip" style="cursor:default;opacity:0.85;" @click.stop>
+              <i data-lucide="phone"></i>
+              <span>{{ dv.phone }}</span>
+            </span>
+            {% endif %}
+
+            {% if dv.instagram_url %}
+            <a href="{{ dv.instagram_url }}"
+               target="_blank"
+               rel="noopener"
+               class="dex-link-chip"
+               @click.stop>
+              <span>@{{ dv.instagram_handle|truncatechars:22 }}</span>
+            </a>
+            {% endif %}
+
+            <button type="button"
+                    class="dex-mobile-map-btn"
+                    @click.stop="selectVendor({{ dv.pk }}, true)">
+              <i data-lucide="map" style="width:13px;height:13px;"></i>
+              <span>Peta &amp; Detail</span>
+            </button>
+          </div>
+
+          <button type="button"
+                  class="dex-shortlist-btn"
+                  :class="{ 'is-added': isShortlisted({{ dv.pk }}) }"
+                  :disabled="isShortlisted({{ dv.pk }}) || !!pendingIds[{{ dv.pk }}]"
+                  @click.stop="addToShortlist(vendors.find(v => v.id === {{ dv.pk }}))">
+            <template x-if="isShortlisted({{ dv.pk }})">
+              <span style="display:inline-flex;align-items:center;gap:4px;">✓ Di Shortlist</span>
+            </template>
+            <template x-if="!isShortlisted({{ dv.pk }})">
+              <span style="display:inline-flex;align-items:center;gap:4px;" x-text="pendingIds[{{ dv.pk }}] ? 'Menyimpan...' : '+ Shortlist'">+ Shortlist</span>
+            </template>
+          </button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="dex-pager">
+      <div>
+        {% if page_obj.has_previous %}
+        <button type="button"
+                data-slot="button"
+                data-variant="outline"
+                data-size="sm"
+                @click="goPage({{ page_obj.previous_page_number }})">
+          ← Sebelumnya
+        </button>
+        {% endif %}
+      </div>
+      <span class="dex-pager-info">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+      <div>
+        {% if page_obj.has_next %}
+        <button type="button"
+                data-slot="button"
+                data-variant="outline"
+                data-size="sm"
+                @click="goPage({{ page_obj.next_page_number }})">
+          Berikutnya →
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- RIGHT: Sticky Custom Interactive Map & Knowledge Panel -->
+  <aside class="dex-preview-panel" aria-label="Peta interaktif dan detail vendor">
+    <template x-if="activeVendor && !isCompact">
+      <div style="display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;">
+        <!-- Interactive Vector Map Stage (OpenFreeMap Positron, direct scroll-zoom, theme-synced) -->
+        <div class="dex-map-stage">
+          <div id="dex-desktop-map" class="dex-map-canvas"></div>
+          <div class="dex-map-attrib">&copy; OpenFreeMap &middot; OSM</div>
+
+          <div class="dex-map-shimmer" x-show="!mapLoaded" x-transition.opacity.duration.160ms>
+            <div style="width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:999px;animation:dexSpin 0.7s linear infinite;"></div>
+            <span>Memuat peta interaktif...</span>
+          </div>
+
+          <div class="dex-map-overlay-bar">
+            <a class="dex-map-badge" :href="activeVendor.maps_open_url" target="_blank" rel="noopener">
+              <span>Buka Google Maps ↗</span>
+            </a>
+          </div>
+
+          <div class="dex-map-area-pill" x-show="!activeVendor.has_coordinates">
+            <span x-text="'Area ' + activeVendor.city_name + ' · Lokasi detail via Maps/WA'"></span>
+          </div>
+
+          <div class="dex-map-controls" aria-label="Kontrol zoom peta">
+            <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('desktop', 1)" title="Perbesar" aria-label="Perbesar peta">+</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('desktop', -1)" title="Perkecil" aria-label="Perkecil peta">&minus;</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('desktop')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">⌖</button>
+          </div>
+        </div>
+
+        <!-- Knowledge Panel Details -->
+        <div class="dex-preview-body">
+          <div>
+            <h2 class="dex-preview-title" x-text="activeVendor.name"></h2>
+            <div class="dex-preview-badges">
+              <span class="dex-pill-city" x-text="activeVendor.city_name"></span>
+              <span class="dex-pill-cat" x-text="activeVendor.category_label"></span>
+              <span class="dex-pill-sub" x-show="activeVendor.subsegment" x-text="activeVendor.subsegment"></span>
+              <span class="dex-pill-sub" x-show="activeVendor.has_coordinates">● Pin Maps Akurat</span>
+            </div>
+          </div>
+
+          <div class="dex-preview-stat-row" x-show="activeVendor.rating || activeVendor.followers_label">
+            <span class="dex-rating-pill" x-show="activeVendor.rating">
+              ★ <span x-text="activeVendor.rating"></span>
+              <small x-show="activeVendor.review_count > 0" x-text="'(' + formatReviews(activeVendor.review_count) + ' ulasan Google Maps)'"></small>
+            </span>
+            <span style="font-size:0.78rem;font-weight:600;color:var(--muted-foreground);"
+                  x-show="activeVendor.followers_label"
+                  x-text="activeVendor.followers_label"></span>
+          </div>
+
+          <div x-show="activeVendor.address">
+            <p class="dex-preview-section-label">Alamat / Area</p>
+            <p class="dex-preview-text" x-text="activeVendor.address"></p>
+          </div>
+
+          <div x-show="activeVendor.description">
+            <p class="dex-preview-section-label">Info Layanan &amp; Catatan</p>
+            <p class="dex-preview-text" x-text="activeVendor.description"></p>
+          </div>
+
+          <div>
+            <p class="dex-preview-section-label">Kontak &amp; Tautan</p>
+            <div class="dex-preview-contacts">
+              <a x-show="activeVendor.has_wa"
+                 :href="activeVendor.wa_chat_url"
+                 target="_blank"
+                 rel="noopener"
+                 class="dex-link-chip is-wa">
+                <span>Chat WhatsApp ↗</span>
+              </a>
+              <span x-show="!activeVendor.has_wa && activeVendor.phone"
+                    class="dex-link-chip"
+                    x-text="activeVendor.phone"></span>
+              <a x-show="activeVendor.instagram_url"
+                 :href="activeVendor.instagram_url"
+                 target="_blank"
+                 rel="noopener"
+                 class="dex-link-chip">
+                <span x-text="'@' + activeVendor.instagram_handle + ' ↗'"></span>
+              </a>
+              <a :href="activeVendor.maps_open_url"
+                 target="_blank"
+                 rel="noopener"
+                 class="dex-link-chip">
+                <span>Lihat di Maps ↗</span>
+              </a>
+              <a x-show="activeVendor.external_url && activeVendor.external_url !== activeVendor.maps_open_url"
+                 :href="activeVendor.external_url"
+                 target="_blank"
+                 rel="noopener"
+                 class="dex-link-chip">
+                <span x-text="(activeVendor.external_label || 'Website') + ' ↗'"></span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer CTA -->
+        <div class="dex-preview-foot">
+          <button type="button"
+                  data-slot="button"
+                  :data-variant="isShortlisted(activeVendor.id) ? 'secondary' : 'default'"
+                  style="flex:1;"
+                  :disabled="isShortlisted(activeVendor.id) || !!pendingIds[activeVendor.id]"
+                  @click="addToShortlist(activeVendor)">
+            <span x-text="isShortlisted(activeVendor.id) ? '✓ Sudah di Shortlist' : (pendingIds[activeVendor.id] ? 'Menyimpan...' : '+ Simpan ke Shortlist')"></span>
+          </button>
+          <a x-show="isShortlisted(activeVendor.id)"
+             href="{% url 'vendors:compare' %}"
+             data-slot="button"
+             data-variant="outline"
+             data-size="sm">
+            Evaluasi →
+          </a>
+        </div>
+      </div>
+    </template>
+  </aside>
+
+</div>
+{% else %}
+<div class="dex-list-card dex-empty-box">
+  <i data-lucide="search-x" style="width:34px;height:34px;color:var(--muted-foreground);"></i>
+  <h3>Belum ada vendor yang cocok dengan filter ini</h3>
+  <p>Coba ganti kata kunci, pilih kota lain, atau reset semua filter untuk menjelajahi ribuan vendor terkurasi.</p>
+  <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="resetAllFilters()">
+    Reset Semua Filter
+  </button>
+</div>
+{% endif %}

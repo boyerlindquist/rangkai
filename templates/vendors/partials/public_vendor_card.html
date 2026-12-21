@@ -1,0 +1,70 @@
+{% load humanize %}
+<article class="pd-vcard">
+  <div>
+    <div class="pd-vhead">
+      <h3 class="pd-vname">{{ dv.name }}</h3>
+      {% if dv.rating %}
+      <span class="pd-vrating tabular-nums">&#9733; {{ dv.rating }}{% if dv.review_count %} ({{ dv.review_count|intcomma }}){% endif %}</span>
+      {% endif %}
+    </div>
+    <div class="pd-vbadges">
+      <span class="pd-vb is-em">{{ dv.city_name }}</span>
+      <span class="pd-vb">{{ dv.get_category_display }}</span>
+      {% if dv.subsegment %}<span class="pd-vb">{{ dv.subsegment }}</span>{% endif %}
+      {% if dv.followers_label %}<span class="pd-vb">{{ dv.followers_label }}</span>{% endif %}
+    </div>
+    {% if dv.address %}
+    <p class="pd-vaddr">{{ dv.address|truncatechars:95 }}</p>
+    {% endif %}
+    {% if dv.description %}
+    <p class="pd-vdesc">{% if can_view_contacts %}{{ dv.description|truncatechars:135 }}{% else %}{{ dv.public_description|truncatechars:135 }}{% endif %}</p>
+    {% endif %}
+  </div>
+
+  <div class="pd-vfoot">
+    {% if can_view_contacts %}
+    <div class="pd-vcontacts">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        {% if dv.has_wa_mobile %}
+        <a href="{{ dv.wa_chat_url }}" target="_blank" rel="noopener noreferrer" style="color: #0f7a43; font-weight: 700; text-decoration: none;">Chat WA &#8599;</a>
+        {% elif dv.phone %}
+        <span style="color: var(--dir-muted); font-weight: 600;">{{ dv.phone }}</span>
+        {% endif %}
+        {% if dv.instagram_url %}
+        <a href="{{ dv.instagram_url }}" target="_blank" rel="noopener noreferrer" style="color: #0d5ea6; font-weight: 600; text-decoration: none;">@{{ dv.instagram_handle }}</a>
+        {% endif %}
+        {% if dv.external_url %}
+        <a href="{{ dv.external_url }}" target="_blank" rel="noopener noreferrer" style="color: var(--dir-muted); font-weight: 600; text-decoration: none;">{{ dv.external_label|default:"Maps" }} &#8599;</a>
+        {% endif %}
+      </div>
+      {% if has_workspace %}
+        {% if dv.pk in shortlisted_ids %}
+        <span style="font-size: 0.74rem; font-weight: 700; color: #166534; background: #dcfce7; padding: 3px 9px; border-radius: 999px;">&#10003; Di Shortlist</span>
+        {% else %}
+        <form method="post" action="{% url 'vendors:directory_shortlist' dv.pk %}" style="margin: 0;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" data-slot="button" data-variant="default" data-size="sm">+ Shortlist</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="pd-vcontacts">
+      {% if dv.masked_phone %}
+      <span class="pd-locked-pill">&#128274; WA: {{ dv.masked_phone }}</span>
+      {% endif %}
+      {% if dv.masked_instagram %}
+      <span class="pd-locked-pill">IG: {{ dv.masked_instagram }}</span>
+      {% endif %}
+    </div>
+    <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" class="pd-unlock-btn">
+      Buka Kontak WA 1-Klik &amp; Simpan Shortlist
+    </a>
+    {% endif %}
+
+    <button type="button" class="pd-claim-link" @click="openClaim('{{ dv.pk }}', '{{ dv.name|escapejs }}', 'claim')">
+      Pemilik vendor ini? Klaim / koreksi info
+    </button>
+  </div>
+</article>

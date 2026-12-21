@@ -4,9 +4,16 @@ Root URL Configuration for Smart Wedding Engine.
 from django.contrib import admin
 from django.urls import path, include
 from operations import views as operations_views
+from vendors import directory_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('sitemap.xml', directory_views.sitemap_xml, name='sitemap_xml'),
+    path('robots.txt', directory_views.robots_txt, name='robots_txt'),
+    path('direktori/', directory_views.public_directory_home, name='public_directory_home'),
+    path('direktori/claim/', directory_views.public_directory_claim, name='public_directory_claim'),
+    path('direktori/<slug:city_slug>/', directory_views.public_directory_listing, name='public_directory_city'),
+    path('direktori/<slug:city_slug>/<slug:category_slug>/', directory_views.public_directory_listing, name='public_directory_category'),
     path('', include('core.urls')),
     path('calendar/', operations_views.calendar_view, name='calendar'),
     path('notes/', operations_views.notes_view, name='notes'),

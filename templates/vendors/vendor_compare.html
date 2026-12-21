@@ -810,6 +810,83 @@
     .vw-slider-wrap { grid-column: 1 / 2; grid-row: 2 / 3; }
     .vw-input-wrap { grid-column: 2 / 4; grid-row: 2 / 3; }
   }
+
+  /* ── Curated Directory Drawer Styles ── */
+  .vs-drawer.is-wide { width: min(720px, 100vw); }
+  .vd-picker-inner { display: flex; flex-direction: column; gap: 14px; }
+  .vd-filters { display: flex; flex-direction: column; gap: 10px; }
+  .vd-filter-row { display: grid; grid-template-columns: 1.4fr 0.85fr 0.95fr; gap: 8px; }
+  @media (max-width: 640px) { .vd-filter-row { grid-template-columns: 1fr; } }
+  .vd-search-box {
+    display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 11px;
+    border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--background);
+  }
+  .vd-search-box input {
+    border: 0; background: transparent; width: 100%; font-size: 0.84rem;
+    color: var(--foreground); outline: none;
+  }
+  .vd-select {
+    height: 38px; padding: 0 10px; border-radius: var(--radius-md);
+    border: 1px solid var(--border); background: var(--background);
+    color: var(--foreground); font-size: 0.82rem; font-weight: 500;
+  }
+  .vd-sub-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vd-chip {
+    padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground);
+    cursor: pointer; transition: all 140ms ease;
+  }
+  .vd-chip:hover { color: var(--foreground); border-color: var(--primary); }
+  .vd-chip.is-active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .vd-meta-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 0.78rem; color: var(--muted-foreground);
+    padding: 6px 10px; border-radius: 8px; background: var(--muted);
+  }
+  .vd-wo-note { font-weight: 600; color: var(--primary); }
+  .vd-list { display: flex; flex-direction: column; gap: 10px; }
+  .vd-item {
+    border: 1px solid var(--border); border-radius: 14px; background: var(--card);
+    padding: 13px 15px; transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .vd-item:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+  .vd-item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .vd-item-title-wrap { min-width: 0; }
+  .vd-item-name { margin: 0; font-size: 0.93rem; font-weight: 700; color: var(--foreground); line-height: 1.3; }
+  .vd-item-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .vd-badge-city, .vd-badge-cat, .vd-badge-sub {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 600;
+  }
+  .vd-badge-city { background: color-mix(in srgb, var(--primary) 13%, var(--card)); color: var(--primary); }
+  .vd-badge-cat { background: var(--muted); color: var(--foreground); }
+  .vd-badge-sub { background: var(--muted); color: var(--muted-foreground); }
+  .vd-rating {
+    flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: #b45309;
+    background: #fef3c7; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .vd-rating small { font-weight: 500; opacity: 0.85; }
+  .vd-item-addr { margin: 7px 0 0; font-size: 0.76rem; color: var(--muted-foreground); }
+  .vd-item-desc { margin: 5px 0 0; font-size: 0.79rem; color: var(--foreground); opacity: 0.86; line-height: 1.4; }
+  .vd-item-foot {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle, var(--border));
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .vd-item-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; }
+  .vd-link-wa { color: #0f7a43; font-weight: 700; text-decoration: none; }
+  .vd-link-wa:hover { text-decoration: underline; }
+  .vd-link-ig { color: #0d5ea6; font-weight: 600; text-decoration: none; }
+  .vd-link-ig:hover { text-decoration: underline; }
+  .vd-link-ext { color: var(--muted-foreground); font-weight: 600; text-decoration: none; }
+  .vd-link-ext:hover { color: var(--foreground); }
+  .vd-link-muted { color: var(--muted-foreground); font-weight: 500; }
+  .vd-added-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
+    border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+    background: #dcfce7; color: #166534;
+  }
+  .vd-pager { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+  .vd-empty { text-align: center; padding: 36px 16px; border: 1px dashed var(--border); border-radius: 12px; }
 </style>
 
 <div class="bento-page"
@@ -817,6 +894,9 @@
        sheetOpen: false,
        sheetMode: 'add',
        sheetLoading: false,
+       dirOpen: false,
+       dirDirty: false,
+       dirLoaded: false,
        showWeights: false,
        activeCategory: '{{ category_filter|default:''|escapejs }}',
        groupKeys: [{% for grp in vendor_group_list %}'{{ grp.key|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}],
@@ -825,8 +905,27 @@
        init() {
          document.body.style.overflow = '';
          this.$watch('sheetOpen', (val) => {
-           document.body.style.overflow = val ? 'hidden' : '';
+           document.body.style.overflow = (val || this.dirOpen) ? 'hidden' : '';
          });
+         this.$watch('dirOpen', (val) => {
+           document.body.style.overflow = (val || this.sheetOpen) ? 'hidden' : '';
+         });
+       },
+       openDirectory() {
+         this.showWeights = false;
+         this.sheetOpen = false;
+         this.dirOpen = true;
+         if (!this.dirLoaded && window.htmx) {
+           this.dirLoaded = true;
+           const catParam = this.activeCategory ? ('?category=' + encodeURIComponent(this.activeCategory)) : '';
+           window.htmx.ajax('GET', '{% url 'vendors:directory_picker' %}' + catParam, { target: '#vendor-directory-body', swap: 'innerHTML' });
+         }
+       },
+       closeDirectory() {
+         this.dirOpen = false;
+         if (this.dirDirty) {
+           window.location.reload();
+         }
        },
        selectCategory(key) {
          this.activeCategory = key;
@@ -864,7 +963,8 @@
      }"
      @vendor-sheet:open-edit.window="openEdit()"
      @vendor-sheet:close.window="closeSheet()"
-     @keydown.escape.window="if(sheetOpen) closeSheet()">
+     @vendor-directory-added.window="dirDirty = true"
+     @keydown.escape.window="if(dirOpen) closeDirectory(); else if(sheetOpen) closeSheet()">
   <div class="dash-stack">
 
     <!-- Soft Tactile Bento Header -->
@@ -877,6 +977,16 @@
       </div>
       {% if not is_crew %}
       <div class="bento-actions">
+        {% if directory_total_count %}
+        <a href="{% url 'vendors:directory_explore' %}"
+           data-slot="button"
+           data-variant="secondary"
+           data-size="sm"
+           title="Cari dari {{ directory_total_count|intcomma }} vendor terkurasi dan masukkan ke shortlist 1 klik">
+          <i data-lucide="database"></i>
+          <span>{% if wo_brand %}Katalog Referensi{% else %}Direktori Vendor{% endif %} ({{ directory_total_count|intcomma }})</span>
+        </a>
+        {% endif %}
         <button type="button"
                 data-slot="button"
                 :data-variant="showWeights ? 'secondary' : 'outline'"
@@ -1254,10 +1364,18 @@
         <p class="cl-empty-title" x-text="activeCategory ? ('Belum ada kandidat vendor di kategori ' + (categoryLabels[activeCategory] || '')) : 'Belum ada kandidat vendor'"></p>
         <p class="cl-empty-sub">Tambahkan kandidat vendor untuk mulai membandingkan harga, kualitas, fasilitas, dan reputasi.</p>
         {% if not is_crew %}
-        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAdd(activeCategory)">
-          <i data-lucide="plus"></i>
-          <span>Tambah Vendor</span>
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;">
+          {% if directory_total_count %}
+          <a href="{% url 'vendors:directory_explore' %}" data-slot="button" data-variant="default" data-size="sm">
+            <i data-lucide="database"></i>
+            <span>Cari dari {{ directory_total_count|intcomma }} Vendor Terkurasi</span>
+          </a>
+          {% endif %}
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="openAdd(activeCategory)">
+            <i data-lucide="plus"></i>
+            <span>Input Manual</span>
+          </button>
+        </div>
         {% endif %}
       </div>
     </div>
@@ -1303,6 +1421,50 @@
            class="vs-pane"
            x-show="!sheetLoading"
            @htmx:after-swap="sheetLoading = false; $nextTick(() => $el.querySelector('input[name=\'name\']')?.focus())">
+      </div>
+    </div>
+  </aside>
+  <!-- Wide Slide-Over Drawer: Curated Directory Explorer -->
+  <div class="vs-backdrop"
+       x-show="dirOpen"
+       x-transition.opacity.duration.200ms
+       x-cloak
+       @click="closeDirectory()"
+       aria-hidden="true"></div>
+
+  <aside class="vs-drawer is-wide"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Jelajah Direktori Vendor Terkurasi"
+         x-show="dirOpen"
+         x-transition:enter="vs-enter"
+         x-transition:enter-start="vs-enter-start"
+         x-transition:enter-end="vs-enter-end"
+         x-transition:leave="vs-leave"
+         x-transition:leave-start="vs-leave-start"
+         x-transition:leave-end="vs-leave-end"
+         x-cloak>
+    <div class="vs-shell">
+      <div class="vs-header">
+        <div class="vs-header-text">
+          <h2 class="vs-title">{% if wo_brand %}Katalog Referensi Vendor{% else %}Direktori Vendor Terkurasi{% endif %}</h2>
+          <p class="vs-subtitle">Pilih vendor dari 6 kota besar, chat WA 1-klik, atau masukkan langsung ke shortlist untuk di-scoring.</p>
+        </div>
+        <button type="button" class="vs-close-btn" @click="closeDirectory()" aria-label="Tutup direktori">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+      <div id="vendor-directory-body" class="vs-body" style="gap: 14px; padding-top: 16px;">
+        <div class="vs-loading">
+          <div class="vs-spinner"></div>
+          <span>Memuat ribuan vendor terkurasi...</span>
+        </div>
+      </div>
+      <div style="padding: 12px 20px; border-top: 1px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <span style="font-size: 0.78rem; color: var(--muted-foreground);" x-text="dirDirty ? 'Vendor baru ditambahkan! Klik Selesai untuk melihat shortlist.' : 'Klik tombol + Shortlist pada vendor pilihanmu.'"></span>
+        <button type="button" data-slot="button" :data-variant="dirDirty ? 'default' : 'outline'" data-size="sm" @click="closeDirectory()">
+          <span x-text="dirDirty ? 'Selesai & Lihat Shortlist' : 'Tutup'"></span>
+        </button>
       </div>
     </div>
   </aside>
