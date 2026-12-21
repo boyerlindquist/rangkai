@@ -12,19 +12,35 @@
 {% if subsegments %}
 <div class="dex-sub-row">
   <div class="dex-sub-chips" aria-label="Filter segmen layanan">
-    <button type="button"
-            class="dex-sub-chip {% if not selected_subsegment %}is-active{% endif %}"
-            @click="applyFilter({ subsegment: '' })">
-      Semua Tipe
-    </button>
-    {% for seg in subsegments %}
-    <button type="button"
-            class="dex-sub-chip {% if selected_subsegment == seg.subsegment %}is-active{% endif %}"
-            @click="applyFilter({ subsegment: '{{ seg.subsegment|escapejs }}' })">
-      <span>{{ seg.subsegment }}</span>
-      <span class="cnt">{{ seg.c }}</span>
-    </button>
-    {% endfor %}
+    <div class="dex-sub-lane">
+      <button type="button"
+              class="dex-sub-chip {% if not selected_subsegment %}is-active{% endif %}"
+              @click="applyFilter({ subsegment: '' })">
+        Semua Tipe
+      </button>
+      {% for seg in subsegments %}
+      {% if forloop.counter|divisibleby:2 %}
+      <button type="button"
+              class="dex-sub-chip {% if selected_subsegment == seg.subsegment %}is-active{% endif %}"
+              @click="applyFilter({ subsegment: '{{ seg.subsegment|escapejs }}' })">
+        <span>{{ seg.subsegment }}</span>
+        <span class="cnt">{{ seg.c }}</span>
+      </button>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="dex-sub-lane">
+      {% for seg in subsegments %}
+      {% if not forloop.counter|divisibleby:2 %}
+      <button type="button"
+              class="dex-sub-chip {% if selected_subsegment == seg.subsegment %}is-active{% endif %}"
+              @click="applyFilter({ subsegment: '{{ seg.subsegment|escapejs }}' })">
+        <span>{{ seg.subsegment }}</span>
+        <span class="cnt">{{ seg.c }}</span>
+      </button>
+      {% endif %}
+      {% endfor %}
+    </div>
   </div>
 </div>
 {% endif %}
