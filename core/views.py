@@ -310,7 +310,7 @@ def _get_landing_directory_showcase():
     """
     from django.core.cache import cache
     from vendors.models import DirectoryVendor
-    from vendors.directory_views import CITY_META, CATEGORY_NAV_LIST
+    from vendors.directory_views import CITY_META, CATEGORY_NAV_LIST, CLICKY_STORE_URL
 
     def _fmt_id(n):
         return f"{int(n or 0):,}".replace(",", ".")
@@ -321,7 +321,7 @@ def _get_landing_directory_showcase():
 
     base_qs = DirectoryVendor.objects.filter(is_active=True)
     total_vendors = base_qs.count()
-    cache_key = f"lp_dir_showcase_v5_{total_vendors}"
+    cache_key = f"lp_dir_showcase_v6_{total_vendors}"
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
@@ -489,6 +489,7 @@ def _get_landing_directory_showcase():
             'pin_display': _fmt_id(_round_floor(r['pin_count'], 10)),
             'venue_count': r['venue_count'],
             'url': reverse('public_directory_city', kwargs={'city_slug': slug}),
+            'clicky_url': meta.get('clicky_url') or CLICKY_STORE_URL,
             'center': [round(c_lng, 5), round(c_lat, 5)],
             'categories': cat_data,
             'pins': _sample_real_coords(raw_coords_by_city.get(slug, []), c_lat, c_lng, limit=55),

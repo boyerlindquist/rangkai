@@ -39,7 +39,13 @@
   <div class="pd-sec-head">
     <div>
       <h2>Hasil Pencarian "{{ search_q }}"</h2>
-      <p>Ditemukan {{ search_results.paginator.count|intcomma }} vendor terkurasi lintas kota.</p>
+      <p>
+        {% if is_teaser_locked %}
+        Menampilkan {{ search_results.object_list|length }} contoh teratas dari {{ search_total_count|intcomma }} vendor lintas kota.
+        {% else %}
+        Ditemukan {{ search_total_count|intcomma }} vendor terkurasi lintas kota.
+        {% endif %}
+      </p>
     </div>
     <a href="{% url 'public_directory_home' %}" data-slot="button" data-variant="outline" data-size="sm">Reset Pencarian</a>
   </div>
@@ -50,7 +56,17 @@
     {% endfor %}
   </div>
 
-  {% if search_results.has_other_pages %}
+  {% if is_teaser_locked and search_locked_remaining > 0 %}
+  <div style="margin-top: 18px; padding: 20px; border-radius: 16px; border: 1px solid rgba(16, 122, 87, 0.22); background: #f3faf6; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+    <div style="font-size: 0.88rem; color: var(--dir-ink);">
+      <strong>+{{ search_locked_remaining|intcomma }} hasil lainnya terkunci.</strong> Buka semua data + kontak WA 1-klik di workspace atau beli versi Excel-nya di Clicky.
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="{% url 'core:checkout' %}?plan=wedding_owner" class="pd-hero-btn" style="padding: 9px 14px; font-size: 0.82rem; text-decoration: none;">Buka Workspace (Rp 99rb)</a>
+      <a href="{{ clicky_store_url }}" target="_blank" rel="noopener noreferrer" style="padding: 9px 14px; border-radius: 10px; border: 1.5px solid rgba(16, 122, 87, 0.35); background: #ffffff; color: #0e6f4f; font-size: 0.82rem; font-weight: 700; text-decoration: none;">Beli Excel di Clicky &#8599;</a>
+    </div>
+  </div>
+  {% elif not is_teaser_locked and search_results.has_other_pages %}
   <div class="pd-pager">
     {% if search_results.has_previous %}
     <a href="?q={{ search_q|urlencode }}&page={{ search_results.previous_page_number }}">&larr; Sebelumnya</a>
@@ -119,7 +135,8 @@
     {% if user.is_authenticated %}
     <a href="{% url 'vendors:compare' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Buka Shortlist Vendor</a>
     {% else %}
-    <a href="{% url 'core:register' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Mulai Pakai Rangkai.click</a>
+    <a href="{% url 'core:checkout' %}?plan=wedding_owner" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Mulai Pakai Rangkai (Rp 99rb)</a>
+    <a href="{{ clicky_store_url }}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.32); color: #ffffff; font-size: 0.86rem; font-weight: 700; text-decoration: none;">Beli Versi Excel di Clicky &#8599;</a>
     {% endif %}
   </div>
 </section>

@@ -21,6 +21,9 @@ from vendors.models import DirectoryClaimRequest, DirectoryVendor, VendorCandida
 from vendors.views import _get_workspace_weights
 
 
+CLICKY_STORE_URL = 'https://clicky.id/eigenstudio'
+PUBLIC_TEASER_LIMIT = 6
+
 CITY_META = {
     'bandung': {
         'name': 'Bandung',
@@ -29,6 +32,7 @@ CITY_META = {
         'market_tip': 'Cek Plan B hujan untuk venue outdoor Lembang/Dago & jam curfew sound system malam.',
         'lat': -6.9175,
         'lng': 107.6191,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-bandung',
     },
     'jakarta': {
         'name': 'Jakarta',
@@ -37,6 +41,7 @@ CITY_META = {
         'market_tip': 'Pastikan kebijakan biaya rekanan (corkage) gedung Rp 5-15 jt sebelum DP.',
         'lat': -6.2088,
         'lng': 106.8456,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-jakarta',
     },
     'surabaya': {
         'name': 'Surabaya',
@@ -45,6 +50,7 @@ CITY_META = {
         'market_tip': 'Untuk acara siang semi-outdoor, pastikan tersedia AC standing atau jadwal sore-malam.',
         'lat': -7.2575,
         'lng': 112.7521,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-surabaya',
     },
     'yogyakarta': {
         'name': 'Yogyakarta',
@@ -53,6 +59,7 @@ CITY_META = {
         'market_tip': 'Cek kapasitas parkir bus tamu luar kota & genset cadangan untuk venue Joglo/Kaliurang.',
         'lat': -7.7956,
         'lng': 110.3695,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-yogyakarta',
     },
     'bali': {
         'name': 'Bali',
@@ -61,6 +68,7 @@ CITY_META = {
         'market_tip': 'Wajib tanyakan Biaya Banjar (Rp 3-10 jt), pajak ++21%, curfew musik WITA & min. stay villa.',
         'lat': -8.6705,
         'lng': 115.2126,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-bali',
     },
     'pekanbaru': {
         'name': 'Pekanbaru',
@@ -69,6 +77,7 @@ CITY_META = {
         'market_tip': 'Cek Plan B hujan untuk venue taman/outdoor & konfirmasi katering luar (corkage).',
         'lat': 0.5071,
         'lng': 101.4478,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-pekanbaru',
     },
     'bogor': {
         'name': 'Bogor',
@@ -77,6 +86,7 @@ CITY_META = {
         'market_tip': 'Bogor & Puncak rawan hujan sore: siapkan Plan B tenda transparan/semi-indoor & cek jadwal ganjil-genap Puncak akhir pekan.',
         'lat': -6.5971,
         'lng': 106.8060,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-bogor',
     },
     'bekasi': {
         'name': 'Bekasi',
@@ -85,6 +95,7 @@ CITY_META = {
         'market_tip': 'Cek akses tol & kapasitas parkir di koridor Summarecon/Kalimalang/Jatiasih serta biaya rekanan katering (corkage) sebelum DP.',
         'lat': -6.2383,
         'lng': 106.9756,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-bekasi',
     },
     'tangerang': {
         'name': 'Tangerang',
@@ -93,6 +104,7 @@ CITY_META = {
         'market_tip': 'Koridor BSD, Serpong & Bintaro kaya opsi glasshouse dan hotel 4-5*: wajib tanya biaya charge vendor non-rekanan & pajak ++21%.',
         'lat': -6.2442,
         'lng': 106.6525,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-tangerang',
     },
     'depok': {
         'name': 'Depok',
@@ -101,6 +113,7 @@ CITY_META = {
         'market_tip': 'Sawangan & Cinere banyak venue taman/pendopo asri berharga ramah; untuk koridor Margonda perhatikan kemacetan akhir pekan & slot parkir.',
         'lat': -6.4025,
         'lng': 106.7942,
+        'clicky_url': 'https://clicky.id/eigenstudio/data-vendor-depok',
     },
 }
 
@@ -492,16 +505,24 @@ def public_directory_home(request):
     cities = _get_available_cities()
     total_vendors = sum(c['total'] for c in cities)
     total_wa = sum(c['wa_count'] for c in cities)
+    viewer = _public_viewer_context(request)
+    is_teaser_locked = not viewer['can_view_contacts']
 
     search_results = None
+    search_total_count = 0
     if q:
         qs = _apply_directory_filters(DirectoryVendor.objects.filter(is_active=True), q=q)
-        paginator = Paginator(qs, 24)
-        search_results = paginator.get_page(request.GET.get('page', '1'))
+        search_total_count = qs.count()
+        if is_teaser_locked:
+            paginator = Paginator(list(qs[:PUBLIC_TEASER_LIMIT]), PUBLIC_TEASER_LIMIT)
+            search_results = paginator.get_page(1)
+        else:
+            paginator = Paginator(qs, 24)
+            search_results = paginator.get_page(request.GET.get('page', '1'))
 
     featured_venues = list(
         DirectoryVendor.objects.filter(is_active=True, category='venue', is_featured=True)
-        .order_by('-rating', '-review_count')[:12]
+        .order_by('-rating', '-review_count')[:6 if is_teaser_locked else 12]
     )
 
     ctx = {
@@ -511,14 +532,18 @@ def public_directory_home(request):
         'total_wa': total_wa,
         'search_q': q,
         'search_results': search_results,
+        'search_total_count': search_total_count,
+        'search_locked_remaining': max(0, search_total_count - PUBLIC_TEASER_LIMIT) if is_teaser_locked else 0,
+        'is_teaser_locked': is_teaser_locked,
+        'clicky_store_url': CLICKY_STORE_URL,
         'featured_venues': featured_venues,
-        'seo_title': f'Direktori {total_vendors:,}+ Vendor Wedding Indonesia 2026 | Rangkai.click',
+        'seo_title': f'Data {total_vendors:,}+ Vendor Wedding Indonesia 2026 | Rangkai.click',
         'seo_desc': (
             f'Cari {total_vendors:,}+ vendor pernikahan terkurasi di Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi), '
             'Bandung, Surabaya, Yogyakarta, Bali & Pekanbaru. Venue, catering, dekorasi, MUA, foto/video & WO.'
         ),
         'canonical_path': '/direktori/',
-        **_public_viewer_context(request),
+        **viewer,
     }
     return render(request, 'vendors/public_directory_home.html', ctx)
 
@@ -565,6 +590,9 @@ def public_directory_listing(request, city_slug, category_slug=''):
         .order_by('-c')[:10]
     )
 
+    viewer = _public_viewer_context(request)
+    is_teaser_locked = not viewer['can_view_contacts']
+
     qs = _apply_directory_filters(
         base_city_qs,
         q=q,
@@ -572,22 +600,31 @@ def public_directory_listing(request, city_slug, category_slug=''):
         subsegment=subsegment,
         sort=sort,
     )
-    paginator = Paginator(qs, 24)
-    page_obj = paginator.get_page(request.GET.get('page', '1'))
+    total_matching_count = qs.count()
+    if is_teaser_locked:
+        # Anti-leak SEO teaser: show max 6 top sample vendors & disable pagination for guests
+        paginator = Paginator(list(qs[:PUBLIC_TEASER_LIMIT]), PUBLIC_TEASER_LIMIT)
+        page_obj = paginator.get_page(1)
+        locked_remaining_count = max(0, total_matching_count - len(page_obj.object_list))
+    else:
+        paginator = Paginator(qs, 24)
+        page_obj = paginator.get_page(request.GET.get('page', '1'))
+        locked_remaining_count = 0
 
     city_total = base_city_qs.count()
+    city_clicky_url = meta.get('clicky_url') or CLICKY_STORE_URL
     if cat_label:
-        seo_title = f'{paginator.count} {cat_label} Wedding {city_name} 2026 | Rangkai.click'
+        seo_title = f'{total_matching_count} {cat_label} Wedding {city_name} 2026 | Rangkai.click'
         seo_desc = (
-            f'Daftar {paginator.count} vendor {cat_label} pernikahan terkurasi di {meta.get("area", city_name)}. '
+            f'Daftar {total_matching_count} vendor {cat_label} pernikahan terkurasi di {meta.get("area", city_name)}. '
             'Lengkap dengan rating Google Maps, segmen layanan, kontak aktif & simpan shortlist.'
         )
         canonical_path = f'/direktori/{city_slug}/{category_slug}/'
     else:
         seo_title = f'{city_total}+ Vendor Wedding {city_name} 2026 (Venue, Catering, Dekor, MUA, WO) | Rangkai.click'
         seo_desc = (
-            f'Direktori {city_total}+ vendor pernikahan terkurasi di {meta.get("area", city_name)}. '
-            f'{meta.get("tagline", "")}. Bandingkan & simpan shortlist gratis di Rangkai.click.'
+            f'Data {city_total}+ vendor pernikahan terkurasi di {meta.get("area", city_name)}. '
+            f'{meta.get("tagline", "")}. Akses lengkap di Rangkai.click atau versi Excel.'
         )
         canonical_path = f'/direktori/{city_slug}/'
 
@@ -598,6 +635,11 @@ def public_directory_listing(request, city_slug, category_slug=''):
         'city_tagline': meta.get('tagline', ''),
         'city_tip': meta.get('market_tip', ''),
         'city_total': city_total,
+        'city_clicky_url': city_clicky_url,
+        'clicky_store_url': CLICKY_STORE_URL,
+        'is_teaser_locked': is_teaser_locked,
+        'total_matching_count': total_matching_count,
+        'locked_remaining_count': locked_remaining_count,
         'active_cat_code': cat_code,
         'active_cat_slug': category_slug,
         'active_cat_label': cat_label,
@@ -611,7 +653,7 @@ def public_directory_listing(request, city_slug, category_slug=''):
         'seo_title': seo_title,
         'seo_desc': seo_desc,
         'canonical_path': canonical_path,
-        **_public_viewer_context(request),
+        **viewer,
     }
     return render(request, 'vendors/public_directory_city.html', ctx)
 

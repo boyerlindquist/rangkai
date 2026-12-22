@@ -3626,10 +3626,11 @@
                     </p>
                     <div class="lp-dir-lock-actions">
                       <a href="#harga" data-slot="button" data-variant="default" data-size="sm">
-                        Buka Akses di Workspace <i data-lucide="arrow-right"></i>
+                        Buka Semua + App (Rp 99rb) <i data-lucide="arrow-right"></i>
                       </a>
-                      <a :href="activeCityObj ? activeCityObj.url : '{% url 'public_directory_home' %}'" data-slot="button" data-variant="outline" data-size="sm">
-                        <span x-text="'Lihat Data Vendor ' + (activeCityObj ? activeCityObj.name : '')"></span>
+                      <a :href="activeCityObj ? activeCityObj.clicky_url : 'https://clicky.id/eigenstudio'" target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
+                        <span x-text="'Beli Excel ' + (activeCityObj ? activeCityObj.name : '') + ' di Clicky'"></span>
+                        <i data-lucide="arrow-up-right"></i>
                       </a>
                     </div>
                   </div>

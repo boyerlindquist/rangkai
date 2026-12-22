@@ -11,7 +11,7 @@
   "url": "https://rangkai.click{{ canonical_path }}",
   "mainEntity": {
     "@type": "ItemList",
-    "numberOfItems": {{ page_obj.paginator.count }},
+    "numberOfItems": {{ total_matching_count }},
     "itemListElement": [
       {% for dv in page_obj.object_list %}
       {
@@ -44,7 +44,7 @@
   <span class="pd-eyebrow">{{ city_area }} &middot; Edisi 2026</span>
   <h1>
     {% if active_cat_label %}
-      {{ page_obj.paginator.count|intcomma }} {{ active_cat_label }} Wedding {{ city_name }}
+      {{ total_matching_count|intcomma }} {{ active_cat_label }} Wedding {{ city_name }}
     {% else %}
       {{ city_total|intcomma }}+ Vendor Wedding {{ city_name }}
     {% endif %}
@@ -96,8 +96,12 @@
 <!-- Listing Grid -->
 {% if page_obj.object_list %}
 <div style="font-size: 0.82rem; color: var(--dir-muted); margin-bottom: 14px;" class="tabular-nums">
-  Menampilkan <strong>{{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</strong> dari <strong>{{ page_obj.paginator.count|intcomma }}</strong> vendor
-  {% if not can_view_contacts %}&middot; <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" style="color: var(--dir-emerald-2); font-weight: 700;">Masuk untuk buka seluruh kontak WA 1-klik</a>{% endif %}
+  {% if is_teaser_locked %}
+  Menampilkan <strong>{{ page_obj.object_list|length }} contoh teratas</strong> dari <strong>{{ total_matching_count|intcomma }}</strong> vendor
+  &middot; <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" style="color: var(--dir-emerald-2); font-weight: 700;">Masuk untuk buka seluruh daftar &amp; WA 1-klik</a>
+  {% else %}
+  Menampilkan <strong>{{ page_obj.start_index }}&ndash;{{ page_obj.end_index }}</strong> dari <strong>{{ total_matching_count|intcomma }}</strong> vendor
+  {% endif %}
 </div>
 
 <div class="pd-vendor-grid">
@@ -106,7 +110,27 @@
   {% endfor %}
 </div>
 
-{% if page_obj.has_other_pages %}
+{% if is_teaser_locked and locked_remaining_count > 0 %}
+<section style="margin-top: 24px; padding: 28px 24px; border-radius: 20px; border: 1px solid rgba(16, 122, 87, 0.22); background: linear-gradient(180deg, #ffffff 0%, #f3faf6 100%); box-shadow: 0 10px 30px -12px rgba(11, 59, 43, 0.14); text-align: center;">
+  <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(16, 122, 87, 0.10); color: #0e6f4f; font-size: 0.78rem; font-weight: 700; margin-bottom: 10px;">
+    +{{ locked_remaining_count|intcomma }} vendor lainnya di {{ city_name }} terkunci
+  </div>
+  <h2 style="margin: 0 0 8px; font-size: 1.3rem; color: var(--dir-ink); letter-spacing: -0.02em;">
+    Buka Daftar Lengkap {{ city_name }} + Kontak WA 1-Klik &amp; Peta
+  </h2>
+  <p style="margin: 0 auto 18px; max-width: 58ch; font-size: 0.88rem; color: var(--dir-muted); line-height: 1.55;">
+    Pilih akses penuh <strong>5.500+ vendor di 10 kota + seluruh workspace wedding planner</strong> di Rangkai.click (Rp 99rb sekali bayar), atau beli <strong>file Excel data vendor {{ city_name }} saja</strong> langsung di Clicky.
+  </p>
+  <div style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
+    <a href="{% url 'core:checkout' %}?plan=wedding_owner" class="pd-hero-btn" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+      Buka Semua 5.500+ Vendor + App (Rp 99rb) &rarr;
+    </a>
+    <a href="{{ city_clicky_url }}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; padding: 11px 18px; border-radius: 12px; border: 1.5px solid rgba(16, 122, 87, 0.35); background: #ffffff; color: #0e6f4f; font-size: 0.88rem; font-weight: 700; text-decoration: none;">
+      Cuma Butuh Excel {{ city_name }}? Beli di Clicky &#8599;
+    </a>
+  </div>
+</section>
+{% elif not is_teaser_locked and page_obj.has_other_pages %}
 <div class="pd-pager">
   {% if page_obj.has_previous %}
   <a href="?page={{ page_obj.previous_page_number }}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}{% if active_subsegment %}&segmen={{ active_subsegment|urlencode }}{% endif %}{% if active_sort != 'curated' %}&sort={{ active_sort|urlencode }}{% endif %}">&larr; Sebelumnya</a>
@@ -135,7 +159,8 @@
     {% if user.is_authenticated %}
     <a href="{% url 'vendors:compare' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Buka Shortlist Vendor</a>
     {% else %}
-    <a href="{% url 'core:register' %}" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Daftar &amp; Simpan Shortlist</a>
+    <a href="{% url 'core:checkout' %}?plan=wedding_owner" class="pd-hero-btn" style="display: inline-flex; align-items: center; text-decoration: none;">Aktifkan Workspace (Rp 99rb)</a>
+    <a href="{{ city_clicky_url }}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.32); color: #ffffff; font-size: 0.86rem; font-weight: 700; text-decoration: none;">Beli Excel {{ city_name }} di Clicky &#8599;</a>
     {% endif %}
   </div>
 </section>
