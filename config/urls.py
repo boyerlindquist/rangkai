@@ -2,12 +2,22 @@
 Root URL Configuration for Smart Wedding Engine.
 """
 from django.contrib import admin
+from django.http import HttpResponse
 from django.urls import path, include
 from operations import views as operations_views
 from vendors import directory_views
 
+
+def google_site_verification_file(request):
+    return HttpResponse(
+        'google-site-verification: google10b8018b0dd3e1b2.html',
+        content_type='text/html; charset=utf-8',
+    )
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('google10b8018b0dd3e1b2.html', google_site_verification_file, name='google_site_verification'),
     path('sitemap.xml', directory_views.sitemap_xml, name='sitemap_xml'),
     path('robots.txt', directory_views.robots_txt, name='robots_txt'),
     path('direktori/', directory_views.public_directory_home, name='public_directory_home'),
