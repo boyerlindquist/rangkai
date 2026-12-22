@@ -2130,15 +2130,20 @@
   .lp-dir-metrics-inline {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
     flex-wrap: wrap;
-    padding: 10px 16px;
-    border-radius: 12px;
+    padding: 10px 18px;
+    border-radius: 9999px;
     background: var(--card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--shadow-bento);
     font-size: 0.82rem;
     color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
+  }
+
+  [data-theme="dark"] .lp-dir-metrics-inline {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-bento);
   }
 
   .lp-dir-metrics-inline strong {
@@ -2156,13 +2161,24 @@
 
   .lp-dir-shell {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: var(--shadow-bento);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl, 20px);
+    padding: 24px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 2px 6px rgba(15, 23, 42, 0.035),
+      0 14px 36px -14px rgba(15, 23, 42, 0.08),
+      0 0 0 1px rgba(15, 23, 42, 0.045);
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  [data-theme="dark"] .lp-dir-shell {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 14px 36px -12px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(255, 255, 255, 0.07);
   }
 
   .lp-dir-pills-row {
@@ -2170,6 +2186,14 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--background);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.055), inset 0 0 0 1px var(--border-subtle);
+  }
+
+  [data-theme="dark"] .lp-dir-pills-row {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
 
   .lp-dir-city-btn {
@@ -2177,54 +2201,75 @@
     align-items: center;
     gap: 4px;
     padding: 6px 9px;
-    border-radius: 9999px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: var(--card);
     color: var(--foreground);
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.05);
+    transition: transform 140ms var(--ease-out, ease), background 150ms ease, color 150ms ease, box-shadow 160ms ease;
+  }
+
+  [data-theme="dark"] .lp-dir-city-btn {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 
   .lp-dir-city-btn:hover {
-    border-color: var(--primary-border);
     color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 10px -4px rgba(16, 122, 87, 0.22), 0 0 0 1px var(--primary-border);
+  }
+
+  .lp-dir-city-btn:active {
+    transform: translateY(0.5px) scale(0.985);
   }
 
   .lp-dir-city-btn.is-active {
-    background: var(--primary);
-    border-color: var(--primary);
+    background: var(--primary-gradient, linear-gradient(180deg, #18956b 0%, #0e6f4f 100%));
+    border-color: transparent;
     color: var(--primary-foreground);
-    box-shadow: 0 6px 16px -8px rgba(18, 110, 81, 0.5);
+    box-shadow: var(--primary-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(14, 111, 79, 0.28));
+  }
+
+  .lp-dir-city-btn.is-active:hover {
+    color: var(--primary-foreground);
+    box-shadow: var(--primary-shadow-hover, inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 12px rgba(14, 111, 79, 0.36));
   }
 
   .lp-dir-city-cnt {
     font-family: var(--font-mono);
     font-size: 0.72rem;
     font-weight: 600;
-    opacity: 0.75;
+    opacity: 0.72;
     font-variant-numeric: tabular-nums;
   }
 
   .lp-dir-city-btn.is-active .lp-dir-city-cnt {
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
   .lp-dir-cat-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border-subtle);
+    padding: 5px;
+    border-radius: 13px;
+    background: var(--muted);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.045);
+  }
+
+  [data-theme="dark"] .lp-dir-cat-row {
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
   }
 
   .lp-dir-cat-btn {
-    padding: 5px 9px;
-    border-radius: 8px;
+    padding: 5px 10px;
+    border-radius: 9px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--muted-foreground);
@@ -2233,48 +2278,79 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 150ms ease, transform 120ms ease;
   }
 
   .lp-dir-cat-btn:hover {
     color: var(--foreground);
-    background: var(--muted);
+    background: color-mix(in srgb, var(--card) 65%, transparent);
+  }
+
+  .lp-dir-cat-btn:active {
+    transform: translateY(0.5px);
   }
 
   .lp-dir-cat-btn.is-active {
-    background: var(--primary-soft);
+    background: var(--card);
     color: var(--primary);
-    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(15, 23, 42, 0.07), 0 0 0 1px var(--primary-border);
+  }
+
+  [data-theme="dark"] .lp-dir-cat-btn.is-active {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--primary-border);
   }
 
   .lp-dir-stage {
     display: grid;
     grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
-    gap: 20px;
+    gap: 18px;
     align-items: stretch;
   }
 
   .lp-dir-list-col {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
   }
 
   .lp-dir-row {
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    padding: 15px 18px;
+    border-radius: 16px;
+    border: 1px solid transparent;
+    background: linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--background) 55%, var(--card)) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 2px 8px -2px rgba(15, 23, 42, 0.05),
+      0 0 0 1px rgba(15, 23, 42, 0.06);
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
-    transition: border-color 150ms ease;
+    transition: transform 180ms var(--ease-out, ease), box-shadow 180ms ease;
+  }
+
+  [data-theme="dark"] .lp-dir-row {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff 3%) 0%, var(--background) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 4px 12px -4px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.07);
   }
 
   .lp-dir-row:hover {
-    border-color: var(--primary-border);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 8px 20px -8px rgba(16, 122, 87, 0.18),
+      0 0 0 1px var(--primary-border);
+  }
+
+  [data-theme="dark"] .lp-dir-row:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 10px 24px -8px rgba(0, 0, 0, 0.65),
+      0 0 0 1px var(--primary-border);
   }
 
   .lp-dir-row-main {
@@ -2362,13 +2438,18 @@
   .lp-dir-locked-zone {
     position: relative;
     min-height: 236px;
-    border-radius: 12px;
+    border-radius: 16px;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     background: var(--background);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.055);
     display: flex;
     flex-direction: column;
     justify-content: center;
+  }
+
+  [data-theme="dark"] .lp-dir-locked-zone {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 
   .lp-dir-blur-rows {
@@ -2412,17 +2493,27 @@
     max-width: 440px;
     width: 100%;
     text-align: center;
-    padding: 16px 20px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--card) 94%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--border);
-    box-shadow: 0 12px 30px -12px rgba(9, 9, 11, 0.16);
+    padding: 18px 22px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--card) 95%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid transparent;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 14px 34px -10px rgba(15, 23, 42, 0.16),
+      0 0 0 1px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
+  }
+
+  [data-theme="dark"] .lp-dir-lock-card {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 16px 38px -10px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(255, 255, 255, 0.09);
   }
 
   .lp-dir-lock-title {
@@ -2457,11 +2548,12 @@
     flex-wrap: wrap;
   }
 
-  /* Right Column: City Vector Pin Map Preview & Local Tip */
+  /* Right Column: Soft Tactile Map Card & Local Tip */
   .lp-dir-side-col {
-    border-radius: 14px;
-    border: 1px solid var(--border);
+    border-radius: 18px;
+    border: 1px solid transparent;
     background: var(--background);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.055);
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -2469,12 +2561,17 @@
     gap: 14px;
   }
 
+  [data-theme="dark"] .lp-dir-side-col {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
   .lp-dir-map-canvas {
     position: relative;
     height: 215px;
-    border-radius: 11px;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
+    box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(15, 23, 42, 0.07);
     background: var(--muted);
   }
 
@@ -2564,10 +2661,15 @@
   }
 
   .lp-dir-side-stat {
-    padding: 9px 10px;
-    border-radius: 10px;
+    padding: 10px 11px;
+    border-radius: 12px;
     background: var(--card);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(15, 23, 42, 0.045), 0 0 0 1px rgba(15, 23, 42, 0.045);
+  }
+
+  [data-theme="dark"] .lp-dir-side-stat {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 
   .lp-dir-side-stat strong {
@@ -3181,32 +3283,32 @@
 
           <div class="lp-cflow-stage" @touchstart.passive="onShotTouchStart($event)" @touchend.passive="onShotTouchEnd($event)">
             <div class="lp-cflow-card" :class="slideClass(0)" @click="shotIdx = 0">
-              <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=3" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=3" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(1)" @click="shotIdx = 1">
-              <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=1" alt="Tampilan Direktori {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=1" alt="Tampilan Direktori {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(2)" @click="shotIdx = 2">
-              <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(3)" @click="shotIdx = 3">
-              <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(4)" @click="shotIdx = 4">
-              <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(5)" @click="shotIdx = 5">
-              <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(6)" @click="shotIdx = 6">
-              <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=3" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=3" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
+              <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=4" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=4" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
             </div>
           </div>
 
