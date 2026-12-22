@@ -75,6 +75,7 @@ PRICING_PLANS = {
         'summary': '1 workspace pernikahan lengkap untuk pasangan bersama keluarga dan tim operasional.',
         'features': [
             '1 Workspace Pernikahan aktif penuh sampai hari-H',
+            'Akses penuh Data 5.500+ Vendor di 10 kota (peta interaktif, WA 1-klik & simpan ke shortlist)',
             'Undang 1 Co-Owner (pasangan) dan Crew Operasional tanpa batas',
             'Tabungan Pribadi terkunci khusus pengantin',
             'Budget & Cash-Flow Sankey, Vendor Scoring, Tamu, Checklist & Rundown',
@@ -94,6 +95,7 @@ PRICING_PLANS = {
         'summary': 'Kelola banyak project pernikahan klien sekaligus dari satu Portal WO berlogo brand sendiri, tanpa tagihan bulanan.',
         'features': [
             '10 Kredit Project pernikahan (aktif penuh sampai hari-H selesai, kredit tidak hangus)',
+            'Akses penuh Data 5.500+ Vendor di 10 kota lengkap peta interaktif & kontak WA 1-klik',
             'Whitelabel Portal Klien: logo, nama WO, 12 warna tema, & cetak PDF Rundown berlogo WO',
             'Top-Up kredit tambahan khusus akun WO aktif mulai Rp 29.900/project kapan saja',
             'Portal WO Dashboard, Workspace Switcher instan & arsip project klien tersimpan rapi',
@@ -300,10 +302,223 @@ def _ensure_default_invitations(wedding, created_by=None, include_owner=False):
         )
 
 
+def _get_landing_directory_showcase():
+    """
+    Build lightweight, anti-leak vendor directory teaser payload for the landing page.
+    Only exposes the top 2 real vendors per (city, category) plus aggregate counts and
+    normalized coordinate dots (no raw phone numbers, emails, or hidden rows in DOM/JSON).
+    """
+    from django.core.cache import cache
+    from vendors.models import DirectoryVendor
+    from vendors.directory_views import CITY_META, CATEGORY_NAV_LIST
+
+    def _fmt_id(n):
+        return f"{int(n or 0):,}".replace(",", ".")
+
+    def _round_floor(n, step):
+        n = int(n or 0)
+        return (n // step) * step if n >= step else n
+
+    base_qs = DirectoryVendor.objects.filter(is_active=True)
+    total_vendors = base_qs.count()
+    cache_key = f"lp_dir_showcase_v5_{total_vendors}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    if total_vendors == 0:
+        return {
+            'total_vendors': 0,
+            'total_vendors_display': '5.500',
+            'total_wa': 0,
+            'total_wa_display': '4.100',
+            'total_pins': 0,
+            'total_pins_display': '4.100',
+            'city_count': len(CITY_META),
+            'cities': [],
+            'categories': [{'code': 'all', 'slug': '', 'label': 'Semua Kategori'}] + CATEGORY_NAV_LIST,
+            'payload_json': json.dumps({'cities': [], 'categories': []}),
+        }
+
+    total_wa = base_qs.filter(wa_digits__startswith='628').count()
+    total_pins = base_qs.filter(latitude__isnull=False, longitude__isnull=False).count()
+
+    city_rows = (
+        base_qs.values('city_slug', 'city_name')
+        .annotate(
+            total=Count('id'),
+            wa_count=Count('id', filter=Q(wa_digits__startswith='628')),
+            pin_count=Count('id', filter=Q(latitude__isnull=False, longitude__isnull=False)),
+            venue_count=Count('id', filter=Q(category='venue')),
+        )
+        .order_by('-total', 'city_name')
+    )
+
+    cat_count_rows = (
+        base_qs.values('city_slug', 'category')
+        .annotate(cnt=Count('id'))
+    )
+    cat_counts_map = {}
+    for cr in cat_count_rows:
+        cat_counts_map.setdefault(cr['city_slug'], {})[cr['category']] = cr['cnt']
+
+    # Fetch ordered lightweight tuples once to pick top 2 per (city, category) + pin cloud
+    cat_labels = dict(DirectoryVendor.CATEGORY_CHOICES)
+    ordered_vendors = list(
+        base_qs.order_by('city_slug', 'rank_order', '-rating', '-review_count', 'name')
+        .values(
+            'city_slug', 'category', 'name', 'subsegment',
+            'rating', 'review_count', 'address', 'wa_digits', 'instagram_handle',
+            'latitude', 'longitude',
+        )
+    )
+
+    top_by_city_cat = {}
+    top_by_city_all = {}
+    raw_coords_by_city = {}
+
+    def _short_area(addr, fallback_city):
+        if not addr:
+            return fallback_city
+        parts = [p.strip() for p in str(addr).split(',') if p.strip()]
+        # Skip RT/RW fragments and bare postal codes to pick a clean neighborhood/kecamatan
+        for p in parts[1:]:
+            pl = p.lower()
+            if pl.startswith(('rt.', 'rt ', 'rw.', 'rw ')) or p.replace(' ', '').isdigit():
+                continue
+            if len(p) <= 38:
+                return p
+        return parts[0][:38] if parts else fallback_city
+
+    def _serialize_teaser(v, fallback_city):
+        return {
+            'name': (v['name'] or '').strip()[:46],
+            'category': cat_labels.get(v['category'], v['category']),
+            'subsegment': (v['subsegment'] or cat_labels.get(v['category'], '')).strip()[:32],
+            'rating': float(v['rating']) if v['rating'] is not None else None,
+            'reviews': int(v['review_count'] or 0),
+            'area': _short_area(v['address'], fallback_city),
+            'has_wa': bool((v['wa_digits'] or '').startswith('628')),
+            'has_ig': bool((v['instagram_handle'] or '').strip()),
+            'has_pin': bool(v['latitude'] is not None and v['longitude'] is not None),
+        }
+
+    for v in ordered_vendors:
+        cs = v['city_slug']
+        meta_name = CITY_META.get(cs, {}).get('name', cs.title())
+        cat = v['category']
+
+        # Prioritize well-reviewed vendors with WA/pin for the 2 unlocked showcase rows
+        bucket = top_by_city_cat.setdefault((cs, cat), [])
+        if len(bucket) < 2:
+            bucket.append(_serialize_teaser(v, meta_name))
+
+        all_bucket = top_by_city_all.setdefault(cs, [])
+        if len(all_bucket) < 2:
+            # Prefer venue / high-review flagship vendors for "Semua Kategori"
+            if cat == 'venue' or (v['review_count'] or 0) >= 20:
+                all_bucket.append(_serialize_teaser(v, meta_name))
+
+        if v['latitude'] is not None and v['longitude'] is not None:
+            raw_coords_by_city.setdefault(cs, []).append((float(v['latitude']), float(v['longitude'])))
+
+    # Fallback if a city had < 2 flagship vendors in all_bucket
+    for v in ordered_vendors:
+        cs = v['city_slug']
+        all_bucket = top_by_city_all.setdefault(cs, [])
+        if len(all_bucket) < 2:
+            meta_name = CITY_META.get(cs, {}).get('name', cs.title())
+            entry = _serialize_teaser(v, meta_name)
+            if not any(x['name'] == entry['name'] for x in all_bucket):
+                all_bucket.append(entry)
+
+    def _sample_real_coords(pts, center_lat, center_lng, limit=55):
+        """Return up to `limit` real [lng, lat] coordinates filtered near the city core."""
+        if not pts:
+            return []
+        valid = [
+            (lat, lng) for (lat, lng) in pts
+            if abs(lat - center_lat) <= 0.32 and abs(lng - center_lng) <= 0.35
+        ]
+        if len(valid) < 8:
+            valid = list(pts)
+        # Evenly sample across the city's full list so pin cloud looks geographically rich
+        if len(valid) > limit:
+            step = len(valid) / float(limit)
+            picked = [valid[int(i * step)] for i in range(limit)]
+        else:
+            picked = valid
+        return [[round(lng, 5), round(lat, 5)] for (lat, lng) in picked]
+
+    categories_meta = [{'code': 'all', 'slug': '', 'label': 'Semua'}] + [
+        {'code': c['code'], 'slug': c['slug'], 'label': c['label']}
+        for c in CATEGORY_NAV_LIST
+    ]
+
+    cities_payload = []
+    for r in city_rows:
+        slug = r['city_slug']
+        meta = CITY_META.get(slug, {})
+        c_name = meta.get('name') or r['city_name']
+        c_lat = float(meta.get('lat', -6.2088))
+        c_lng = float(meta.get('lng', 106.8456))
+        c_counts = cat_counts_map.get(slug, {})
+        cat_data = {
+            'all': {
+                'count': r['total'],
+                'vendors': top_by_city_all.get(slug, []),
+            }
+        }
+        for cinfo in CATEGORY_NAV_LIST:
+            ccode = cinfo['code']
+            cat_data[ccode] = {
+                'count': c_counts.get(ccode, 0),
+                'vendors': top_by_city_cat.get((slug, ccode), []),
+            }
+        cities_payload.append({
+            'slug': slug,
+            'name': c_name,
+            'area': meta.get('area') or c_name,
+            'tagline': meta.get('tagline') or f'Vendor Wedding Terkurasi {c_name}',
+            'market_tip': meta.get('market_tip') or '',
+            'total': r['total'],
+            'total_display': _fmt_id(_round_floor(r['total'], 10)),
+            'wa_count': r['wa_count'],
+            'wa_display': _fmt_id(_round_floor(r['wa_count'], 10)),
+            'pin_count': r['pin_count'],
+            'pin_display': _fmt_id(_round_floor(r['pin_count'], 10)),
+            'venue_count': r['venue_count'],
+            'url': reverse('public_directory_city', kwargs={'city_slug': slug}),
+            'center': [round(c_lng, 5), round(c_lat, 5)],
+            'categories': cat_data,
+            'pins': _sample_real_coords(raw_coords_by_city.get(slug, []), c_lat, c_lng, limit=55),
+        })
+
+    result = {
+        'total_vendors': total_vendors,
+        'total_vendors_display': _fmt_id(_round_floor(total_vendors, 500)),
+        'total_wa': total_wa,
+        'total_wa_display': _fmt_id(_round_floor(total_wa, 100)),
+        'total_pins': total_pins,
+        'total_pins_display': _fmt_id(_round_floor(total_pins, 100)),
+        'city_count': len(cities_payload),
+        'cities': cities_payload,
+        'categories': categories_meta,
+        'payload_json': json.dumps({
+            'cities': cities_payload,
+            'categories': categories_meta,
+        }, ensure_ascii=False),
+    }
+    cache.set(cache_key, result, 300)
+    return result
+
+
 def landing_view(request):
-    """Public landing page for Rangkai with pricing packages."""
+    """Public landing page for Rangkai with pricing packages and live vendor directory teaser."""
+    dir_showcase = _get_landing_directory_showcase()
     return render(request, 'core/landing.html', {
         'plans': PRICING_PLANS,
+        'dir_showcase': dir_showcase,
     })
 
 

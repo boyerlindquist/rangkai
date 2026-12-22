@@ -1,22 +1,108 @@
 {% extends "base.html" %}
 {% load static %}
 {% block head_meta %}
-<meta name="description" content="Rangkai persiapan nikahmu tanpa drama spreadsheet. Workspace terpadu untuk pasangan dan tim WO di Indonesia: aliran dana, kalender fase, tabungan privat, vendor, tamu &amp; katering, hingga rundown hari-H.">
+<link rel="canonical" href="https://rangkai.click/">
+<meta name="description" content="Workspace persiapan nikah terpadu berbekal data {{ dir_showcase.total_vendors_display }}+ vendor pernikahan di {{ dir_showcase.city_count }} kota besar Indonesia (Jakarta, Bandung, Surabaya, Jogja, Bali, Jabodetabek, Pekanbaru). Kelola budget otomatis, tabungan privat, tamu, katering &amp; rundown hari-H tanpa drama spreadsheet.">
+<meta name="keywords" content="wedding planner indonesia, data vendor pernikahan, list vendor wedding, vendor wedding jakarta, vendor wedding bandung, vendor wedding surabaya, vendor wedding jogja, vendor wedding bali, vendor wedding jabodetabek, kalkulator budget nikah, aplikasi wedding organizer">
 <meta property="og:site_name" content="Rangkai.click">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rangkai.click/">
-<meta property="og:title" content="Rangkai.click | Rangkai Persiapan Nikahmu Tanpa Drama Spreadsheet">
-<meta property="og:description" content="Workspace perencanaan pernikahan terpadu untuk pasangan dan tim WO di Indonesia. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan &amp; tim gratis, privasi data terjaga.">
+<meta property="og:title" content="Rangkai.click | Workspace Persiapan Nikah &amp; Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota)">
+<meta property="og:description" content="Akses data {{ dir_showcase.total_vendors_display }}+ vendor nikah terkurasi lengkap peta &amp; WA 1-klik, sekaligus kelola budget, tabungan privat, tamu &amp; rundown hari-H. Mulai Rp 99rb sekali bayar.">
 <meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Rangkai.click — Workspace Perencanaan Pernikahan Terpadu">
+<meta property="og:image:alt" content="Rangkai.click - Workspace Persiapan Nikah &amp; Data {{ dir_showcase.total_vendors_display }}+ Vendor Indonesia">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
-<meta name="twitter:description" content="Mulai Rp 99rb sekali bayar (Early Bird). Menyatukan aliran dana, kalender, catatan, tabungan privat, shortlist vendor, tamu &amp; katering, hingga rundown hari-H.">
+<meta name="twitter:title" content="Rangkai.click | Workspace Persiapan Nikah &amp; Data {{ dir_showcase.total_vendors_display }}+ Vendor Indonesia">
+<meta name="twitter:description" content="Mulai Rp 99rb sekali bayar (Early Bird). Akses data {{ dir_showcase.total_vendors_display }}+ vendor di {{ dir_showcase.city_count }} kota lengkap peta lokasi, budget visual, tabungan privat, tamu &amp; rundown hari-H.">
 <meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=2">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Rangkai.click",
+      "url": "https://rangkai.click/",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "id-ID",
+      "description": "Workspace persiapan nikah terpadu untuk pasangan dan Wedding Organizer di Indonesia berbekal data {{ dir_showcase.total_vendors_display }}+ vendor terkurasi di {{ dir_showcase.city_count }} kota besar.",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Paket Wedding Owner",
+          "price": "99000",
+          "priceCurrency": "IDR",
+          "availability": "https://schema.org/InStock",
+          "url": "https://rangkai.click/checkout/?plan=wedding_owner"
+        },
+        {
+          "@type": "Offer",
+          "name": "Paket WO Manager (10 Kredit Project)",
+          "price": "299000",
+          "priceCurrency": "IDR",
+          "availability": "https://schema.org/InStock",
+          "url": "https://rangkai.click/checkout/?plan=wo_manager"
+        }
+      ],
+      "featureList": [
+        "Data {{ dir_showcase.total_vendors_display }}+ Vendor Pernikahan Terkurasi di {{ dir_showcase.city_count }} Kota",
+        "Peta Vendor Interaktif & Kontak WhatsApp 1-Klik",
+        "Anggaran & Arus Kas dengan Diagram Sankey",
+        "Tabungan Bersama Privat Terkunci dari WO",
+        "Database Tamu & Simulator Katering Otomatis",
+        "Portal Whitelabel Wedding Organizer"
+      ]
+    }{% if dir_showcase.cities %},
+    {
+      "@type": "ItemList",
+      "name": "Data Vendor Pernikahan Rangkai.click ({{ dir_showcase.city_count }} Kota Besar Indonesia)",
+      "numberOfItems": {{ dir_showcase.city_count }},
+      "itemListElement": [{% for c in dir_showcase.cities %}
+        {
+          "@type": "ListItem",
+          "position": {{ forloop.counter }},
+          "name": "Data Vendor Pernikahan {{ c.name }} ({{ c.total_display }}+ Vendor)",
+          "url": "https://rangkai.click{{ c.url }}"
+        }{% if not forloop.last %},{% endif %}{% endfor %}
+      ]
+    }{% endif %},
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah Paket Wedding Owner benar-benar sekali bayar sampai hari-H?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya. Cukup bayar Rp 99.000 (harga Early Bird dari normal Rp 149.000) satu kali saja untuk 1 workspace pernikahan tanpa tagihan bulanan, termasuk akses penuh data {{ dir_showcase.total_vendors_display }}+ vendor di {{ dir_showcase.city_count }} kota."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apa saja yang ada di Data {{ dir_showcase.total_vendors_display }}+ Vendor Rangkai.click?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tersedia data {{ dir_showcase.total_vendors_display }}+ vendor pernikahan terkurasi di {{ dir_showcase.city_count }} kota besar (Jakarta, Bandung, Yogyakarta, Surabaya, Bali, Tangerang, Bekasi, Pekanbaru, Depok, Bogor) lintas 8 kategori lengkap dengan peta lokasi, kontak WhatsApp 1-klik, dan fitur simpan langsung ke shortlist workspace."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah WO atau Crew bisa melihat Tabungan Bersama dan Anggaran pasangan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Modul Tabungan Bersama terkunci permanen hanya untuk Owner dan Co-Owner (pasangan). Akses WO ke Anggaran & Kas juga terkunci secara default dan hanya bisa dibuka atas izin pasangan."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 {% endblock %}
-{% block title %}Rangkai.click | Workspace Perencanaan Pernikahan Terpadu untuk Pasangan &amp; WO{% endblock %}
+{% block title %}Rangkai.click | Workspace Persiapan Nikah &amp; Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota){% endblock %}
 
 {% block extra_css %}
 <style>
@@ -147,17 +233,17 @@
   }
 
   .lp-hero-copy {
-    max-width: 680px;
+    max-width: 920px;
     margin: 0 auto;
     text-align: center;
   }
 
   .lp-hero h1 {
     margin: 0;
-    font-size: clamp(2rem, 3.8vw, 3.05rem);
+    font-size: clamp(1.75rem, 3.1vw, 2.55rem);
     font-weight: 700;
-    letter-spacing: -0.036em;
-    line-height: 1.15;
+    letter-spacing: -0.034em;
+    line-height: 1.2;
     color: var(--foreground);
     text-wrap: balance;
   }
@@ -250,6 +336,7 @@
   .lp-w-savings { width: 248px; }
   .lp-w-catering { width: 244px; }
   .lp-w-vendor { width: 264px; }
+  .lp-w-dir { width: 292px; }
   .lp-w-rundown { width: 268px; }
 
   .lp-ct-head {
@@ -2022,18 +2109,686 @@
     .lp-calc-catering-strip strong { font-size: 0.9rem; }
     .lp-calc-catering-strip span { font-size: 0.75rem; }
   }
+
+  /* Interactive Vendor Directory Explorer (Anti-Leak Teaser) */
+  .lp-dir-wrap {
+    margin-top: 64px;
+    padding-top: 56px;
+    border-top: 1px solid var(--border);
+    scroll-margin-top: 84px;
+  }
+
+  .lp-dir-head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .lp-dir-metrics-inline {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-dir-metrics-inline strong {
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+
+  .lp-dir-metrics-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--border);
+  }
+
+  .lp-dir-shell {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: var(--shadow-bento);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .lp-dir-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lp-dir-city-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 9px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .lp-dir-city-btn:hover {
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+
+  .lp-dir-city-btn.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 6px 16px -8px rgba(18, 110, 81, 0.5);
+  }
+
+  .lp-dir-city-cnt {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-dir-city-btn.is-active .lp-dir-city-cnt {
+    opacity: 0.9;
+  }
+
+  .lp-dir-cat-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .lp-dir-cat-btn {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  .lp-dir-cat-btn:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
+
+  .lp-dir-cat-btn.is-active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+
+  .lp-dir-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .lp-dir-list-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .lp-dir-row {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    transition: border-color 150ms ease;
+  }
+
+  .lp-dir-row:hover {
+    border-color: var(--primary-border);
+  }
+
+  .lp-dir-row-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .lp-dir-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .lp-dir-row-name {
+    font-size: 0.93rem;
+    font-weight: 700;
+    color: var(--foreground);
+    letter-spacing: -0.015em;
+  }
+
+  .lp-dir-sub-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .lp-dir-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-dir-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: #b45309;
+  }
+
+  [data-theme="dark"] .lp-dir-rating {
+    color: #fbbf24;
+  }
+
+  .lp-dir-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .lp-dir-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lp-dir-chip.is-wa {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
+  }
+
+  .lp-dir-chip.is-pin {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  /* Blurred Anti-Leak Gate (zero real vendor data in DOM for rows 3+) */
+  .lp-dir-locked-zone {
+    position: relative;
+    min-height: 236px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .lp-dir-blur-rows {
+    display: flex;
+    flex-direction: column;
+    filter: blur(5.5px);
+    opacity: 0.5;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .lp-dir-blur-row {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lp-dir-blur-row:last-child {
+    border-bottom: 0;
+  }
+
+  .lp-dir-lock-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--background) 28%, transparent) 0%,
+      color-mix(in srgb, var(--background) 86%, transparent) 46%,
+      color-mix(in srgb, var(--background) 96%, transparent) 100%
+    );
+  }
+
+  .lp-dir-lock-card {
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 30px -12px rgba(9, 9, 11, 0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lp-dir-lock-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+
+  .lp-dir-lock-title svg {
+    width: 15px;
+    height: 15px;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .lp-dir-lock-desc {
+    margin: 0;
+    font-size: 0.79rem;
+    color: var(--muted-foreground);
+    line-height: 1.5;
+  }
+
+  .lp-dir-lock-actions {
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Right Column: City Vector Pin Map Preview & Local Tip */
+  .lp-dir-side-col {
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .lp-dir-map-canvas {
+    position: relative;
+    height: 215px;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--muted);
+  }
+
+  .lp-dir-real-map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  [data-theme="dark"] .lp-dir-real-map .maplibregl-canvas {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92);
+  }
+
+  .lp-dir-map-pin {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: #126e51;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(18, 110, 81, 0.45);
+    pointer-events: none;
+  }
+
+  .lp-dir-map-pin.is-primary {
+    width: 13px;
+    height: 13px;
+    background: #107a57;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(16, 122, 87, 0.24), 0 3px 10px rgba(16, 122, 87, 0.55);
+  }
+
+  [data-theme="dark"] .lp-dir-map-pin {
+    background: #22a076;
+    border-color: #0e1613;
+  }
+
+  [data-theme="dark"] .lp-dir-map-pin.is-primary {
+    background: #34d399;
+    border-color: #0e1613;
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.28), 0 3px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  .lp-dir-map-attrib {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 4;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+
+  .lp-dir-map-badge {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    border: 1px solid var(--border);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--foreground);
+    box-shadow: var(--shadow-xs);
+    pointer-events: none;
+  }
+
+  .lp-dir-map-badge svg {
+    width: 13px;
+    height: 13px;
+    color: var(--primary);
+  }
+
+  .lp-dir-side-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .lp-dir-side-stat {
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .lp-dir-side-stat strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-dir-side-stat span {
+    display: block;
+    font-size: 0.71rem;
+    color: var(--muted-foreground);
+    margin-top: 2px;
+  }
+
+  .lp-dir-tip {
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--foreground);
+  }
+
+  .lp-dir-tip strong {
+    color: var(--primary);
+  }
+
+  .lp-dir-seo-links {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.79rem;
+    color: var(--muted-foreground);
+  }
+
+  .lp-dir-seo-cities {
+    display: flex;
+    align-items: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+  }
+
+  .lp-dir-seo-cities a {
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: color 140ms ease;
+  }
+
+  .lp-dir-seo-cities a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 900px) {
+    .lp-dir-stage {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lp-dir-wrap { margin-top: 40px; padding-top: 36px; }
+    .lp-dir-shell { padding: 14px; gap: 12px; }
+    .lp-dir-pills-row,
+    .lp-dir-cat-row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 6px;
+    }
+    .lp-dir-pills-row::-webkit-scrollbar,
+    .lp-dir-cat-row::-webkit-scrollbar { display: none; }
+    .lp-dir-row { flex-direction: column; gap: 8px; padding: 12px 13px; }
+    .lp-dir-locked-zone { min-height: 268px; }
+    .lp-dir-lock-card { padding: 14px 14px; }
+    .lp-dir-metrics-inline { gap: 10px; font-size: 0.76rem; padding: 8px 12px; }
+  }
 </style>
 {% endblock %}
 
 {% block body %}
+<script id="lp-dir-data" type="application/json">{{ dir_showcase.payload_json|safe }}</script>
+<script>
+  // Lazy singleton loader + non-proxied locked MapLibre overview map for Landing Page Data Vendor preview
+  window._lpDirMapState = { map: null, markers: [], loading: false, pendingCity: null };
+  window._lpLoadMapLibre = function() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (window._lpMapLibrePromise) return window._lpMapLibrePromise;
+    window._lpMapLibrePromise = new Promise(function(resolve, reject) {
+      if (!document.getElementById('rangkai-maplibre-css')) {
+        var link = document.createElement('link');
+        link.id = 'rangkai-maplibre-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+        document.head.appendChild(link);
+      }
+      var s = document.createElement('script');
+      s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+      s.async = true;
+      s.onload = function() { resolve(window.maplibregl); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return window._lpMapLibrePromise;
+  };
+  window._lpRenderDirMap = function(cityObj, animate) {
+    if (!cityObj) return;
+    var el = document.getElementById('lp-dir-real-map');
+    if (!el) return;
+    var st = window._lpDirMapState;
+    st.pendingCity = cityObj;
+    window._lpLoadMapLibre().then(function(ml) {
+      var target = st.pendingCity || cityObj;
+      var center = Array.isArray(target.center) && target.center.length === 2 ? target.center : [106.8456, -6.2088];
+      if (!st.map) {
+        st.map = new ml.Map({
+          container: el,
+          style: 'https://tiles.openfreemap.org/styles/positron',
+          center: center,
+          zoom: 10.6,
+          interactive: false,
+          attributionControl: false
+        });
+      }
+      var map = st.map;
+      // Clear previous markers
+      st.markers.forEach(function(m) { try { m.remove(); } catch (e) {} });
+      st.markers = [];
+      var pins = Array.isArray(target.pins) ? target.pins : [];
+      var bounds = new ml.LngLatBounds();
+      pins.forEach(function(pt, idx) {
+        if (!Array.isArray(pt) || pt.length !== 2) return;
+        var dot = document.createElement('div');
+        dot.className = 'lp-dir-map-pin' + (idx < 3 ? ' is-primary' : '');
+        var mk = new ml.Marker({ element: dot, anchor: 'center' }).setLngLat(pt).addTo(map);
+        st.markers.push(mk);
+        bounds.extend(pt);
+      });
+      if (!bounds.isEmpty() && pins.length >= 2) {
+        map.fitBounds(bounds, { padding: { top: 26, right: 26, bottom: 44, left: 26 }, maxZoom: 11.3, duration: animate ? 480 : 0 });
+      } else {
+        map.jumpTo({ center: center, zoom: 10.8 });
+      }
+    }).catch(function() {});
+  };
+</script>
 <div class="lp-page" x-data="{
   isDark: document.documentElement.getAttribute('data-theme') === 'dark',
   openFaq: 0,
   selectedPlan: null,
   mobileNav: false,
   shotIdx: 0,
-  shotCount: 6,
+  shotCount: 7,
   touchStartX: 0,
+  dirCities: [],
+  dirCategories: [],
+  dirCity: '',
+  dirCat: 'all',
+  init() {
+    try {
+      const raw = document.getElementById('lp-dir-data');
+      if (raw) {
+        const parsed = JSON.parse(raw.textContent || '{}');
+        this.dirCities = parsed.cities || [];
+        this.dirCategories = parsed.categories || [];
+        if (this.dirCities.length) this.dirCity = this.dirCities[0].slug;
+      }
+    } catch (e) {}
+    this.$nextTick(() => {
+      const target = document.getElementById('direktori-vendor');
+      if (target && this.activeCityObj) {
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting)) {
+              io.disconnect();
+              window._lpRenderDirMap(this.activeCityObj, false);
+            }
+          }, { rootMargin: '420px 0px' });
+          io.observe(target);
+        } else {
+          window._lpRenderDirMap(this.activeCityObj, false);
+        }
+      }
+    });
+  },
+  selectDirCity(slug) {
+    this.dirCity = slug;
+    this.$nextTick(() => {
+      if (this.activeCityObj) window._lpRenderDirMap(this.activeCityObj, true);
+    });
+  },
+  get activeCityObj() {
+    return this.dirCities.find(c => c.slug === this.dirCity) || this.dirCities[0] || null;
+  },
+  get activeCatBucket() {
+    const c = this.activeCityObj;
+    if (!c || !c.categories) return { count: 0, vendors: [] };
+    return c.categories[this.dirCat] || c.categories.all || { count: 0, vendors: [] };
+  },
+  get activeVendors() {
+    return (this.activeCatBucket.vendors || []).slice(0, 2);
+  },
+  get activeTotalCount() {
+    return this.activeCatBucket.count || 0;
+  },
+  get lockedRemaining() {
+    return Math.max(0, this.activeTotalCount - this.activeVendors.length);
+  },
+  get activeCatLabel() {
+    const found = this.dirCategories.find(x => x.code === this.dirCat);
+    return found && found.code !== 'all' ? found.label : 'semua kategori';
+  },
   calcBudget: 100,
   calcInvites: 300,
   calcStyle: 'balanced',
@@ -2078,9 +2833,18 @@
   fmtRp(n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   },
-  shotTitles: ['Ringkasan Persiapan', 'Anggaran & Diagram Sankey', 'Kalender & Deadline', 'Catatan & Notulensi', 'Tamu & Katering', 'Evaluasi Vendor'],
+  shotTitles: [
+    'Ringkasan Persiapan',
+    'Data {{ dir_showcase.total_vendors_display }}+ Vendor & Peta',
+    'Anggaran & Diagram Sankey',
+    'Kalender & Deadline',
+    'Catatan & Notulensi',
+    'Tamu & Katering',
+    'Evaluasi Vendor'
+  ],
   shotCaptions: [
     'Pantau hitung mundur, fase aktif, sisa ruang anggaran, dan fokus tugas dalam 1 layar.',
+    'Jelajahi {{ dir_showcase.total_vendors_display }}+ vendor terkurasi di {{ dir_showcase.city_count }} kota lengkap dengan peta interaktif, kontak WA 1-klik, dan simpan ke shortlist.',
     'Visualisasi Sankey 3-tingkat yang menghubungkan tabungan, pagu kategori, dan rincian vendor.',
     'Peta warna fase H-minus, tanggal merah libur nasional, deadline tugas, dan jatuh tempo vendor.',
     'Catat notulensi rapat, hasil test food, dan ide bebas dengan kontrol privasi per catatan untuk WO & Crew.',
@@ -2092,7 +2856,7 @@
     if (diff === 0) return 'is-active';
     if (diff === 1) return 'is-next';
     if (diff === this.shotCount - 1) return 'is-prev';
-    if (diff === 2) return 'is-far-right';
+    if (diff === 2 || diff === 3) return 'is-far-right';
     return 'is-far-left';
   },
   prevShot() { this.shotIdx = (this.shotIdx + this.shotCount - 1) % this.shotCount; },
@@ -2154,7 +2918,7 @@
 
       <nav class="lp-links" aria-label="Navigasi landing page">
         <a href="#fitur">Fitur</a>
-        <a href="{% url 'public_directory_home' %}">Direktori Vendor</a>
+        <a href="#direktori-vendor">Data Vendor</a>
         <a href="#simulasi">Simulasi</a>
         <a href="#untuk-siapa">Peran</a>
         <a href="#harga">Harga</a>
@@ -2181,7 +2945,7 @@
 
     <nav class="lp-mobile-menu" x-show="mobileNav" x-transition x-cloak aria-label="Navigasi mobile">
       <a href="#fitur" @click="mobileNav = false">Fitur Lengkap</a>
-      <a href="{% url 'public_directory_home' %}" @click="mobileNav = false">Direktori Vendor (3.800+)</a>
+      <a href="#direktori-vendor" @click="mobileNav = false">Data Vendor ({{ dir_showcase.total_vendors_display }}+)</a>
       <a href="#simulasi" @click="mobileNav = false">Simulasi Budget</a>
       <a href="#untuk-siapa" @click="mobileNav = false">3 Peran &amp; Privasi</a>
       <a href="#cara-mulai" @click="mobileNav = false">Cara Mulai</a>
@@ -2198,10 +2962,10 @@
       <!-- Center Copy -->
       <div class="lp-hero-copy">
         <h1>
-          <span class="lp-hero-em">Rangkai</span> persiapan nikahmu,<br class="lp-br-desktop" /> tanpa <span class="lp-hero-em">drama spreadsheet</span>.
+          Workspace persiapan nikah terpadu berbekal data <span class="lp-hero-em">{{ dir_showcase.total_vendors_display }}+ vendor</span> Indonesia.<br /> <span class="lp-hero-em">Rangkai</span> Persiapan Nikahmu
         </h1>
         <p class="lp-hero-sub">
-          Workspace terpadu untuk pasangan dan tim WO di Indonesia. Menyatukan kalender fase, arus kas &amp; alokasi anggaran visual, tabungan privat, evaluasi vendor, hingga tugas hari-H dalam satu kendali.
+          Satu kendali untuk pasangan dan tim WO tanpa drama spreadsheet: akses data {{ dir_showcase.total_vendors_display }}+ vendor terkurasi di {{ dir_showcase.city_count }} kota lengkap peta interaktif, pantau aliran dana &amp; tabungan privat, hingga atur tamu dan rundown hari-H.
         </p>
         <div class="lp-hero-cta">
           {% if user.is_authenticated %}
@@ -2212,13 +2976,13 @@
           <a href="#harga" data-slot="button" data-variant="default" data-size="lg">
             Lihat Paket &amp; Harga <i data-lucide="arrow-right"></i>
           </a>
-          <a href="{% url 'core:join_workspace' %}" data-slot="button" data-variant="outline" data-size="lg">
-            <i data-lucide="link-2"></i> Gabung Kode Undangan
+          <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg">
+            <i data-lucide="ticket"></i> Redeem Kode
           </a>
           {% endif %}
         </div>
         <div class="lp-hero-note">
-          Mulai Rp 99rb sekali bayar (Early Bird) &middot; Undang pasangan &amp; tim gratis &middot; Privasi data terjaga
+          Mulai Rp 99rb sekali bayar (Early Bird) &middot; Termasuk Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota) &middot; Undang pasangan &amp; tim gratis
         </div>
       </div>
 
@@ -2306,7 +3070,19 @@
               <div class="lp-mini-subnote"><span>Import Excel</span><strong>RSVP 82%</strong></div>
             </div>
 
-            <!-- 6. Shortlist Vendor -->
+            <!-- 6. Data Vendor 10 Kota -->
+            <div class="lp-film-cell lp-w-dir">
+              <div class="lp-ct-head">
+                <span class="lp-ct-title"><i data-lucide="database"></i> Data {{ dir_showcase.total_vendors_display }}+ Vendor</span>
+              </div>
+              <div class="lp-mini-kpi-pair">
+                <div class="lp-mini-kpi-col"><strong>{{ dir_showcase.total_wa_display }}+</strong><span>Kontak WA 1-Klik</span></div>
+                <div class="lp-mini-kpi-col"><strong>{{ dir_showcase.city_count }} Kota</strong><span>Peta Interaktif</span></div>
+              </div>
+              <div class="lp-mini-subnote"><span>8 Kategori Lengkap</span><strong>Simpan 1-Klik</strong></div>
+            </div>
+
+            <!-- 7. Shortlist Vendor -->
             <div class="lp-film-cell lp-w-vendor">
               <div class="lp-ct-head">
                 <span class="lp-ct-title"><i data-lucide="store"></i> Shortlist Vendor</span>
@@ -2339,7 +3115,8 @@
             {% for _ in "12" %}
             <span class="lp-ticker-item"><i data-lucide="lock"></i><strong>Tabungan Privat</strong><span>Terkunci dari WO</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="utensils"></i><strong>Tamu &amp; Katering</strong><span>420 tamu &middot; 525 porsi</span></span><span class="lp-ticker-sep"></span>
-            <span class="lp-ticker-item"><i data-lucide="store"></i><strong>Shortlist Vendor</strong><span>12 kandidat &middot; 3 terpilih</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="database"></i><strong>Data Vendor</strong><span>{{ dir_showcase.total_vendors_display }}+ vendor &middot; {{ dir_showcase.city_count }} kota</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="store"></i><strong>Shortlist Vendor</strong><span>Skor berbobot &middot; WA 1-klik</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="briefcase"></i><strong>Portal WO</strong><span>Hingga 10 klien aktif</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="clipboard-list"></i><strong>Rundown Hari-H</strong><span>Real-time Crew</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="file-check-2"></i><strong>Berkas &amp; Seserahan</strong><span>Checklist KUA</span></span><span class="lp-ticker-sep"></span>
@@ -2408,22 +3185,26 @@
               <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=3" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
             </div>
             <div class="lp-cflow-card" :class="slideClass(1)" @click="shotIdx = 1">
+              <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=1" alt="Tampilan Direktori {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
+              <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=1" alt="Tampilan Direktori {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
+            </div>
+            <div class="lp-cflow-card" :class="slideClass(2)" @click="shotIdx = 2">
               <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=3" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
             </div>
-            <div class="lp-cflow-card" :class="slideClass(2)" @click="shotIdx = 2">
+            <div class="lp-cflow-card" :class="slideClass(3)" @click="shotIdx = 3">
               <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=3" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
             </div>
-            <div class="lp-cflow-card" :class="slideClass(3)" @click="shotIdx = 3">
+            <div class="lp-cflow-card" :class="slideClass(4)" @click="shotIdx = 4">
               <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=3" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
             </div>
-            <div class="lp-cflow-card" :class="slideClass(4)" @click="shotIdx = 4">
+            <div class="lp-cflow-card" :class="slideClass(5)" @click="shotIdx = 5">
               <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=3" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
             </div>
-            <div class="lp-cflow-card" :class="slideClass(5)" @click="shotIdx = 5">
+            <div class="lp-cflow-card" :class="slideClass(6)" @click="shotIdx = 6">
               <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=3" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=3" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
             </div>
@@ -2449,6 +3230,7 @@
             <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 3 }" @click="shotIdx = 3" aria-label="Slide 4"></button>
             <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 4 }" @click="shotIdx = 4" aria-label="Slide 5"></button>
             <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 5 }" @click="shotIdx = 5" aria-label="Slide 6"></button>
+            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 6 }" @click="shotIdx = 6" aria-label="Slide 7"></button>
           </div>
         </div>
       </div>
@@ -2490,10 +3272,10 @@
           </div>
 
           <div class="lp-feature-row">
-            <span class="lp-feature-icon"><i data-lucide="store"></i></span>
+            <span class="lp-feature-icon"><i data-lucide="database"></i></span>
             <div>
-              <h3>Direktori &amp; Evaluasi Vendor Berbobot</h3>
-              <p>Bandingkan kandidat vendor secara objektif dengan skor (1-5) untuk Harga, Kualitas, Fasilitas, dan Reputasi, lengkap dengan kontak WhatsApp langsung dan status keputusan.</p>
+              <h3>Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota) &amp; Evaluasi Berbobot</h3>
+              <p>Jelajahi data {{ dir_showcase.total_vendors_display }}+ vendor lokal terkurasi lengkap peta interaktif dan kontak WhatsApp 1-klik, simpan ke shortlist dalam 1 klik, lalu bandingkan kandidat dengan skor berbobot (Harga, Kualitas, Fasilitas, Reputasi).</p>
             </div>
           </div>
 
@@ -2627,6 +3409,188 @@
           </div>
         </div>
       </div>
+
+      {% if dir_showcase.cities %}
+      <!-- Interactive Mini-Explorer: Data 5.500+ Vendor (Anti-Leak Teaser + Real Locked Map) -->
+      <div id="direktori-vendor" class="lp-dir-wrap">
+        <div class="lp-dir-head-row">
+          <div class="lp-section-head" style="margin-bottom: 0;">
+            <h2>Jelajahi data {{ dir_showcase.total_vendors_display }}+ vendor nikah di {{ dir_showcase.city_count }} kota</h2>
+            <p>Nggak perlu mulai dari nol scrolling ribuan akun. Pilih kota dan kategorimu di bawah untuk mengintip data asli, lalu buka akses penuh peta lokasi, kontak WA 1-klik, dan simpan ke shortlist di dalam workspace.</p>
+          </div>
+          <div class="lp-dir-metrics-inline" aria-label="Ringkasan data vendor">
+            <span><strong>{{ dir_showcase.total_vendors_display }}+</strong> Data Vendor</span>
+            <span class="lp-dir-metrics-sep" aria-hidden="true"></span>
+            <span><strong>{{ dir_showcase.total_wa_display }}+</strong> WA 1-Klik</span>
+            <span class="lp-dir-metrics-sep" aria-hidden="true"></span>
+            <span><strong>{{ dir_showcase.total_pins_display }}+</strong> Pin Peta</span>
+          </div>
+        </div>
+
+        <div class="lp-dir-shell">
+          <!-- Row 1: 10 City Selector Pills -->
+          <div class="lp-dir-pills-row" role="tablist" aria-label="Pilih kota data vendor">
+            <template x-for="c in dirCities" :key="c.slug">
+              <button
+                type="button"
+                role="tab"
+                class="lp-dir-city-btn"
+                :class="{ 'is-active': dirCity === c.slug }"
+                :aria-selected="dirCity === c.slug"
+                @click="selectDirCity(c.slug)"
+              >
+                <span x-text="c.name"></span>
+                <span class="lp-dir-city-cnt" x-text="c.total_display + '+'"></span>
+              </button>
+            </template>
+          </div>
+
+          <!-- Row 2: 8 Category Selector Pills -->
+          <div class="lp-dir-cat-row" role="tablist" aria-label="Filter kategori vendor">
+            <template x-for="cat in dirCategories" :key="cat.code">
+              <button
+                type="button"
+                role="tab"
+                class="lp-dir-cat-btn"
+                :class="{ 'is-active': dirCat === cat.code }"
+                :aria-selected="dirCat === cat.code"
+                @click="dirCat = cat.code"
+                x-text="cat.label"
+              ></button>
+            </template>
+          </div>
+
+          <!-- Main Split Stage: Top 2 Unlocked + Blurred Anti-Leak Rows | City Map Coverage -->
+          <div class="lp-dir-stage" x-show="activeCityObj">
+            <div class="lp-dir-list-col">
+              <!-- Top 2 Unlocked Real Vendors -->
+              <template x-for="(v, idx) in activeVendors" :key="(activeCityObj ? activeCityObj.slug : '') + '-' + dirCat + '-' + idx">
+                <div class="lp-dir-row">
+                  <div class="lp-dir-row-main">
+                    <div class="lp-dir-row-top">
+                      <span class="lp-dir-row-name" x-text="v.name"></span>
+                      <span class="lp-dir-sub-pill" x-text="v.subsegment"></span>
+                    </div>
+                    <div class="lp-dir-row-meta">
+                      <span class="lp-dir-rating" x-show="v.rating">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span x-text="v.rating ? v.rating.toFixed(1) : ''"></span>
+                        <span style="font-weight:500;opacity:0.75;" x-show="v.reviews > 0" x-text="'(' + v.reviews.toLocaleString('id-ID') + ')'"></span>
+                      </span>
+                      <span x-text="v.area"></span>
+                    </div>
+                  </div>
+                  <div class="lp-dir-badges">
+                    <span class="lp-dir-chip is-wa" x-show="v.has_wa">WA 1-Klik</span>
+                    <span class="lp-dir-chip is-pin" x-show="v.has_pin">Pin Peta</span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Rows 3-5 Blurred Anti-Leak Gate (masked silhouette only, zero real data in DOM) -->
+              <div class="lp-dir-locked-zone" x-show="lockedRemaining > 0">
+                <div class="lp-dir-blur-rows" aria-hidden="true">
+                  <div class="lp-dir-blur-row">
+                    <div>
+                      <div class="lp-dir-row-name">Grand Ballroom &amp; Garden Venue Terkurasi</div>
+                      <div class="lp-dir-row-meta">4.8 (1.240) &middot; Area Pusat Kota &middot; Paket All-In</div>
+                    </div>
+                    <div class="lp-dir-badges"><span class="lp-dir-chip is-wa">WA 1-Klik</span><span class="lp-dir-chip is-pin">Pin Peta</span></div>
+                  </div>
+                  <div class="lp-dir-blur-row">
+                    <div>
+                      <div class="lp-dir-row-name">Catering Prasmanan &amp; Dekorasi Favorit</div>
+                      <div class="lp-dir-row-meta">4.7 (685) &middot; Rating Terverifikasi &middot; Instagram Aktif</div>
+                    </div>
+                    <div class="lp-dir-badges"><span class="lp-dir-chip is-wa">WA 1-Klik</span><span class="lp-dir-chip is-pin">Pin Peta</span></div>
+                  </div>
+                  <div class="lp-dir-blur-row">
+                    <div>
+                      <div class="lp-dir-row-name">Studio Dokumentasi &amp; MUA Pilihan Pasangan</div>
+                      <div class="lp-dir-row-meta">4.9 (412) &middot; Portofolio Aktif &middot; Pricelist 2026</div>
+                    </div>
+                    <div class="lp-dir-badges"><span class="lp-dir-chip is-wa">WA 1-Klik</span></div>
+                  </div>
+                </div>
+
+                <div class="lp-dir-lock-overlay">
+                  <div class="lp-dir-lock-card">
+                    <div class="lp-dir-lock-title">
+                      <i data-lucide="lock"></i>
+                      <span x-text="'+' + lockedRemaining.toLocaleString('id-ID') + ' vendor ' + activeCatLabel + ' lainnya di ' + (activeCityObj ? activeCityObj.name : '')"></span>
+                    </div>
+                    <p class="lp-dir-lock-desc">
+                      Buka daftar lengkap beserta kontak WhatsApp 1-klik, peta lokasi interaktif, dan tombol simpan 1-klik ke shortlist &amp; anggaran workspace-mu.
+                    </p>
+                    <div class="lp-dir-lock-actions">
+                      <a href="#harga" data-slot="button" data-variant="default" data-size="sm">
+                        Buka Akses di Workspace <i data-lucide="arrow-right"></i>
+                      </a>
+                      <a :href="activeCityObj ? activeCityObj.url : '{% url 'public_directory_home' %}'" data-slot="button" data-variant="outline" data-size="sm">
+                        <span x-text="'Lihat Data Vendor ' + (activeCityObj ? activeCityObj.name : '')"></span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Real Locked OpenFreeMap Positron Vector Map + Real Vendor Pins -->
+            <div class="lp-dir-side-col">
+              <div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                  <strong style="font-size:0.95rem;color:var(--foreground);" x-text="activeCityObj ? activeCityObj.name : ''"></strong>
+                  <span style="font-size:0.74rem;color:var(--primary);font-weight:600;">Sebaran Lokasi Asli</span>
+                </div>
+                <p style="margin:0 0 12px;font-size:0.78rem;color:var(--muted-foreground);line-height:1.45;" x-text="activeCityObj ? activeCityObj.area : ''"></p>
+
+                <!-- Real MapLibre Vector Map (Zoom & Pan Locked for City Overview) -->
+                <div class="lp-dir-map-canvas" aria-label="Peta sebaran titik vendor asli di kota terpilih">
+                  <div id="lp-dir-real-map" class="lp-dir-real-map"></div>
+                  <div class="lp-dir-map-attrib">&copy; OpenFreeMap &middot; OSM</div>
+                  <div class="lp-dir-map-badge">
+                    <i data-lucide="map-pin"></i>
+                    <span x-text="(activeCityObj ? activeCityObj.pin_display : '0') + '+ titik vendor asli di ' + (activeCityObj ? activeCityObj.name : '')"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lp-dir-side-stats">
+                <div class="lp-dir-side-stat">
+                  <strong x-text="activeCityObj ? activeCityObj.total_display + '+' : '0'"></strong>
+                  <span>Total Vendor</span>
+                </div>
+                <div class="lp-dir-side-stat">
+                  <strong x-text="activeCityObj ? activeCityObj.wa_display + '+' : '0'"></strong>
+                  <span>WA 1-Klik</span>
+                </div>
+                <div class="lp-dir-side-stat">
+                  <strong x-text="activeCityObj ? activeCityObj.venue_count : '0'"></strong>
+                  <span>Venue &amp; Gedung</span>
+                </div>
+              </div>
+
+              <div class="lp-dir-tip" x-show="activeCityObj && activeCityObj.market_tip">
+                <strong>Catatan Survei Lokal:</strong> <span x-text="activeCityObj ? activeCityObj.market_tip : ''"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crawlable SEO City Links for Googlebot -->
+        <nav class="lp-dir-seo-links" aria-label="Tautan data vendor pernikahan per kota">
+          <div class="lp-dir-seo-cities">
+            <span style="font-weight:600;color:var(--foreground);">Data vendor per kota:</span>
+            {% for c in dir_showcase.cities %}
+            <a href="{{ c.url }}">Vendor {{ c.name }} ({{ c.total_display }}+)</a>
+            {% endfor %}
+          </div>
+          <a href="{% url 'public_directory_home' %}" style="color:var(--primary);font-weight:600;text-decoration:none;white-space:nowrap;">
+            Semua {{ dir_showcase.city_count }} Kota &rarr;
+          </a>
+        </nav>
+      </div>
+      {% endif %}
     </div>
   </section>
 
@@ -2858,9 +3822,10 @@
           </p>
           <ul class="lp-checklist">
             <li><i data-lucide="check"></i><span><strong>1 Workspace Pernikahan</strong> aktif penuh tanpa batas waktu hingga acara selesai</span></li>
+            <li><i data-lucide="check"></i><span><strong>Akses penuh Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} kota)</strong> lengkap peta interaktif, WA 1-klik &amp; simpan ke shortlist</span></li>
             <li><i data-lucide="check"></i><span>Undang <strong>1 Co-Owner (Pasangan)</strong> dan <strong>Crew Operasional</strong> tanpa biaya tambahan</span></li>
             <li><i data-lucide="check"></i><span>Ruang <strong>Tabungan Pribadi</strong> terkunci khusus Owner &amp; Co-Owner</span></li>
-            <li><i data-lucide="check"></i><span>Seluruh modul: Budget &amp; Sankey, Kalender Fase, Shortlist Vendor, Tamu, Checklist &amp; Rundown</span></li>
+            <li><i data-lucide="check"></i><span>Seluruh modul: Budget &amp; Sankey, Kalender Fase, Evaluasi Vendor, Tamu, Checklist &amp; Rundown</span></li>
           </ul>
           <div class="lp-plan-foot">
             <a href="{% url 'core:checkout' %}?plan=wedding_owner" class="lp-plan-cta" data-slot="button" data-variant="outline" data-size="lg" style="width:100%;justify-content:center;">
@@ -2894,6 +3859,7 @@
           </p>
           <ul class="lp-checklist">
             <li><i data-lucide="check"></i><span><strong>10 Kredit Project Pernikahan:</strong> 1 kredit = 1 acara aktif sampai hari-H, <strong>kredit tidak hangus</strong> &amp; tanpa biaya bulanan</span></li>
+            <li><i data-lucide="check"></i><span><strong>Akses penuh Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} kota)</strong> lengkap peta interaktif &amp; kontak WA 1-klik untuk riset klien lintas kota</span></li>
             <li><i data-lucide="check"></i><span><strong>Whitelabel Branding WO:</strong> pasang logo, nama, kontak, <strong>12 warna tema</strong>, &amp; cetak <strong>PDF Rundown</strong> berlogo WO-mu</span></li>
             <li><i data-lucide="check"></i><span><strong>Top-Up Kredit Khusus WO Aktif:</strong> tambah +1 / +5 / +10 project kapan saja mulai <strong>Rp 29.900/project</strong> <em>(harga promo Early Bird)</em></span></li>
             <li><i data-lucide="check"></i><span>Generate <strong>link undangan khusus Pengantin</strong> berlogo WO (data Tabungan klien tetap 100% privat)</span></li>
@@ -3014,6 +3980,16 @@
           </button>
           <div id="faq-panel-8" class="lp-faq-ans" x-show="openFaq === 8" x-cloak>
             Keduanya bisa. Saat workspace baru aktif, Rangkai sudah menyiapkan struktur fase persiapan, daftar tugas inti, dan kategori anggaran pernikahan Indonesia. Kalau kamu ingin merancang semuanya dari halaman kosong, tersedia tombol "Mulai dari Nol" kapan saja.
+          </div>
+        </div>
+
+        <div class="lp-faq-item">
+          <button type="button" class="lp-faq-btn" :class="{ 'is-open': openFaq === 10 }" :aria-expanded="openFaq === 10" aria-controls="faq-panel-10" @click="openFaq = openFaq === 10 ? -1 : 10">
+            <span>Apa saja yang ada di Data {{ dir_showcase.total_vendors_display }}+ Vendor dan apakah bisa langsung masuk ke shortlist?</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div id="faq-panel-10" class="lp-faq-ans" x-show="openFaq === 10" x-cloak>
+            Di dalam workspace, kamu langsung mendapat akses penuh ke data {{ dir_showcase.total_vendors_display }}+ vendor pernikahan terkurasi di {{ dir_showcase.city_count }} kota besar (Jakarta, Bandung, Yogyakarta, Surabaya, Bali, Tangerang, Bekasi, Pekanbaru, Depok, Bogor) lintas 8 kategori lengkap. Tiap vendor dilengkapi peta lokasi interaktif, kontak WhatsApp 1-klik, dan tombol "Simpan ke Shortlist" yang langsung memasukkannya ke papan Evaluasi Vendor dan tracker anggaranmu.
           </div>
         </div>
 
