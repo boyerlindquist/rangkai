@@ -668,7 +668,7 @@ def sitemap_xml(request):
     base = f'{scheme}://{request.get_host()}'
 
     urls = [
-        (f'{base}/landing/', '1.0', 'weekly'),
+        (f'{base}/', '1.0', 'weekly'),
         (f'{base}/direktori/', '0.9', 'weekly'),
     ]
     cities = _get_available_cities()
@@ -689,7 +689,7 @@ def sitemap_xml(request):
     for loc, prio, freq in urls:
         lines.append(f'  <url><loc>{loc}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>')
     lines.append('</urlset>')
-    return HttpResponse('\n'.join(lines), content_type='application/xml')
+    return HttpResponse('\n'.join(lines), content_type='application/xml; charset=utf-8')
 
 
 def robots_txt(request):
@@ -698,7 +698,7 @@ def robots_txt(request):
     base = f'{scheme}://{request.get_host()}'
     body = '\n'.join([
         'User-agent: *',
-        'Allow: /landing/',
+        'Allow: /',
         'Allow: /direktori/',
         'Disallow: /admin/',
         'Disallow: /platform-admin/',
@@ -710,4 +710,4 @@ def robots_txt(request):
         'Disallow: /operations/',
         f'Sitemap: {base}/sitemap.xml',
     ])
-    return HttpResponse(body, content_type='text/plain')
+    return HttpResponse(body, content_type='text/plain; charset=utf-8')
