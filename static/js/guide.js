@@ -1,5 +1,72 @@
-document.addEventListener('DOMContentLoaded', function () {
-  const driver = window.driver.js.driver;
+(function () {
+  var driverLoadPromise = null;
+  function ensureDriverLoaded() {
+    if (window.driver && window.driver.js && window.driver.js.driver) {
+      return Promise.resolve(window.driver.js.driver);
+    }
+    if (driverLoadPromise) return driverLoadPromise;
+    driverLoadPromise = new Promise(function (resolve, reject) {
+      if (!document.getElementById('rangkai-driver-css')) {
+        var link = document.createElement('link');
+        link.id = 'rangkai-driver-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css';
+        document.head.appendChild(link);
+      }
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js';
+      script.async = true;
+      script.onload = function () {
+        if (window.driver && window.driver.js && window.driver.js.driver) {
+          resolve(window.driver.js.driver);
+        } else {
+          reject(new Error('Driver.js failed to initialize'));
+        }
+      };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+    return driverLoadPromise;
+  }
+
+  // Global Start Function for the Guide page (delegates to interactive Tur Praktik)
+  window.startComprehensiveTour = function () {
+    if (window.RangkaiTutorial && typeof window.RangkaiTutorial.restart === 'function') {
+      window.RangkaiTutorial.restart();
+      return;
+    }
+    localStorage.setItem('tour_active', 'true');
+    localStorage.setItem('tour_step', '0');
+    window.location.href = '/';
+  };
+
+  // Helper for specific feature tooltips on hover (lazy-loads Driver.js on demand)
+  window.showFeatureGuide = function (elementSelector, title, description) {
+    if (localStorage.getItem('tour_active') === 'true') return;
+    ensureDriverLoaded().then(function (driver) {
+      var miniTour = driver({
+        showProgress: false,
+        allowClose: true,
+        steps: [
+          {
+            element: elementSelector,
+            popover: {
+              title: title,
+              description: description,
+              side: "bottom",
+              align: "start"
+            }
+          }
+        ]
+      });
+      miniTour.drive();
+    }).catch(function () {});
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (localStorage.getItem('tour_active') !== 'true') return;
+
+    ensureDriverLoaded().then(function (driver) {
   
   const tourSteps = [
     // --- DASHBOARD ( / or /dashboard/ ) ---
@@ -204,40 +271,6 @@ document.addEventListener('DOMContentLoaded', function () {
       localStorage.setItem('tour_step', nextGlobalIndex.toString());
       window.location.href = tourSteps[nextGlobalIndex].route;
     }
-  }
-
-  // Global Start Function for the Guide page (delegates to interactive Tur Praktik)
-  window.startComprehensiveTour = function() {
-    if (window.RangkaiTutorial && typeof window.RangkaiTutorial.restart === 'function') {
-      window.RangkaiTutorial.restart();
-      return;
-    }
-    localStorage.setItem('tour_active', 'true');
-    localStorage.setItem('tour_step', '0');
-    window.location.href = '/';
-  };
-});
-
-// Helper for specific feature tooltips on hover
-window.showFeatureGuide = function(elementSelector, title, description) {
-  // If a main tour is running, don't trigger mini tours
-  if (localStorage.getItem('tour_active') === 'true') return;
-
-  const driver = window.driver.js.driver;
-  const miniTour = driver({
-    showProgress: false,
-    allowClose: true,
-    steps: [
-      {
-        element: elementSelector,
-        popover: {
-          title: title,
-          description: description,
-          side: "bottom",
-          align: "start"
-        }
-      }
-    ]
   });
-  miniTour.drive();
-};
+  });
+})();

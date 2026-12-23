@@ -9361,4 +9361,195 @@ body.cl-is-dragging-task {
   }
 }
 
+/* ==========================================================================
+   LIGHTWEIGHT MOBILE PERFORMANCE & STANDALONE PWA POLISH
+   ========================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"],
+input,
+select {
+  touch-action: manipulation;
+}
+
+html.is-pwa-standalone body {
+  overscroll-behavior-y: contain;
+}
+
+/* Remove GPU-heavy backdrop-filter blur on mobile viewports for smooth 60fps scrolling */
+@media (max-width: 768px) {
+  [data-slot="site-header"],
+  .bottom-nav,
+  .ui-drawer-backdrop,
+  .vs-backdrop,
+  .dw-sankey-tip,
+  .wp-dropdown-panel,
+  .lp-nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  [data-slot="site-header"] {
+    background: var(--inset-surface, var(--background)) !important;
+  }
+
+  .bottom-nav {
+    background: var(--card) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* iOS Add-to-Home-Screen Mini Modal */
+.rangkai-pwa-backdrop[hidden] {
+  display: none !important;
+}
+
+.rangkai-pwa-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.rangkai-pwa-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.24);
+}
+
+.rangkai-pwa-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rangkai-pwa-steps {
+  margin: 0 0 18px 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.rangkai-pwa-ok {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Smart Mobile-Only Dismissible PWA Install Mini-Banner */
+.rangkai-pwa-banner {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html:not(.is-pwa-standalone) .rangkai-pwa-banner.is-visible {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 12px 2px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--primary) 9%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  }
+
+  .rangkai-pwa-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .rangkai-pwa-banner-icon {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .rangkai-pwa-banner-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .rangkai-pwa-banner-copy strong {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rangkai-pwa-banner-copy span {
+    font-size: 0.71rem;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rangkai-pwa-banner-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .rangkai-pwa-banner-cta {
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 13px;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .rangkai-pwa-banner-close {
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+
 

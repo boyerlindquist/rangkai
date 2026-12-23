@@ -1944,6 +1944,54 @@ class WOWhitelabelAndFlowTests(TestCase):
         lead.refresh_from_db()
         self.assertEqual(lead.status, 'activated')
 
+    def test_pwa_endpoints_and_lightweight_head(self):
+        """Verify manifest, service worker, offline fallback, and lightweight non-blocking head assets."""
+        import json
+
+        # 1. Manifest accessible to anonymous & unpaid users
+        resp_m = self.client.get('/manifest.webmanifest')
+        self.assertEqual(resp_m.status_code, 200)
+        self.assertIn('application/manifest+json', resp_m['Content-Type'])
+        data = json.loads(resp_m.content.decode('utf-8'))
+        self.assertEqual(data['short_name'], 'Rangkai')
+        self.assertEqual(data['display'], 'standalone')
+        self.assertGreaterEqual(len(data['icons']), 3)
+
+        # 2. Service worker served at root with no-cache & scope header
+        resp_sw = self.client.get('/sw.js')
+        self.assertEqual(resp_sw.status_code, 200)
+        self.assertIn('javascript', resp_sw['Content-Type'])
+        self.assertEqual(resp_sw['Service-Worker-Allowed'], '/')
+        self.assertIn('no-cache', resp_sw['Cache-Control'])
+        self.assertContains(resp_sw, 'HX-Request')
+
+        # 3. Offline fallback page renders standalone HTML cleanly
+        resp_off = self.client.get('/offline/')
+        self.assertEqual(resp_off.status_code, 200)
+        self.assertContains(resp_off, 'Koneksi Terputus')
+
+        # 4. Unpaid authenticated user is NOT redirected away from PWA assets
+        unpaid = User.objects.create_user('pwa_unpaid', 'pwa@example.com', 'Pass1234!')
+        AccountProfile.objects.create(user=unpaid, account_type='couple', project_quota=0, plan_status='pending')
+        c_unpaid = Client()
+        c_unpaid.login(username='pwa_unpaid', password='Pass1234!')
+        self.assertEqual(c_unpaid.get('/manifest.webmanifest').status_code, 200)
+        self.assertEqual(c_unpaid.get('/sw.js').status_code, 200)
+        self.assertEqual(c_unpaid.get('/offline/').status_code, 200)
+
+        # 5. Landing page & authenticated page link manifest and omit removed blocking chart/driver CDNs
+        resp_home = self.client.get('/')
+        self.assertEqual(resp_home.status_code, 200)
+        self.assertContains(resp_home, 'rel="manifest" href="/manifest.webmanifest"')
+        self.assertNotContains(resp_home, 'gstatic.com/charts/loader.js')
+        self.assertNotContains(resp_home, 'chart.umd.min.js')
+        self.assertNotContains(resp_home, 'driver.css')
+
+        # 6. Logged-out launch from installed PWA icon (/?source=pwa) routes cleanly to /login/
+        resp_pwa_guest = self.client.get('/?source=pwa')
+        self.assertRedirects(resp_pwa_guest, reverse('core:login'))
+
+
 
 
 

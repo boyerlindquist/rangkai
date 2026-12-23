@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#107A57">
+  <title>Sedang Offline | Rangkai.click</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F5F7F6;
+      --card: #FFFFFF;
+      --fg: #11181C;
+      --muted: #687370;
+      --border: #E2E8E5;
+      --primary: #107A57;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E1312;
+        --card: #151C1A;
+        --fg: #F1F5F3;
+        --muted: #9AA6A2;
+        --border: #24302C;
+        --primary: #25A678;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(17, 24, 28, 0.07);
+    }
+    .logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 18px;
+      display: block;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    p {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 18px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { opacity: 0.9; transform: scale(0.99); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M8 34V21C8 13.82 13.82 8 21 8H36C42.627 8 48 13.373 48 20V25.5C48 27.433 46.433 29 44.5 29H40.5C38.567 29 37 27.433 37 25.5V21C37 19.895 36.105 19 35 19H21C19.895 19 19 19.895 19 21V34C19 35.933 17.433 37.5 15.5 37.5H11.5C9.567 37.5 8 35.933 8 34Z" fill="#126E51"/>
+      <path d="M56 30V43C56 50.18 50.18 56 43 56H28C21.373 56 16 50.627 16 44V38.5C16 36.567 17.567 35 19.5 35H23.5C25.433 35 27 36.567 27 38.5V43C27 44.105 27.895 45 29 45H43C44.105 45 45 44.105 45 43V30C45 28.067 46.567 26.5 48.5 26.5H52.5C54.433 26.5 56 28.067 56 30Z" fill="#34D399"/>
+    </svg>
+    <h1>Koneksi Terputus</h1>
+    <p>Rangkai butuh koneksi internet untuk menyinkronkan data workspace pernikahanmu secara aman. Cek sinyal lalu coba muat ulang.</p>
+    <button type="button" onclick="window.location.reload()">Coba Muat Ulang</button>
+  </main>
+</body>
+</html>

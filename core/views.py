@@ -656,6 +656,8 @@ def home_view(request):
         if profile.is_wo_account:
             return redirect('core:wo_portal')
         return redirect('core:onboarding')
+    if request.GET.get('source') == 'pwa':
+        return redirect('core:login')
     return landing_view(request)
 
 

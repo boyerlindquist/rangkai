@@ -24,6 +24,16 @@
   <title>{% block title %}Rangkai{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}?v=22">
 
+  <!-- Progressive Web App (Installable Lightweight Mobile App) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#107A57" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1413" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rangkai">
+  <link rel="apple-touch-icon" href="{% static 'img/pwa/apple-touch-icon.png' %}?v=1">
+
   <!-- Theme Initialization (Prevents flicker) -->
   <script>
     if (localStorage.getItem('theme') === 'dark') {
@@ -182,21 +192,26 @@
     };
   </script>
 
-  <!-- Google Fonts: Plus Jakarta Sans (UI) & JetBrains Mono (Tabular Rupiah/Data) -->
+  <!-- Google Fonts: Plus Jakarta Sans (UI) & JetBrains Mono (Non-blocking Preload) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
+    rel="preload"
+    as="style"
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
+    onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet">
+  </noscript>
 
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=109">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=110">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
-  <!-- Driver.js CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
   {% endif %}
 
   {% block extra_css %}{% endblock %}
@@ -579,6 +594,14 @@
                 <span data-slot="switch-thumb"></span>
               </span>
             </button>
+
+            <button type="button" id="rangkai-pwa-install-btn" data-slot="sidebar-menu-button"
+              style="display: none; color: var(--primary); font-weight: 600;"
+              onclick="window.RangkaiPWA && window.RangkaiPWA.install()"
+              title="Install Rangkai di HP" aria-label="Install Aplikasi Rangkai">
+              <i data-lucide="smartphone"></i>
+              <span class="ui-nav-label" style="flex: 1; text-align: left;">Install Aplikasi</span>
+            </button>
           </div>
         </div>
       </nav>
@@ -654,6 +677,22 @@
           </div>
         </header>
 
+        {% if user.is_authenticated and wedding %}
+        <div id="rangkai-pwa-banner" class="rangkai-pwa-banner" role="region" aria-label="Install Aplikasi Rangkai">
+          <div class="rangkai-pwa-banner-left">
+            <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="30" height="30" class="rangkai-pwa-banner-icon">
+            <div class="rangkai-pwa-banner-copy">
+              <strong>Pasang Rangkai di HP</strong>
+              <span>Akses lebih cepat &amp; ringan seperti aplikasi</span>
+            </div>
+          </div>
+          <div class="rangkai-pwa-banner-actions">
+            <button type="button" class="rangkai-pwa-banner-cta" onclick="window.RangkaiPWA && window.RangkaiPWA.install()">Install</button>
+            <button type="button" class="rangkai-pwa-banner-close" onclick="window.RangkaiPWA && window.RangkaiPWA.dismissBanner()" aria-label="Tutup banner install">&times;</button>
+          </div>
+        </div>
+        {% endif %}
+
         {% if is_platform_admin and wedding and '/platform-admin/' not in request.path and '/wo/' not in request.path %}
         <div class="ui-admin-banner" hx-boost="false">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -717,24 +756,18 @@
   {% endblock %}
 
   {% if user.is_authenticated %}
-  <!-- Google Charts -->
-  <script src="https://www.gstatic.com/charts/loader.js"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <!-- Interactive Guided Tutorial Engine (loaded before Alpine defers) -->
-  <script src="{% static 'js/tutorial.js' %}?v=2"></script>
+  <!-- Interactive Guided Tutorial Engine (deferred, executes before Alpine) -->
+  <script defer src="{% static 'js/tutorial.js' %}?v=2"></script>
   {% endif %}
   <!-- Alpine.js (Client-Side Reactivity) -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <!-- HTMX (Async Server Persistence) -->
   <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
-  <!-- Lucide Icons (pinned version) -->
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <!-- Lucide Icons (pinned version, non-blocking defer) -->
+  <script defer src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   {% if user.is_authenticated %}
-  <!-- Driver.js (Guided Tour) -->
-  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-  <!-- Custom Tour Script -->
-  <script src="{% static 'js/guide.js' %}"></script>
+  <!-- Custom Tour Script (lazy-loads Driver.js CSS+JS only when a tour starts) -->
+  <script defer src="{% static 'js/guide.js' %}?v=2"></script>
   {% endif %}
 
   <script>
@@ -1855,6 +1888,126 @@
           form.submit();
         });
       }, true);
+    })();
+  </script>
+
+  <!-- iOS Safari Add-to-Home-Screen Mini Modal -->
+  <div id="rangkai-ios-pwa-modal" class="rangkai-pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="rangkai-ios-pwa-title" hidden>
+    <div class="rangkai-pwa-sheet">
+      <div class="rangkai-pwa-sheet-head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="36" height="36" style="border-radius:10px;border:1px solid var(--border);">
+          <div>
+            <h3 id="rangkai-ios-pwa-title" style="margin:0;font-size:0.98rem;font-weight:700;">Install Rangkai di iPhone</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Buka full-screen &amp; lebih ringan dari browser</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()" aria-label="Tutup" style="border:0;background:var(--muted);color:var(--foreground);width:30px;height:30px;border-radius:999px;cursor:pointer;font-weight:700;">&times;</button>
+      </div>
+      <ol class="rangkai-pwa-steps">
+        <li>Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah Safari.</li>
+        <li>Geser ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
+        <li>Ketuk <strong>Tambah</strong> — Rangkai siap dibuka langsung seperti aplikasi.</li>
+      </ol>
+      <button type="button" class="rangkai-pwa-ok" onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Lightweight PWA Registration & Native Install Prompt Controller -->
+  <script>
+    (function () {
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+      if (isStandalone) {
+        document.documentElement.classList.add('is-pwa-standalone');
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        });
+      }
+
+      var deferredPrompt = null;
+      var ua = navigator.userAgent || '';
+      var isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(ua);
+
+      function showInstallTriggers() {
+        if (isStandalone) return;
+        document.querySelectorAll('#rangkai-pwa-install-btn, [data-pwa-install-trigger]').forEach(function (el) {
+          el.style.display = '';
+        });
+        var banner = document.getElementById('rangkai-pwa-banner');
+        if (banner && !localStorage.getItem('rangkai_pwa_banner_dismissed')) {
+          banner.classList.add('is-visible');
+        }
+        if (window.lucide) {
+          try { lucide.createIcons(); } catch (e) {}
+        }
+      }
+
+      function hideInstallTriggers() {
+        document.querySelectorAll('#rangkai-pwa-install-btn, [data-pwa-install-trigger]').forEach(function (el) {
+          el.style.display = 'none';
+        });
+        var banner = document.getElementById('rangkai-pwa-banner');
+        if (banner) banner.classList.remove('is-visible');
+      }
+
+      window.addEventListener('beforeinstallprompt', function (evt) {
+        evt.preventDefault();
+        deferredPrompt = evt;
+        showInstallTriggers();
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        isStandalone = true;
+        document.documentElement.classList.add('is-pwa-standalone');
+        hideInstallTriggers();
+      });
+
+      if (isIos && isSafari && !isStandalone) {
+        document.addEventListener('DOMContentLoaded', showInstallTriggers);
+      }
+
+      window.RangkaiPWA = {
+        isStandalone: function () { return isStandalone; },
+        canInstall: function () { return Boolean(deferredPrompt) || (isIos && isSafari && !isStandalone); },
+        install: function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function (choice) {
+              if (choice && choice.outcome === 'accepted') {
+                hideInstallTriggers();
+              }
+              deferredPrompt = null;
+            }).catch(function () {});
+            return;
+          }
+          if (isIos && !isStandalone) {
+            var modal = document.getElementById('rangkai-ios-pwa-modal');
+            if (modal) modal.hidden = false;
+          }
+        },
+        closeIosModal: function () {
+          var modal = document.getElementById('rangkai-ios-pwa-modal');
+          if (modal) modal.hidden = true;
+        },
+        dismissBanner: function () {
+          try { localStorage.setItem('rangkai_pwa_banner_dismissed', '1'); } catch (e) {}
+          var banner = document.getElementById('rangkai-pwa-banner');
+          if (banner) banner.classList.remove('is-visible');
+        }
+      };
+
+      document.addEventListener('click', function (evt) {
+        var modal = document.getElementById('rangkai-ios-pwa-modal');
+        if (modal && !modal.hidden && evt.target === modal) {
+          modal.hidden = true;
+        }
+      });
     })();
   </script>
 
