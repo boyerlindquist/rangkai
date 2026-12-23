@@ -1454,6 +1454,36 @@ class ActivationCodeRedeemTests(TestCase):
         self.assertEqual(self.other_user.profile.project_quota, 10)
         self.assertEqual(self.other_user.profile.organization_name, 'Surya Wedding Organizer')
 
+    def test_register_and_login_with_redeem_next_shows_activation_preview(self):
+        from urllib.parse import quote
+        from core.models import ActivationCode
+
+        ac = ActivationCode.objects.create(
+            plan_type='wo_manager',
+            channel='partner',
+            amount=0,
+        )
+        next_param = quote(f"{reverse('core:redeem_code')}?code={ac.code}", safe='')
+
+        # Guest clicking "Daftar Akun Baru & Klaim Kode" must NOT see workspace invite error
+        r_reg = self.client.get(f"{reverse('core:register')}?next={next_param}")
+        self.assertEqual(r_reg.status_code, 200)
+        self.assertNotContains(r_reg, 'Kode undangan tidak ditemukan')
+        self.assertContains(r_reg, ac.code)
+        self.assertContains(r_reg, 'Paket WO Manager')
+
+        # Same for Login page with ?next=/redeem/?code=...
+        r_login = self.client.get(f"{reverse('core:login')}?next={next_param}")
+        self.assertEqual(r_login.status_code, 200)
+        self.assertNotContains(r_login, 'Kode undangan tidak ditemukan')
+        self.assertContains(r_login, ac.code)
+
+        # Direct /register/?code=RNK-... routes next to /redeem/?code=..., not /join/
+        r_direct = self.client.get(f"{reverse('core:register')}?code={ac.code}")
+        self.assertEqual(r_direct.status_code, 200)
+        self.assertNotContains(r_direct, 'Kode undangan tidak ditemukan')
+        self.assertContains(r_direct, f"/redeem/?code={ac.code}")
+
 
 class WOWhitelabelAndFlowTests(TestCase):
     """End-to-end tests for Level-1 WO Whitelabel branding, invite flow, archive/quota, and Rundown PDF."""

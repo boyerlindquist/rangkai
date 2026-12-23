@@ -33,13 +33,27 @@
       <p>{% if wo_brand %}Masuk untuk mengakses portal persiapan pernikahan bersama <strong>{{ wo_brand.name }}</strong>.{% else %}Lanjutkan perencanaan pernikahan, kelola project WO, atau gabung workspace Anda.{% endif %}</p>
     </div>
 
-    {% if invite_preview and invite_preview.wedding %}
-    <div style="margin-bottom: 16px; padding: 13px 15px; border-radius: 14px; background: var(--success-soft); color: var(--success); font-size: 0.82rem; display: flex; align-items: flex-start; gap: 9px; line-height: 1.45;">
-      <i data-lucide="check-circle-2" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;"></i>
-      <div>
-        Masuk untuk bergabung ke workspace <strong>{{ invite_preview.wedding }}</strong> sebagai <strong>{{ invite_preview.role_label }}</strong>.
+    {% if invite_preview %}
+      {% if invite_preview.error %}
+      <div data-slot="alert" data-variant="destructive" style="margin-bottom: 14px; font-size: 0.82rem;">
+        <i data-lucide="alert-circle"></i>
+        <div>{{ invite_preview.error }}</div>
       </div>
-    </div>
+      {% elif invite_preview.is_activation %}
+      <div style="margin-bottom: 16px; padding: 13px 15px; border-radius: 14px; background: var(--success-soft); color: var(--success); font-size: 0.82rem; display: flex; align-items: flex-start; gap: 9px; line-height: 1.45;">
+        <i data-lucide="check-circle-2" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;"></i>
+        <div>
+          Masuk untuk langsung mengaktifkan kode <strong class="font-mono">{{ invite_preview.code }}</strong> (<strong>{{ invite_preview.plan_name }}</strong>).
+        </div>
+      </div>
+      {% elif invite_preview.wedding %}
+      <div style="margin-bottom: 16px; padding: 13px 15px; border-radius: 14px; background: var(--success-soft); color: var(--success); font-size: 0.82rem; display: flex; align-items: flex-start; gap: 9px; line-height: 1.45;">
+        <i data-lucide="check-circle-2" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;"></i>
+        <div>
+          Masuk untuk bergabung ke workspace <strong>{{ invite_preview.wedding }}</strong> sebagai <strong>{{ invite_preview.role_label }}</strong>.
+        </div>
+      </div>
+      {% endif %}
     {% endif %}
 
     {% if messages %}

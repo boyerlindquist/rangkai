@@ -580,18 +580,55 @@ def _get_active_pending_order(user):
 
 
 def _extract_invite_preview(request, next_url=''):
-    """Extract optional invite preview dict from ?code= or from ?next=/join/?code=XXXX."""
+    """
+    Extract optional invite or activation-code preview dict from ?code= or ?next=...
+    Distinguishes single-use ActivationCode (/redeem/?code=RNK-...) from 8-char
+    WorkspaceInvitation / Wedding.invite_code (/join/?code=XXXX).
+    """
     from urllib.parse import urlparse, parse_qs
 
+    is_redeem_target = False
     code = (request.GET.get('code') or '').strip().upper()
-    if not code and next_url:
+    if next_url:
         parsed = urlparse(next_url)
-        qs = parse_qs(parsed.query)
-        raw_codes = qs.get('code') or []
-        if raw_codes:
-            code = raw_codes[0].strip().upper()
+        if parsed.path.startswith('/redeem'):
+            is_redeem_target = True
+        if not code:
+            qs = parse_qs(parsed.query)
+            raw_codes = qs.get('code') or []
+            if raw_codes:
+                code = raw_codes[0].strip().upper()
     if not code:
         return None
+
+    norm_ac = ActivationCode.normalize_code(code)
+    if is_redeem_target or norm_ac.startswith('RNK-'):
+        ac = ActivationCode.objects.filter(code=norm_ac).first()
+        if not ac:
+            return {
+                'is_activation': True,
+                'code': norm_ac,
+                'error': 'Kode aktivasi tidak ditemukan. Periksa kembali penulisan kode dari admin.',
+            }
+        if ac.status == 'redeemed':
+            return {
+                'is_activation': True,
+                'code': ac.code,
+                'error': 'Kode aktivasi ini sudah pernah digunakan.',
+            }
+        if ac.status == 'revoked':
+            return {
+                'is_activation': True,
+                'code': ac.code,
+                'error': 'Kode aktivasi ini sudah dicabut dan tidak dapat digunakan.',
+            }
+        plan_info = PRICING_PLANS.get(ac.plan_type, PRICING_PLANS['wedding_owner'])
+        return {
+            'is_activation': True,
+            'code': ac.code,
+            'plan_name': plan_info['name'],
+            'channel_label': ac.get_channel_display(),
+        }
 
     p_wedding, p_role, _, p_err = resolve_invite_code(code)
     if p_err:
@@ -1157,7 +1194,10 @@ def register_view(request):
     if not next_url:
         legacy_code = (request.GET.get('code') or '').strip().upper()
         if legacy_code:
-            next_url = f"{reverse('core:join_workspace')}?code={quote(legacy_code)}"
+            if ActivationCode.normalize_code(legacy_code).startswith('RNK-'):
+                next_url = f"{reverse('core:redeem_code')}?code={quote(ActivationCode.normalize_code(legacy_code))}"
+            else:
+                next_url = f"{reverse('core:join_workspace')}?code={quote(legacy_code)}"
     if request.user.is_authenticated:
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
             return redirect(next_url)
@@ -1211,7 +1251,10 @@ def login_view(request):
     if not next_url:
         legacy_code = (request.GET.get('code') or '').strip().upper()
         if legacy_code:
-            next_url = f"{reverse('core:join_workspace')}?code={quote(legacy_code)}"
+            if ActivationCode.normalize_code(legacy_code).startswith('RNK-'):
+                next_url = f"{reverse('core:redeem_code')}?code={quote(ActivationCode.normalize_code(legacy_code))}"
+            else:
+                next_url = f"{reverse('core:join_workspace')}?code={quote(legacy_code)}"
     if request.user.is_authenticated:
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
             return redirect(next_url)
