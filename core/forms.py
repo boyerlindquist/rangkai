@@ -52,6 +52,12 @@ class RegisterForm(forms.ModelForm):
             'class': 'wp-input',
         }),
     )
+    accept_terms = forms.BooleanField(
+        required=True,
+        error_messages={
+            'required': 'Centang persetujuan Syarat & Ketentuan serta Kebijakan Privasi untuk melanjutkan.',
+        },
+    )
 
     class Meta:
         model = User
@@ -132,6 +138,12 @@ class CheckoutForm(forms.Form):
             'placeholder': 'Contoh: Surya Wedding Organizer',
             'class': 'wp-input',
         }),
+    )
+    accept_terms = forms.BooleanField(
+        required=True,
+        error_messages={
+            'required': 'Centang persetujuan Syarat & Ketentuan serta Kebijakan Pembayaran & Refund untuk melanjutkan.',
+        },
     )
 
     def clean(self):

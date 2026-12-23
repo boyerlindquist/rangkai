@@ -347,6 +347,11 @@
       const org = form.querySelector('[name=organization_name]')?.value.trim();
       if (!org) { this.clientError = 'Nama WO / brand wajib diisi untuk paket WO Manager.'; return; }
     }
+    const agreed = form.querySelector('[name=accept_terms]')?.checked;
+    if (!agreed) {
+      this.clientError = 'Centang persetujuan Syarat & Ketentuan serta Kebijakan Pembayaran & Refund terlebih dahulu.';
+      return;
+    }
     if (this.sumopodEnabled) {
       this.isSubmitting = true;
       form.submit();
@@ -516,6 +521,18 @@
             <span style="font-weight:600;">Total Tagihan (Promo)</span>
             <strong x-text="currentPlan.priceDisplay"></strong>
           </div>
+
+          <label class="rangkai-consent-box{% if form.accept_terms.errors %} is-invalid{% endif %}" for="id_checkout_accept_terms">
+            <input type="checkbox"
+                   id="id_checkout_accept_terms"
+                   name="accept_terms"
+                   class="rangkai-consent-input"
+                   {% if form.accept_terms.value %}checked{% endif %}
+                   required>
+            <span class="rangkai-consent-text">
+              Saya memahami ini adalah produk digital dan menyetujui <a href="{% url 'core:terms' %}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a> serta <a href="{% url 'core:refund_policy' %}" target="_blank" rel="noopener">Kebijakan Pembayaran &amp; Refund</a>.
+            </span>
+          </label>
 
           <button type="submit" data-slot="button" data-variant="default" data-size="lg" style="width:100%;justify-content:center;" :disabled="isSubmitting">
             <i data-lucide="qr-code"></i>

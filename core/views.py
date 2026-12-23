@@ -528,7 +528,7 @@ def privacy_policy_view(request):
     return render(request, 'core/legal_page.html', {
         'active_doc': 'privacy',
         'page_title': 'Kebijakan Privasi',
-        'last_updated': 'November 2026',
+        'last_updated': 'Desember 2026',
     })
 
 
@@ -537,7 +537,7 @@ def terms_view(request):
     return render(request, 'core/legal_page.html', {
         'active_doc': 'terms',
         'page_title': 'Syarat & Ketentuan',
-        'last_updated': 'November 2026',
+        'last_updated': 'Desember 2026',
     })
 
 
@@ -546,7 +546,7 @@ def refund_policy_view(request):
     return render(request, 'core/legal_page.html', {
         'active_doc': 'refund',
         'page_title': 'Kebijakan Pembayaran & Refund',
-        'last_updated': 'November 2026',
+        'last_updated': 'Desember 2026',
     })
 
 
@@ -893,6 +893,9 @@ def checkout_view(request):
     if request.method == 'POST':
         form = CheckoutForm(request.POST)
         if form.is_valid():
+            if not profile.terms_accepted_at:
+                profile.terms_accepted_at = timezone.now()
+                profile.save(update_fields=['terms_accepted_at'])
             plan_key = form.cleaned_data['plan_type']
             plan_info = effective_plans[plan_key]
             wedding_date_val = form.cleaned_data.get('wedding_date')
@@ -1217,6 +1220,7 @@ def register_view(request):
                     account_type='couple',
                     project_quota=0,
                     plan_status='pending',
+                    terms_accepted_at=timezone.now(),
                 )
             login(request, user)
             _queue_track_event(request, 'CompleteRegistration', {'method': 'email'})

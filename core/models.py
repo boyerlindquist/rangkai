@@ -116,6 +116,11 @@ class AccountProfile(models.Model):
         choices=PLAN_STATUS_CHOICES,
         default='active',
     )
+    terms_accepted_at = models.DateTimeField(
+        'Waktu Persetujuan S&K',
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

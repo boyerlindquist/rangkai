@@ -28,6 +28,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'email': 'a@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
         })
         self.assertRedirects(reg, reverse('core:onboarding'))
 
@@ -37,6 +38,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'payment_method': 'qris',
             'groom_name': 'Dimas',
             'bride_name': 'Nadya',
+            'accept_terms': 'on',
         })
         self.assertRedirects(resp, reverse('core:dashboard'))
         user = User.objects.get(username='pengantin_a')
@@ -53,6 +55,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'email': 'surya@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
         })
         self.assertRedirects(reg, reverse('core:onboarding'))
 
@@ -61,6 +64,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'plan_type': 'wo_manager',
             'payment_method': 'qris',
             'organization_name': 'Surya Wedding Organizer',
+            'accept_terms': 'on',
         })
         self.assertRedirects(resp, reverse('core:wo_portal'))
         user = User.objects.get(username='wo_surya')
@@ -133,6 +137,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'email': 'budi@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
         })
         resp_join1 = c_spouse1.post(reverse('core:join_workspace'), {'invite_code': couple_inv.code})
         self.assertRedirects(resp_join1, reverse('core:dashboard'))
@@ -157,6 +162,7 @@ class RoleManagementAndCheckoutTests(TestCase):
             'email': 'ani@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
         })
         c_spouse2.post(reverse('core:join_workspace'), {'invite_code': couple_inv.code})
         self.assertEqual(WeddingMembership.objects.get(user__username='ani_bride', wedding=w1).role, 'co_owner')
@@ -436,6 +442,7 @@ class SumopodPaymentTests(TestCase):
                 'email': 'sumo@example.com',
                 'password': 'password123',
                 'password_confirm': 'password123',
+                'accept_terms': 'on',
             })
             self.assertRedirects(reg, reverse('core:onboarding'))
 
@@ -446,6 +453,7 @@ class SumopodPaymentTests(TestCase):
                     'groom_name': 'Raka',
                     'bride_name': 'Sinta',
                     'payment_method': 'qris',
+                    'accept_terms': 'on',
                 })
                 m_create.assert_called_once()
 
@@ -501,6 +509,7 @@ class SumopodPaymentTests(TestCase):
             'email': 'rollback@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
         })
         with override_settings(SUMOPOD_API_KEY='sk_sandbox_test'):
             with patch('core.services.sumopod.create_payment', side_effect=SumopodError('Gateway timeout')):
@@ -508,6 +517,7 @@ class SumopodPaymentTests(TestCase):
                     'plan_type': 'wo_manager',
                     'organization_name': 'Rollback WO',
                     'payment_method': 'qris',
+                    'accept_terms': 'on',
                 })
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(User.objects.filter(username='rollback_wo').exists())
@@ -667,6 +677,7 @@ class SumopodPaymentTests(TestCase):
                     'plan_type': 'wo_manager',
                     'organization_name': 'Aldi Events WO',
                     'payment_method': 'qris',
+                    'accept_terms': 'on',
                 })
         o1.refresh_from_db()
         self.assertEqual(o1.status, 'cancelled')
@@ -750,6 +761,7 @@ class SumopodPaymentTests(TestCase):
             'email': 'partner@example.com',
             'password': 'password123',
             'password_confirm': 'password123',
+            'accept_terms': 'on',
             'next': reverse('core:join_workspace') + f'?code={inv.code}',
         })
         self.assertRedirects(r_reg, reverse('core:join_workspace') + f'?code={inv.code}')
@@ -1228,6 +1240,7 @@ class PreLaunchReadinessTests(TestCase):
             'email': 'ready.couple@example.com',
             'password': 'Password123!',
             'password_confirm': 'Password123!',
+            'accept_terms': 'on',
         })
         self.assertEqual(resp_dup.status_code, 200)
         self.assertContains(resp_dup, 'Email ini sudah terdaftar')
@@ -1238,6 +1251,7 @@ class PreLaunchReadinessTests(TestCase):
             'email': 'new.buyer@example.com',
             'password': 'Password123!',
             'password_confirm': 'Password123!',
+            'accept_terms': 'on',
         })
         self.assertEqual(resp_reg.status_code, 302)
         # Following redirect pops pending_track_events and renders CompleteRegistration
@@ -1990,6 +2004,47 @@ class WOWhitelabelAndFlowTests(TestCase):
         # 6. Logged-out launch from installed PWA icon (/?source=pwa) routes cleanly to /login/
         resp_pwa_guest = self.client.get('/?source=pwa')
         self.assertRedirects(resp_pwa_guest, reverse('core:login'))
+
+    def test_legal_consent_required_on_register_and_checkout(self):
+        """Ensure explicit terms checkbox is enforced on /register/ & /checkout/, timestamped, and legal pages updated."""
+        # 1. Register rejected without accept_terms
+        r_fail = self.client.post(reverse('core:register'), {
+            'username': 'no_consent_u',
+            'email': 'noconsent@example.com',
+            'password': 'Password123!',
+            'password_confirm': 'Password123!',
+        })
+        self.assertEqual(r_fail.status_code, 200)
+        self.assertContains(r_fail, 'Centang persetujuan')
+        self.assertFalse(User.objects.filter(username='no_consent_u').exists())
+
+        # 2. Register succeeds with accept_terms and stamps terms_accepted_at
+        r_ok = self.client.post(reverse('core:register'), {
+            'username': 'consent_u',
+            'email': 'consent@example.com',
+            'password': 'Password123!',
+            'password_confirm': 'Password123!',
+            'accept_terms': 'on',
+        })
+        self.assertRedirects(r_ok, reverse('core:onboarding'))
+        u = User.objects.get(username='consent_u')
+        self.assertIsNotNone(u.profile.terms_accepted_at)
+
+        # 3. Checkout rejected without accept_terms
+        r_co_fail = self.client.post(reverse('core:checkout'), {
+            'plan_type': 'wedding_owner',
+            'payment_method': 'qris',
+            'groom_name': 'Rafi',
+            'bride_name': 'Dina',
+        })
+        self.assertEqual(r_co_fail.status_code, 200)
+        self.assertContains(r_co_fail, 'Centang persetujuan')
+        self.assertEqual(Order.objects.filter(user=u).count(), 0)
+
+        # 4. Updated legal pages include vendor directory disclaimer, support access boundary, & redeem code note
+        self.assertContains(self.client.get(reverse('core:terms')), 'Direktori Vendor Pernikahan')
+        self.assertContains(self.client.get(reverse('core:privacy_policy')), 'troubleshooting/support')
+        self.assertContains(self.client.get(reverse('core:refund_policy')), 'Kode Aktivasi')
 
 
 
