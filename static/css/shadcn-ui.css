@@ -9380,10 +9380,9 @@ html.is-pwa-standalone body {
   overscroll-behavior-y: contain;
 }
 
-/* Remove GPU-heavy backdrop-filter blur on mobile viewports for smooth 60fps scrolling */
+/* Remove GPU-heavy backdrop-filter blur on mobile overlays/headers (preserve emerald .bottom-nav!) */
 @media (max-width: 768px) {
   [data-slot="site-header"],
-  .bottom-nav,
   .ui-drawer-backdrop,
   .vs-backdrop,
   .dw-sankey-tip,
@@ -9396,11 +9395,100 @@ html.is-pwa-standalone body {
   [data-slot="site-header"] {
     background: var(--inset-surface, var(--background)) !important;
   }
+}
 
-  .bottom-nav {
-    background: var(--card) !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
+/* Animated Transparent Rangkai Logo Launch Splash (PWA standalone cold-start only) */
+.rangkai-pwa-splash {
+  display: none;
+}
+
+html.pwa-launching .rangkai-pwa-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F7F6;
+  opacity: 1;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"].pwa-launching .rangkai-pwa-splash {
+  background: #0E1312;
+}
+
+html.pwa-launching .rangkai-pwa-splash.is-done {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.rangkai-pwa-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.rangkai-pwa-splash-logo {
+  display: block;
+  overflow: visible;
+  animation: rangkaiSplashPulse 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rangkai-splash-arc-1 {
+  transform-origin: center;
+  animation: rangkaiArcTopLeft 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rangkai-splash-arc-2 {
+  transform-origin: center;
+  animation: rangkaiArcBottomRight 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rangkai-pwa-splash-wordmark {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', -apple-system, sans-serif);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #11181C;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: rangkaiSplashWord 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+html[data-theme="dark"] .rangkai-pwa-splash-wordmark {
+  color: #F1F5F3;
+}
+
+.rangkai-pwa-splash-wordmark span {
+  color: #107A57;
+}
+
+html[data-theme="dark"] .rangkai-pwa-splash-wordmark span {
+  color: #34D399;
+}
+
+@keyframes rangkaiArcTopLeft {
+  0% { opacity: 0; transform: translate(-11px, -11px) scale(0.84); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes rangkaiArcBottomRight {
+  0% { opacity: 0; transform: translate(11px, 11px) scale(0.84); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes rangkaiSplashPulse {
+  0% { transform: scale(0.92); }
+  62% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rangkaiSplashWord {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 /* iOS Add-to-Home-Screen Mini Modal */

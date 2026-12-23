@@ -34,15 +34,28 @@
   <meta name="apple-mobile-web-app-title" content="Rangkai">
   <link rel="apple-touch-icon" href="{% static 'img/pwa/apple-touch-icon.png' %}?v=1">
 
-  <!-- Theme Initialization (Prevents flicker) -->
+  <!-- Theme Initialization & PWA Launch Splash Guard (Prevents flicker) -->
   <script>
     if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
     }
+    (function () {
+      var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+      if (standalone) {
+        document.documentElement.classList.add('is-pwa-standalone');
+        try {
+          if (!sessionStorage.getItem('rangkai_pwa_splashed')) {
+            document.documentElement.classList.add('pwa-launching');
+          }
+        } catch (e) {}
+      }
+    })();
   </script>
 
   <style>
     [x-cloak] { display: none !important; }
+    .rangkai-pwa-splash { display: none; }
   </style>
 
   <script>
@@ -209,7 +222,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=110">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=111">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
@@ -309,6 +322,33 @@
 </head>
 
 <body>
+  <!-- Animated Transparent Rangkai Logo Launch Splash (PWA standalone cold-start only) -->
+  <div id="rangkai-pwa-splash" class="rangkai-pwa-splash" aria-hidden="true">
+    <div class="rangkai-pwa-splash-inner">
+      <svg class="rangkai-pwa-splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="84" height="84" fill="none">
+        <path class="rangkai-splash-arc-1" d="M8 34V21C8 13.82 13.82 8 21 8H36C42.627 8 48 13.373 48 20V25.5C48 27.433 46.433 29 44.5 29H40.5C38.567 29 37 27.433 37 25.5V21C37 19.895 36.105 19 35 19H21C19.895 19 19 19.895 19 21V34C19 35.933 17.433 37.5 15.5 37.5H11.5C9.567 37.5 8 35.933 8 34Z" fill="#126E51"/>
+        <path class="rangkai-splash-arc-2" d="M56 30V43C56 50.18 50.18 56 43 56H28C21.373 56 16 50.627 16 44V38.5C16 36.567 17.567 35 19.5 35H23.5C25.433 35 27 36.567 27 38.5V43C27 44.105 27.895 45 29 45H43C44.105 45 45 44.105 45 43V30C45 28.067 46.567 26.5 48.5 26.5H52.5C54.433 26.5 56 28.067 56 30Z" fill="#34D399"/>
+      </svg>
+      <div class="rangkai-pwa-splash-wordmark">Rangkai<span>.click</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      if (!document.documentElement.classList.contains('pwa-launching')) return;
+      var splash = document.getElementById('rangkai-pwa-splash');
+      try { sessionStorage.setItem('rangkai_pwa_splashed', '1'); } catch (e) {}
+      var finish = function () {
+        if (!splash) return;
+        splash.classList.add('is-done');
+        setTimeout(function () {
+          document.documentElement.classList.remove('pwa-launching');
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }, 280);
+      };
+      setTimeout(finish, 760);
+    })();
+  </script>
+
   <!-- Global HTMX Top Progress Bar -->
   <div id="htmx-global-loader" aria-hidden="true" style="position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; background: var(--wp-sage-main); z-index: 99999; pointer-events: none; opacity: 0; transition: width 0.25s ease, opacity 0.2s ease;"></div>
 

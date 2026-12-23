@@ -82,7 +82,7 @@ def pwa_service_worker(request):
     precache_json = json.dumps(precache_urls)
 
     sw_code = f"""/* Rangkai.click Lightweight PWA Service Worker (Multi-Tenant Safe) */
-const CACHE_VERSION = 'rangkai-static-v1';
+const CACHE_VERSION = 'rangkai-static-v2';
 const OFFLINE_URL = '/offline/';
 const PRECACHE_URLS = {precache_json};
 
