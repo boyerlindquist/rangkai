@@ -40,7 +40,7 @@
   {% endif %}
 </nav>
 
-<section class="pd-hero" style="padding: 32px 30px;">
+<section class="pd-hero" data-sm-reveal data-sm-stagger="0" style="padding: 32px 30px;">
   <span class="pd-eyebrow">{{ city_area }} &middot; Edisi 2026</span>
   <h1>
     {% if active_cat_label %}
@@ -104,7 +104,7 @@
   {% endif %}
 </div>
 
-<div class="pd-vendor-grid">
+<div class="pd-vendor-grid" data-sm-reveal data-sm-stagger="75" data-sm-cascade=".pd-vendor-card" data-sm-cascade-delay="90">
   {% for dv in page_obj.object_list %}
   {% include "vendors/partials/public_vendor_card.html" %}
   {% endfor %}
@@ -148,7 +148,7 @@
 </div>
 {% endif %}
 
-<section class="pd-cta-banner">
+<section class="pd-cta-banner" data-sm-reveal>
   <div>
     <h3>Kelola Persiapan Nikah {{ city_name }} di 1 Tempat</h3>
     <p>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}Ringkasan — Rangkai{% endblock %}
 {% block breadcrumb %}Ringkasan{% endblock %}
 
@@ -41,10 +41,10 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page">
+<div class="bento-page" data-sm-dashboard="1">
 
   <!-- Page Header -->
-  <header class="bento-head" id="guide-overview">
+  <header class="bento-head" id="guide-overview" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Ringkasan</h1>
       {% if wedding %}
@@ -101,7 +101,7 @@
   <section class="bento-kpi-grid {% if not can_access_finance %}is-3{% endif %}" id="guide-dday" aria-label="Ringkasan metrik utama">
 
     <!-- KPI 1: Hitung Mundur — Vibrant Brand Accent Hero Card -->
-    <div class="dw-kpi-hero{% if not can_access_finance %} dw-mobile-span-2{% endif %}">
+    <div class="dw-kpi-hero{% if not can_access_finance %} dw-mobile-span-2{% endif %}" data-sm-reveal data-sm-stagger="45">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
@@ -113,7 +113,7 @@
         {% endif %}
       </div>
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
-        <span class="bento-kpi-val tabular-nums">
+        <span class="bento-kpi-val tabular-nums"{% if days_remaining is not None %} data-sm-count="{{ days_remaining }}" data-sm-fmt="days" data-sm-delay="75" data-sm-dur="520"{% endif %}>
           {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}&mdash;{% endif %}
         </span>
       </div>
@@ -135,17 +135,17 @@
 
     {% if can_access_finance %}
     <!-- KPI 2: Realisasi & Sisa Anggaran — Hatched Diagonal-Stripe Bar Widget -->
-    <div class="bento-kpi" id="guide-budget-rem" style="justify-content: space-between; gap: 10px;">
+    <div class="bento-kpi" id="guide-budget-rem" data-sm-reveal data-sm-stagger="100" style="justify-content: space-between; gap: 10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Realisasi Anggaran</span>
-        <span class="bento-delta is-up tabular-nums">{{ paid_pct }}% lunas</span>
+        <span class="bento-delta is-up tabular-nums" data-sm-count="{{ paid_pct|default:0 }}" data-sm-fmt="pct-lunas" data-sm-delay="130" data-sm-dur="520">{{ paid_pct }}% lunas</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;">Rp {{ total_paid|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ total_paid|default:0 }}" data-sm-fmt="rp" data-sm-delay="120" data-sm-dur="580">Rp {{ total_paid|intcomma }}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track" role="progressbar" aria-valuenow="{{ paid_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase anggaran terbayar">
-          <div class="dw-hatch-fill" style="width: {{ paid_pct }}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{{ paid_pct|default:0 }}" style="width: {{ paid_pct }}%;"></div>
         </div>
         <div class="bento-kpi-sub tabular-nums" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
           <span>Total Rp {{ total_actual|intcomma }}</span>
@@ -156,7 +156,7 @@
     {% endif %}
 
     <!-- KPI 3: Konfirmasi Tamu — High-Contrast Obsidian Dark Radial-Dot Widget -->
-    <div class="dw-kpi-dark" id="guide-rsvp"
+    <div class="dw-kpi-dark" id="guide-rsvp" data-sm-reveal data-sm-stagger="155"
          x-data="{
            pct: {{ rsvp_pct|default:0 }},
            init() {
@@ -168,6 +168,7 @@
              for (let i = 0; i < 12; i++) {
                const a = (-90 + i * 30) * Math.PI / 180;
                const dot = document.createElementNS(ns, 'circle');
+               dot.setAttribute('class', 'dw-rsvp-dot');
                dot.setAttribute('cx', (cx + r * Math.cos(a)).toFixed(2));
                dot.setAttribute('cy', (cy + r * Math.sin(a)).toFixed(2));
                dot.setAttribute('r', '2.5');
@@ -177,6 +178,7 @@
              }
              const circ = 2 * Math.PI * r;
              const arc = document.createElementNS(ns, 'circle');
+             arc.setAttribute('class', 'dw-rsvp-arc');
              arc.setAttribute('cx', cx);
              arc.setAttribute('cy', cy);
              arc.setAttribute('r', r);
@@ -186,6 +188,8 @@
              arc.setAttribute('stroke-linecap', 'round');
              arc.setAttribute('stroke-dasharray', circ.toFixed(2));
              const dashOffset = circ * (1 - Math.max(0.04, this.pct / 100));
+             arc.setAttribute('data-circ', circ.toFixed(2));
+             arc.setAttribute('data-target-offset', dashOffset.toFixed(2));
              arc.setAttribute('stroke-dashoffset', dashOffset.toFixed(2));
              arc.setAttribute('transform', 'rotate(-90 39 39)');
              svg.appendChild(arc);
@@ -194,7 +198,7 @@
       <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Konfirmasi Tamu</span>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums" style="font-size: 1.55rem;">{{ guest_stats.attending_pax|default:"0" }} <span class="bento-kpi-unit">pax</span></span>
+          <span class="bento-kpi-val tabular-nums" style="font-size: 1.55rem;" data-sm-count="{{ guest_stats.attending_pax|default:0 }}" data-sm-fmt="pax" data-sm-delay="175" data-sm-dur="540">{{ guest_stats.attending_pax|default:"0" }} <span class="bento-kpi-unit">pax</span></span>
         </div>
         <div class="bento-kpi-sub tabular-nums">
           {{ guest_stats.attending|default:"0" }} dari {{ guest_stats.total_guests|default:"0" }} undangan hadir
@@ -202,18 +206,18 @@
       </div>
       <div class="dw-dark-ring-wrap" aria-label="Konfirmasi tamu {{ rsvp_pct }} persen">
         <svg x-ref="rsvpSvg" width="78" height="78" viewBox="0 0 78 78" role="img" aria-hidden="true"></svg>
-        <span class="dw-dark-ring-pct tabular-nums">{{ rsvp_pct }}%</span>
+        <span class="dw-dark-ring-pct tabular-nums" data-sm-count="{{ rsvp_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="190" data-sm-dur="580">{{ rsvp_pct }}%</span>
       </div>
     </div>
 
     <!-- KPI 4: Kesiapan Tugas — Tactile 5-Phase Heatmap Pill Matrix Widget -->
-    <div class="bento-kpi" id="guide-task-prog" style="justify-content: space-between; gap: 8px;">
+    <div class="bento-kpi" id="guide-task-prog" data-sm-reveal data-sm-stagger="210" style="justify-content: space-between; gap: 8px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kesiapan Tugas</span>
         <span class="dw-pill-ink tabular-nums">{{ task_stats.done }}/{{ task_stats.total }}</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ task_progress }}%</span>
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ task_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="220" data-sm-dur="540">{{ task_progress }}%</span>
         <span class="bento-kpi-sub" style="margin-left:auto;">5 fase</span>
       </div>
       <div class="dw-heat-grid" aria-label="Matriks progres 5 fase persiapan">
@@ -236,7 +240,7 @@
     <!-- LEFT COLUMN (2/3): Hero Financial Flow + Spacious Task Focus -->
     <div class="bento-col">
       {% if can_access_finance %}
-      <section class="bento-card" id="guide-sankey">
+      <section class="bento-card" id="guide-sankey" data-sm-reveal data-sm-stagger="240">
         <div class="bento-card-head">
           <h2 class="bento-card-title">Distribusi Budget Aktual</h2>
           <a href="{% url 'finances:dashboard' %}"
@@ -247,7 +251,7 @@
         </div>
 
         <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;">
-          <span class="bento-kpi-val" style="font-size: 1.8rem;">Rp {{ total_actual|intcomma }}</span>
+          <span class="bento-kpi-val tabular-nums" style="font-size: 1.8rem;" data-sm-count="{{ total_actual|default:0 }}" data-sm-fmt="rp" data-sm-delay="260" data-sm-dur="620">Rp {{ total_actual|intcomma }}</span>
           <span class="bento-delta is-up">Terbayar Rp {{ total_paid|intcomma }}</span>
         </div>
 
@@ -266,18 +270,29 @@
         <!-- Hatched Vertical Column Cards (Top 4 Pos Pengeluaran) -->
         {% if top_budget_bars %}
         <div class="dw-col-bars-head">
-          <span>Pos Pengeluaran Terbesar</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>Pos Pengeluaran Terbesar</span>
+            <span id="sm-budget-focus-pill" class="sm-focus-chip" hidden>
+              <span>Fokus: <strong id="sm-budget-focus-name"></strong></span>
+              <button type="button" id="sm-budget-focus-reset" class="sm-focus-chip-reset" aria-label="Reset fokus kategori">&times;</button>
+            </span>
+          </div>
           <span class="tabular-nums">{{ booked_vendors|length }} vendor booked · {{ paid_pct }}% terbayar</span>
         </div>
         <div class="dw-col-bars">
           {% for bar in top_budget_bars %}
-          <div class="dw-col-item {% if bar.is_top %}is-top{% endif %}" title="{{ bar.name }}: Rp {{ bar.amount|intcomma }} ({{ bar.pct }}%)">
+          <div class="dw-col-item {% if bar.is_top %}is-top{% endif %}"
+               data-cat="{{ bar.name }}"
+               role="button"
+               tabindex="0"
+               aria-pressed="false"
+               title="Klik untuk fokus alur {{ bar.name }}: Rp {{ bar.amount|intcomma }} ({{ bar.pct }}%)">
             <div class="dw-col-pct tabular-nums">
               <span>{{ bar.pct }}%</span>
               {% if bar.is_top %}<span>Terbesar</span>{% endif %}
             </div>
             <div class="dw-col-well">
-              <div class="dw-col-bar" style="height: {{ bar.bar_h }}%;">
+              <div class="dw-col-bar" data-sm-height="{{ bar.bar_h }}" style="height: {{ bar.bar_h }}%;">
                 <span class="dw-col-val-pill tabular-nums">{{ bar.val_short }}</span>
               </div>
             </div>
@@ -308,7 +323,7 @@
       {% endif %}
 
       <!-- Spacious Task Focus Card with 5-Phase Mini Strip -->
-      <section class="bento-card" id="guide-active-tasks">
+      <section class="bento-card" id="guide-active-tasks" data-sm-reveal>
         <div class="bento-card-head">
           <h2 class="bento-card-title">
             Fokus Persiapan
@@ -324,12 +339,18 @@
         {% if phase_matrix %}
         <div class="dw-phase-strip">
           {% for ph in phase_matrix %}
-          <div class="dw-phase-chip {% if ph.is_current %}is-current{% endif %}" title="{{ ph.label }}">
+          <div class="dw-phase-chip {% if ph.is_current %}is-current{% endif %}"
+               data-phase-key="{{ ph.key }}"
+               data-phase-label="{{ ph.short_label }} ({{ ph.label }})"
+               role="button"
+               tabindex="0"
+               aria-pressed="false"
+               title="Filter tugas {{ ph.label }} ({{ ph.done }}/{{ ph.total }})">
             <div class="dw-phase-chip-top">
               <span>{{ ph.short_label }}</span>
               <span class="font-mono tabular-nums" style="color:{% if ph.is_current %}var(--primary){% else %}var(--muted-foreground){% endif %};">{{ ph.pct }}%</span>
             </div>
-            <div class="dw-phase-chip-bar"><span style="width: {{ ph.pct }}%;"></span></div>
+            <div class="dw-phase-chip-bar"><span data-sm-width="{{ ph.pct }}" style="width: {{ ph.pct }}%;"></span></div>
           </div>
           {% endfor %}
         </div>
@@ -338,7 +359,7 @@
         {% if active_tasks %}
         <div class="bento-list">
           {% for task in active_tasks %}
-          <div class="bento-row">
+          <div class="bento-row" data-phase-key="{{ task.phase }}">
             <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
               <button type="button"
                       data-slot="checkbox"
@@ -377,6 +398,10 @@
           </div>
           {% endfor %}
         </div>
+        <div id="sm-phase-filter-empty" class="sm-phase-filter-empty" hidden>
+          <span>Tidak ada tugas aktif teratas di <strong id="sm-phase-filter-label"></strong>.</span>
+          <button type="button" id="sm-phase-filter-clear" data-slot="button" data-variant="outline" data-size="sm">Tampilkan Semua</button>
+        </div>
         {% else %}
         <div class="arch-empty">
           <p class="arch-empty-title">Semua tugas aktif sudah tuntas</p>
@@ -390,7 +415,7 @@
     <div class="bento-col">
 
       <!-- Widget 1: Chunky Tapered-Segment Readiness Arc Gauge + Insight Banner + Sub-Tiles -->
-      <section class="bento-card"
+      <section class="bento-card" id="sm-readiness-card" data-sm-reveal data-sm-stagger="290"
                x-data="{
                  pct: {{ task_progress|default:0 }},
                  init() {
@@ -414,6 +439,7 @@
                      const x4 = cx + rIn * Math.cos(a0), y4 = cy + rIn * Math.sin(a0);
                      const path = document.createElementNS(ns, 'path');
                      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
+                     path.setAttribute('class', 'dw-gauge-seg');
                      path.setAttribute('d', d);
                      const isActive = i < activeCount && this.pct > 0;
                      const col = isActive ? 'var(--primary)' : 'var(--secondary)';
@@ -424,7 +450,10 @@
                      path.setAttribute('stroke-linecap', 'round');
                      if (isActive) {
                        const isEdge = i === activeCount - 1 && (activeExact % 1 !== 0);
-                       path.setAttribute('opacity', isEdge ? '0.45' : (0.72 + (i / Math.max(1, activeCount)) * 0.28).toFixed(2));
+                       const targetOp = isEdge ? '0.45' : (0.72 + (i / Math.max(1, activeCount)) * 0.28).toFixed(2);
+                       path.setAttribute('data-active', '1');
+                       path.setAttribute('data-target-op', targetOp);
+                       path.setAttribute('opacity', targetOp);
                      }
                      svg.appendChild(path);
                    }
@@ -454,7 +483,7 @@
           <div class="bento-gauge-svg-wrap" style="width: 248px; height: 128px;">
             <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 260 132" role="img" aria-label="Progres kesiapan {{ task_progress }} persen"></svg>
             <div class="bento-gauge-center" style="bottom: 4px;">
-              <span class="bento-gauge-pct tabular-nums">{{ task_progress }}%</span>
+              <span class="bento-gauge-pct tabular-nums" data-sm-count="{{ task_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="280" data-sm-dur="580">{{ task_progress }}%</span>
               <span class="bento-gauge-sub">{{ task_stats.done }} / {{ task_stats.total }} tugas</span>
             </div>
           </div>
@@ -470,21 +499,21 @@
               <span>Tugas Selesai</span>
               <span class="bento-delta is-up tabular-nums">{{ task_progress }}%</span>
             </div>
-            <div class="dw-subtile-num tabular-nums">{{ task_stats.done }}</div>
+            <div class="dw-subtile-num tabular-nums" data-sm-count="{{ task_stats.done|default:0 }}" data-sm-fmt="int" data-sm-delay="310" data-sm-dur="480">{{ task_stats.done }}</div>
           </div>
           <div class="dw-subtile">
             <div class="dw-subtile-top">
               <span>Tersisa</span>
               <span class="dw-pill-ink tabular-nums">{{ task_stats.in_progress }} aktif</span>
             </div>
-            <div class="dw-subtile-num tabular-nums">{{ task_stats.remaining }}</div>
+            <div class="dw-subtile-num tabular-nums" data-sm-count="{{ task_stats.remaining|default:0 }}" data-sm-fmt="int" data-sm-delay="340" data-sm-dur="480">{{ task_stats.remaining }}</div>
           </div>
         </div>
       </section>
 
       {% if can_access_finance %}
       <!-- Widget 2: Jadwal Pembayaran Mendatang (Vibrant Accent Card on Urgent / Calm Hatched Card on Clear) -->
-      <section class="bento-card" id="guide-attention">
+      <section class="bento-card" id="guide-attention" data-sm-reveal>
         <div class="bento-card-head">
           <h2 class="bento-card-title">
             Jadwal Pembayaran
@@ -569,7 +598,7 @@
       {% endif %}
 
       <!-- Widget 3: Vendor Terpilih with Summary Footer -->
-      <section class="bento-card" id="guide-vendors">
+      <section class="bento-card" id="guide-vendors" data-sm-reveal>
         <div class="bento-card-head">
           <h2 class="bento-card-title">
             Vendor Terpilih
@@ -611,7 +640,7 @@
 
       {% if wedding and not is_crew %}
       <!-- Collaboration Obsidian Dark Widget with Member Avatar Stack -->
-      <section class="dw-collab-dark"
+      <section class="dw-collab-dark" data-sm-reveal
                hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div class="dw-avatar-stack" aria-hidden="true">
@@ -683,15 +712,23 @@
       const container = document.getElementById('sankey_chart');
       if (!container || !rawLinks || rawLinks.length === 0) return;
 
-      const W = Math.max(320, Math.floor(container.clientWidth || container.parentElement.clientWidth || 680));
+      const W = Math.max(340, Math.floor(container.clientWidth || container.parentElement.clientWidth || 680));
+      const compact = W < 540;
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       const primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
       const textMain = isDark ? '#F2F5F4' : '#11181C';
       const textMuted = isDark ? '#9BA8A3' : '#687370';
+      const headerColor = isDark ? '#9CA3AF' : '#6B7280';
+      const guideStroke = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.09)';
+      const haloStroke = isDark ? '#18181B' : '#FFFFFF';
       const sisaColor = isDark ? '#52525B' : '#94A3B8';
 
+      // 3-Stage Luminous Column Palette derived from active --primary (matches Anggaran Sankey)
+      const col0Tone = primaryHex;
+      const col1Base = mixHex(primaryHex, '#0EA5A4', isDark ? 0.34 : 0.38);
+      const col2Base = mixHex(primaryHex, '#06B6D4', isDark ? 0.56 : 0.62);
+
       // Build ordered 3-column tree (Col 0: Total Budget -> Col 1: Categories -> Col 2: Items)
-      // Strict parent-grouped ordering guarantees ZERO crossing ribbons & ZERO overlap.
       const layer1 = [];
       const layer2ByCat = {};
       rawLinks.forEach(([from, to, amt]) => {
@@ -714,145 +751,315 @@
       const totalBudgetVal = layer1.reduce((acc, c) => acc + c.amount, 0) || 1;
       const hasCol2 = Object.keys(layer2ByCat).length > 0;
 
-      // Build Col 2 items strictly in Col 1 category order so links never cross!
+      // Build Col 2 items strictly in Col 1 category order so channels never cross
       const col2Items = [];
+      const catOutTotals = {};
       layer1.forEach((cat, catIdx) => {
         const kids = (layer2ByCat[cat.name] || []).slice().sort((a, b) => b.amount - a.amount);
+        let outSum = 0;
         kids.forEach((it) => {
+          outSum += it.amount;
           col2Items.push({ ...it, catIdx });
         });
+        catOutTotals[cat.name] = outSum;
       });
 
-      // Generate cohesive theme-derived palette for categories (no random mismatched greens!)
-      const catPalette = layer1.map((cat, idx) => {
+      const regularCats = layer1.filter(c => !c.isSisa);
+      let regIdx = 0;
+      const catPalette = layer1.map((cat) => {
         if (cat.isSisa) return sisaColor;
-        const t = layer1.length <= 1 ? 0 : idx / Math.max(1, layer1.length - 1);
-        if (idx === 0) return primaryHex;
-        if (isDark) return mixHex(primaryHex, '#94A3B8', Math.min(0.68, t * 0.72));
-        return mixHex(primaryHex, '#64748B', Math.min(0.66, t * 0.70));
+        const ratio = regularCats.length <= 1 ? 0 : regIdx / Math.max(1, regularCats.length - 1);
+        regIdx++;
+        return mixHex(col1Base, primaryHex, ratio * 0.28);
       });
 
-      // Layout geometry: non-overlapping minimum height + guaranteed vertical padding
-      const compact = W < 540;
-      const nodeW = 9;
-      const padTop = 10;
-      const padBottom = 14;
-      const col1Gap = 11;
-      const col2Gap = 9;
-      const minCatH = 26;
-      const minItemH = 22;
+      const headerH = 28;
+      const padBottom = 12;
+      const nodeW = compact ? 28 : 36;
+      const x0 = 8;
+      const x1 = hasCol2 ? Math.round(W * (compact ? 0.39 : 0.40)) : Math.round(W * 0.62);
+      const x2 = Math.round(W * (compact ? 0.72 : 0.74));
 
-      const x0 = 6;
-      const x1 = hasCol2 ? Math.round(W * (compact ? 0.36 : 0.34)) : Math.round(W * 0.62);
-      const x2 = Math.round(W * (compact ? 0.70 : 0.69));
+      const col1Gap = 10;
+      const col2Gap = 8;
+      const col1Pitch = compact ? 32 : 38;
+      const col2Pitch = compact ? 28 : 34;
 
-      const labelMax1 = Math.max(10, Math.floor((x2 - x1 - nodeW - 22) / 6.7));
-      const labelMax2 = Math.max(10, Math.floor((W - x2 - nodeW - 14) / 6.6));
+      // Compute natural drawH and unified real-size scale (pxPerRp) across Col 1 & Col 2
+      const targetDrawH = Math.max(260, Math.min(440, Math.max(layer1.length * 46, col2Items.length * 38)));
+      const maxColSum = Math.max(
+        1,
+        totalBudgetVal,
+        col2Items.reduce((a, it) => a + it.amount, 0)
+      );
 
-      // Compute natural target height for Col 1 & Col 2 so no label ever collides
-      const baseScaleH = Math.max(230, Math.max(layer1.length * 36, col2Items.length * 32));
-      const col1Heights = layer1.map(c => Math.max(minCatH, (c.amount / totalBudgetVal) * baseScaleH));
-      const col1TotalH = col1Heights.reduce((a, b) => a + b, 0) + Math.max(0, layer1.length - 1) * col1Gap;
+      function neededH(vals, pitch, gap, scale) {
+        if (!vals.length) return 0;
+        let t = (vals.length - 1) * gap;
+        for (let i = 0; i < vals.length; i++) t += Math.max(pitch, vals[i] * scale);
+        return t;
+      }
 
-      const col2TotalVal = col2Items.reduce((a, b) => a + b.amount, 0) || totalBudgetVal;
-      const col2Heights = col2Items.map(it => Math.max(minItemH, (it.amount / col2TotalVal) * baseScaleH));
-      const col2TotalH = col2Heights.reduce((a, b) => a + b, 0) + Math.max(0, col2Items.length - 1) * col2Gap;
+      const col1Vals = layer1.map(c => c.amount);
+      const col2Vals = col2Items.map(it => it.amount);
+      const col1EffPitch = layer1.length ? Math.min(col1Pitch, Math.max(18, Math.floor((targetDrawH - Math.max(0, layer1.length - 1) * col1Gap) / layer1.length))) : col1Pitch;
+      const col2EffPitch = col2Items.length ? Math.min(col2Pitch, Math.max(14, Math.floor((targetDrawH - Math.max(0, col2Items.length - 1) * col2Gap) / col2Items.length))) : col2Pitch;
 
-      const innerH = Math.max(240, col1TotalH, col2TotalH);
-      const H = Math.ceil(innerH + padTop + padBottom);
+      let lo = 0;
+      let hi = targetDrawH / maxColSum;
+      for (let iter = 0; iter < 24; iter++) {
+        const mid = (lo + hi) / 2;
+        if (neededH(col1Vals, col1EffPitch, col1Gap, mid) <= targetDrawH &&
+            neededH(col2Vals, col2EffPitch, col2Gap, mid) <= targetDrawH) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      const pxPerRp = lo;
+      const minBarH = 8;
 
-      // Center Col 1 & Col 2 vertically inside innerH
-      const col1Start = padTop + Math.max(0, (innerH - col1TotalH) / 2);
-      const col1Nodes = [];
-      let cy = col1Start;
-      layer1.forEach((cat, idx) => {
-        const h = col1Heights[idx];
-        col1Nodes.push({ ...cat, idx, x: x1, y: cy, h, color: catPalette[idx], outY: cy });
-        cy += h + col1Gap;
+      const col1Needed = neededH(col1Vals, col1EffPitch, col1Gap, pxPerRp);
+      const col2Needed = neededH(col2Vals, col2EffPitch, col2Gap, pxPerRp);
+      const drawH = Math.ceil(Math.max(250, col1Needed, col2Needed));
+      const H = drawH + headerH + padBottom;
+
+      // Layout Col 1 (real-size bars centered cleanly in drawH)
+      let cy = headerH + Math.max(0, (drawH - col1Needed) / 2);
+      const col1Nodes = layer1.map((cat, idx) => {
+        const barH = Math.max(minBarH, cat.amount * pxPerRp);
+        const slotH = Math.max(col1EffPitch, barH);
+        const y = cy + (slotH - barH) / 2;
+        cy += slotH + col1Gap;
+        return {
+          ...cat,
+          idx,
+          x: x1,
+          w: nodeW,
+          y,
+          h: barH,
+          slotH,
+          outTotal: catOutTotals[cat.name] || 0,
+          outOffset: 0,
+          color: catPalette[idx]
+        };
       });
 
-      const col2Start = padTop + Math.max(0, (innerH - col2TotalH) / 2);
+      // Layout Col 2 aligned smoothly to parent outgoing funnel slices
       const col2Nodes = [];
-      cy = col2Start;
-      col2Items.forEach((it, idx) => {
-        const h = col2Heights[idx];
-        const parent = col1Nodes[it.catIdx];
-        col2Nodes.push({ ...it, x: x2, y: cy, h, color: parent ? parent.color : primaryHex });
-        cy += h + col2Gap;
+      if (col2Items.length) {
+        const parentCursor = {};
+        const slots = col2Items.map((it, idx) => {
+          const barH = Math.max(minBarH, it.amount * pxPerRp);
+          const slotH = Math.max(col2EffPitch, barH);
+          const parent = col1Nodes[it.catIdx];
+          let idealTop = headerH;
+          if (parent && parent.outTotal > 0) {
+            const sliceH = (it.amount / parent.outTotal) * parent.h;
+            const off = parentCursor[it.catIdx] || 0;
+            idealTop = (parent.y + off + sliceH / 2) - slotH / 2;
+            parentCursor[it.catIdx] = off + sliceH;
+          }
+          const ratio = col2Items.length <= 1 ? 0 : idx / Math.max(1, col2Items.length - 1);
+          const color = mixHex(col2Base, col1Base, ratio * 0.25);
+          return { it, barH, slotH, slotTop: idealTop, color };
+        });
+
+        for (let i = 0; i < slots.length; i++) {
+          const minTop = i === 0 ? headerH : (slots[i - 1].slotTop + slots[i - 1].slotH + col2Gap);
+          if (slots[i].slotTop < minTop) slots[i].slotTop = minTop;
+        }
+        const maxBottom = headerH + drawH;
+        const lastSlot = slots[slots.length - 1];
+        if (lastSlot.slotTop + lastSlot.slotH > maxBottom) {
+          lastSlot.slotTop = maxBottom - lastSlot.slotH;
+          for (let i = slots.length - 2; i >= 0; i--) {
+            const maxTop = slots[i + 1].slotTop - col2Gap - slots[i].slotH;
+            if (slots[i].slotTop > maxTop) slots[i].slotTop = maxTop;
+          }
+          if (slots[0].slotTop < headerH) {
+            const shift = headerH - slots[0].slotTop;
+            slots.forEach(s => { s.slotTop += shift; });
+          }
+        }
+
+        slots.forEach((s) => {
+          col2Nodes.push({
+            ...s.it,
+            x: x2,
+            w: nodeW,
+            y: s.slotTop + (s.slotH - s.barH) / 2,
+            h: s.barH,
+            slotH: s.slotH,
+            color: s.color
+          });
+        });
+      }
+
+      // Col 0 tall commanding anchor bar matching Col 1's full vertical span (like Anggaran & reference)
+      const c1Top = col1Nodes.length ? col1Nodes[0].y : headerH;
+      const c1Bottom = col1Nodes.length ? (col1Nodes[col1Nodes.length - 1].y + col1Nodes[col1Nodes.length - 1].h) : (headerH + drawH);
+      const c0H = Math.min(drawH, Math.max(c1Bottom - c1Top, drawH * 0.94));
+      const c0Y = headerH + Math.max(0, (drawH - c0H) / 2);
+
+      // Build links (flush at every bar edge -> smooth symmetric cubic Bezier taper)
+      const allLinks = [];
+      let c0Cursor = c0Y;
+      col1Nodes.forEach((cat) => {
+        const sh = Math.min(Math.max(2, (cat.amount / totalBudgetVal) * c0H), Math.max(1.5, c0Y + c0H - c0Cursor));
+        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
+        allLinks.push({
+          sx: x0 + nodeW - 3, sy: c0Cursor, sh,
+          tx: cat.x + 3, ty: cat.y, th: cat.h,
+          srcColor: col0Tone, tgtColor: cat.color,
+          catName: cat.name,
+          tag: cat.isSisa ? 'Sisa Ruang Anggaran' : 'Alur Kategori',
+          from: 'Total Budget', to: cat.name,
+          amt: fmtRp(cat.amount), pct: pct + '%'
+        });
+        c0Cursor += sh;
       });
 
-      // Col 0 node spans cleanly from top of Col 1 to bottom of Col 1
-      const c0Y = col1Nodes.length ? col1Nodes[0].y : padTop;
-      const c0Bottom = col1Nodes.length ? (col1Nodes[col1Nodes.length - 1].y + col1Nodes[col1Nodes.length - 1].h) : (H - padBottom);
-      const c0H = Math.max(40, c0Bottom - c0Y);
+      col2Nodes.forEach((it) => {
+        const parent = col1Nodes[it.catIdx];
+        if (!parent) return;
+        const sh = Math.min(Math.max(2, (it.amount / (parent.outTotal || parent.amount || 1)) * parent.h), Math.max(1.5, parent.h - parent.outOffset));
+        const pct = Math.round((it.amount / totalBudgetVal) * 100);
+        allLinks.push({
+          sx: parent.x + nodeW - 3, sy: parent.y + parent.outOffset, sh,
+          tx: it.x + 3, ty: it.y, th: it.h,
+          srcColor: parent.color, tgtColor: it.color,
+          catName: parent.name,
+          tag: 'Rincian Item',
+          from: parent.name, to: it.cleanName,
+          amt: fmtRp(it.amount), pct: pct + '%'
+        });
+        parent.outOffset += sh;
+      });
 
       function ribbonPath(sx, sy, sh, tx, ty, th) {
         const mx = (sx + tx) / 2;
         return `M ${sx} ${sy.toFixed(1)} C ${mx.toFixed(1)} ${sy.toFixed(1)}, ${mx.toFixed(1)} ${ty.toFixed(1)}, ${tx} ${ty.toFixed(1)} L ${tx} ${(ty + th).toFixed(1)} C ${mx.toFixed(1)} ${(ty + th).toFixed(1)}, ${mx.toFixed(1)} ${(sy + sh).toFixed(1)}, ${sx} ${(sy + sh).toFixed(1)} Z`;
       }
 
-      let svg = `<svg class="dw-sankey-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;">`;
+      let svg = `<svg class="dw-sankey-svg bsk-sankey-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;">`;
 
-      // Layer 1 ribbons: Total Budget -> Categories (non-overlapping contiguous stack on Col 0!)
-      let c0Cursor = c0Y;
-      const linkOp = isDark ? 0.30 : 0.22;
-      col1Nodes.forEach((cat) => {
-        const sh = Math.max(2, (cat.amount / totalBudgetVal) * c0H);
-        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
-        const d = ribbonPath(x0 + nodeW, c0Cursor, sh, cat.x, cat.y, cat.h);
-        svg += `<path class="dw-sk-link" d="${d}" fill="${cat.color}" fill-opacity="${linkOp}" ` +
-          `data-tag="${cat.isSisa ? 'Sisa Ruang Anggaran' : 'Alur Kategori'}" ` +
-          `data-from="Total Budget" data-to="${escHtml(cat.name)}" ` +
-          `data-amt="${fmtRp(cat.amount)}" data-pct="${pct}%" data-color="${cat.color}" />`;
-        c0Cursor += sh;
+      // SVG Defs: Diagonal Hatch Pattern, Soft Shadows, and Left->Right Gradient-to-Transparent Ribbons
+      svg += `<defs>` +
+        `<pattern id="rsk-hatch-pat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">` +
+          `<rect width="3.2" height="7" fill="${isDark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)'}" />` +
+        `</pattern>` +
+        `<filter id="rsk-pill-shadow" x="-25%" y="-10%" width="150%" height="125%">` +
+          `<feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="${isDark ? '0.45' : '0.14'}" />` +
+        `</filter>` +
+        `<filter id="rsk-card-shadow" x="-15%" y="-20%" width="130%" height="150%">` +
+          `<feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="${isDark ? '0.40' : '0.09'}" />` +
+        `</filter>`;
+
+      allLinks.forEach((l, idx) => {
+        const midCol = mixHex(l.srcColor, l.tgtColor, 0.52);
+        svg += `<linearGradient id="rsk-lg-${idx}" gradientUnits="userSpaceOnUse" x1="${l.sx}" y1="0" x2="${l.tx}" y2="0">` +
+          `<stop offset="0%" stop-color="${l.srcColor}" stop-opacity="0.92" />` +
+          `<stop offset="52%" stop-color="${midCol}" stop-opacity="0.56" />` +
+          `<stop offset="100%" stop-color="${l.tgtColor}" stop-opacity="0.14" />` +
+        `</linearGradient>`;
       });
+      svg += `</defs>`;
 
-      // Layer 2 ribbons: Categories -> Items (ordered strictly by parent so ZERO crossings!)
-      col2Nodes.forEach((it) => {
-        const parent = col1Nodes[it.catIdx];
-        if (!parent) return;
-        const sh = Math.max(2, (it.amount / (parent.amount || 1)) * parent.h);
-        const pct = Math.round((it.amount / totalBudgetVal) * 100);
-        const d = ribbonPath(parent.x + nodeW, parent.outY, sh, it.x, it.y, it.h);
-        svg += `<path class="dw-sk-link" d="${d}" fill="${it.color}" fill-opacity="${linkOp}" ` +
-          `data-tag="Rincian Item" data-from="${escHtml(parent.name)}" data-to="${escHtml(it.cleanName)}" ` +
-          `data-amt="${fmtRp(it.amount)}" data-pct="${pct}%" data-color="${it.color}" />`;
-        parent.outY += sh;
-      });
-
-      // Col 0 node bar + label
-      svg += `<g class="dw-sk-node" data-tag="Sumber Dana" data-title="Total Budget" data-amt="${fmtRp(totalBudgetVal)}" data-pct="100%" data-color="${primaryHex}">` +
-        `<rect x="${x0}" y="${c0Y.toFixed(1)}" width="${nodeW}" height="${c0H.toFixed(1)}" rx="4" fill="${primaryHex}" />` +
-        `<text x="${x0 + nodeW + 9}" y="${(c0Y + c0H / 2 - 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="${textMain}">Total Budget</text>` +
-        `<text x="${x0 + nodeW + 9}" y="${(c0Y + c0H / 2 + 12).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="${textMuted}">${fmtRp(totalBudgetVal)}</text>` +
+      // Subtle dashed framing lines & column headers
+      svg += `<line x1="2" y1="20" x2="2" y2="${H - 6}" stroke="${guideStroke}" stroke-dasharray="3,4" />` +
+        `<line x1="${W - 2}" y1="20" x2="${W - 2}" y2="${H - 6}" stroke="${guideStroke}" stroke-dasharray="3,4" />` +
+        `<g style="font-size:11px;font-weight:600;letter-spacing:-0.005em;">` +
+          `<text x="${x0}" y="15" fill="${headerColor}">1. Total Budget</text>` +
+          `<text x="${x1}" y="15" fill="${headerColor}">2. Kategori</text>` +
+          (hasCol2 ? `<text x="${x2}" y="15" fill="${headerColor}">3. Rincian</text>` : '') +
         `</g>`;
 
-      // Col 1 node bars + crisp 2-line labels (never overlapping!)
-      col1Nodes.forEach((cat) => {
-        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
-        const midY = cat.y + cat.h / 2;
-        const showSub = cat.h >= 24;
-        svg += `<g class="dw-sk-node" data-tag="${cat.isSisa ? 'Sisa Ruang' : 'Kategori Anggaran'}" data-title="${escHtml(cat.name)}" data-amt="${fmtRp(cat.amount)}" data-pct="${pct}%" data-color="${cat.color}">` +
-          `<rect x="${cat.x}" y="${cat.y.toFixed(1)}" width="${nodeW}" height="${cat.h.toFixed(1)}" rx="3.5" fill="${cat.color}" />` +
-          `<text x="${cat.x + nodeW + 8}" y="${(showSub ? midY - 2 : midY + 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="${textMain}">${escHtml(trunc(cat.name, labelMax1))}</text>` +
-          (showSub ? `<text x="${cat.x + nodeW + 8}" y="${(midY + 11).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="10.5" fill="${textMuted}">${fmtRp(cat.amount)}</text>` : '') +
-          `</g>`;
+      // Gradient-to-transparent ribbons
+      allLinks.forEach((l, idx) => {
+        svg += `<path class="dw-sk-link bsk-link" d="${ribbonPath(l.sx, l.sy, l.sh, l.tx, l.ty, l.th)}" fill="url(#rsk-lg-${idx})" stroke="none" ` +
+          `data-cat="${escHtml(l.catName)}" ` +
+          `data-tag="${escHtml(l.tag)}" ` +
+          `data-from="${escHtml(l.from)}" data-to="${escHtml(l.to)}" ` +
+          `data-amt="${l.amt}" data-pct="${l.pct}" data-color="${l.srcColor}" />`;
       });
 
-      // Col 2 node bars + crisp labels
+      function renderPillNode(opts) {
+        const rx = Math.min(10, Math.max(4, opts.h / 2));
+        const showPct = opts.h >= 22;
+        const pctY = opts.h >= 44 ? (opts.y + 18) : (opts.y + opts.h / 2 + 4);
+        const slotH = opts.slotH || opts.h;
+        const showCard = !compact ? (slotH >= 24) : (slotH >= 26);
+        const cardH = slotH >= 36 ? 36 : (slotH >= 28 ? 30 : 24);
+        const showTwoLines = cardH >= 30;
+        const maxChars = Math.max(8, Math.floor((opts.maxCardW - 20) / 6.3));
+        const dispName = trunc(opts.title, maxChars);
+        const estW = Math.max(dispName.length * 6.4, showTwoLines ? opts.amt.length * 6.6 : 0) + 20;
+        const cardW = Math.max(76, Math.min(opts.maxCardW, Math.round(estW)));
+        const cardX = opts.x + nodeW + 8;
+        let cardY = opts.h >= (cardH + 10) ? (opts.y + 3) : (opts.y + opts.h / 2 - cardH / 2);
+        cardY = Math.max(headerH, Math.min(H - padBottom - cardH, cardY));
+
+        let out = `<g class="dw-sk-node bsk-node" data-cat="${escHtml(opts.catAttr)}" data-tag="${escHtml(opts.tag)}" ` +
+          (opts.route ? `data-route="${escHtml(opts.route)}" ` : '') +
+          `data-title="${escHtml(opts.title)}" data-amt="${opts.amt}" data-pct="${opts.pct}%" data-color="${opts.color}">` +
+          `<g filter="url(#rsk-pill-shadow)">` +
+            `<rect class="bsk-bar-base" x="${opts.x}" y="${opts.y.toFixed(1)}" width="${nodeW}" height="${opts.h.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${opts.color}" />` +
+            `<rect class="bsk-bar-hatch" x="${opts.x}" y="${opts.y.toFixed(1)}" width="${nodeW}" height="${opts.h.toFixed(1)}" rx="${rx.toFixed(1)}" fill="url(#rsk-hatch-pat)" />` +
+            `<rect class="bsk-bar-halo" x="${opts.x}" y="${opts.y.toFixed(1)}" width="${nodeW}" height="${opts.h.toFixed(1)}" rx="${rx.toFixed(1)}" fill="none" stroke="${haloStroke}" stroke-width="2.2" />` +
+          `</g>`;
+        if (showPct) {
+          out += `<text x="${(opts.x + nodeW / 2).toFixed(1)}" y="${pctY.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="${compact ? '9.5' : '10.5'}" font-weight="700" class="tabular-nums" style="pointer-events:none;">${opts.pct}%</text>`;
+        }
+        if (showCard && opts.maxCardW >= 72) {
+          out += `<g filter="url(#rsk-card-shadow)" style="pointer-events:none;">` +
+            `<rect class="bsk-label-bg" x="${cardX}" y="${cardY.toFixed(1)}" width="${cardW}" height="${cardH}" rx="9" />`;
+          if (showTwoLines) {
+            out += `<text x="${cardX + 9}" y="${(cardY + 13.5).toFixed(1)}" fill="${textMuted}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="500">${escHtml(dispName)}</text>` +
+              `<text x="${cardX + 9}" y="${(cardY + (cardH >= 34 ? 28 : 25)).toFixed(1)}" fill="${textMain}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" class="tabular-nums">${opts.amt}</text>`;
+          } else {
+            out += `<text x="${cardX + 9}" y="${(cardY + cardH / 2 + 3.5).toFixed(1)}" fill="${textMain}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600">${escHtml(dispName)}</text>`;
+          }
+          out += `</g>`;
+        }
+        out += `</g>`;
+        return out;
+      }
+
+      const cardMax0 = Math.max(82, x1 - (x0 + nodeW) - 18);
+      const cardMax1 = Math.max(82, (hasCol2 ? x2 : W) - (x1 + nodeW) - 18);
+      const cardMax2 = Math.max(82, W - (x2 + nodeW) - 12);
+
+      // Col 0 node
+      svg += renderPillNode({
+        x: x0, y: c0Y, h: c0H, slotH: c0H,
+        color: col0Tone, catAttr: '__root__', tag: 'Sumber Dana',
+        title: 'Total Budget', amt: fmtRp(totalBudgetVal), pct: 100, maxCardW: cardMax0
+      });
+
+      // Col 1 nodes
+      col1Nodes.forEach((cat) => {
+        const pct = Math.round((cat.amount / totalBudgetVal) * 100);
+        svg += renderPillNode({
+          x: cat.x, y: cat.y, h: cat.h, slotH: cat.slotH,
+          color: cat.color, catAttr: cat.name, tag: cat.isSisa ? 'Sisa Ruang' : 'Kategori Anggaran',
+          title: cat.name, amt: fmtRp(cat.amount), pct, maxCardW: cardMax1
+        });
+      });
+
+      // Col 2 nodes
       col2Nodes.forEach((it) => {
         const pct = Math.round((it.amount / totalBudgetVal) * 100);
-        const midY = it.y + it.h / 2;
-        const showSub = it.h >= 26;
-        svg += `<g class="dw-sk-node" data-tag="Item Pengeluaran" data-route="${escHtml(it.from)}" data-title="${escHtml(it.cleanName)}" data-amt="${fmtRp(it.amount)}" data-pct="${pct}%" data-color="${it.color}">` +
-          `<rect x="${it.x}" y="${it.y.toFixed(1)}" width="${nodeW}" height="${it.h.toFixed(1)}" rx="3.5" fill="${it.color}" />` +
-          `<text x="${it.x + nodeW + 8}" y="${(showSub ? midY - 2 : midY + 4).toFixed(1)}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="500" fill="${textMain}">${escHtml(trunc(it.cleanName, labelMax2))}</text>` +
-          (showSub ? `<text x="${it.x + nodeW + 8}" y="${(midY + 11).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="10.5" fill="${textMuted}">${fmtRp(it.amount)}</text>` : '') +
-          `</g>`;
+        svg += renderPillNode({
+          x: it.x, y: it.y, h: it.h, slotH: it.slotH,
+          color: it.color, catAttr: it.from, tag: 'Item Pengeluaran', route: it.from,
+          title: it.cleanName, amt: fmtRp(it.amount), pct, maxCardW: cardMax2
+        });
       });
 
       svg += '</svg>';
       container.innerHTML = svg;
+      window.dispatchEvent(new CustomEvent('rangkai:sankeyRendered'));
 
       // Custom web-styled floating hover tooltip
       const tip = document.getElementById('dash-sankey-tip');
@@ -871,7 +1078,6 @@
 
       container.querySelectorAll('.dw-sk-link').forEach((el) => {
         el.addEventListener('mouseenter', (e) => {
-          el.style.fillOpacity = isDark ? '0.62' : '0.48';
           const tag = el.getAttribute('data-tag');
           const from = el.getAttribute('data-from');
           const to = el.getAttribute('data-to');
@@ -891,7 +1097,6 @@
         });
         el.addEventListener('mousemove', moveTip);
         el.addEventListener('mouseleave', () => {
-          el.style.fillOpacity = '';
           tip.classList.remove('is-show');
         });
       });
@@ -940,4 +1145,5 @@
   })();
 </script>
 {% endif %}
+<script src="{% static 'js/dashboard-showcase-motion.js' %}?v=1"></script>
 {% endblock %}

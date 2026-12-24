@@ -13,7 +13,8 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://rangkai.click{{ request.path }}">
   <meta property="og:title" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
-  <meta property="og:description" content="Rangkai persiapan nikahmu tanpa drama spreadsheet. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan & tim gratis, privasi data terjaga.">
+  <meta property="og:description"
+    content="Rangkai persiapan nikahmu tanpa drama spreadsheet. Mulai Rp 99rb sekali bayar (Early Bird), undang pasangan & tim gratis, privasi data terjaga.">
   <meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -48,20 +49,25 @@
           if (!sessionStorage.getItem('rangkai_pwa_splashed')) {
             document.documentElement.classList.add('pwa-launching');
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     })();
   </script>
 
   <style>
-    [x-cloak] { display: none !important; }
-    .rangkai-pwa-splash { display: none; }
+    [x-cloak] {
+      display: none !important;
+    }
+
+    .rangkai-pwa-splash {
+      display: none;
+    }
   </style>
 
   <script>
     // Universal fixed-layer positioner so dropdown panels float on the very top layer
     // and NEVER expand parent rows, table cells, or scroll containers.
-    window.positionDropdownPanel = function(trigger, panel) {
+    window.positionDropdownPanel = function (trigger, panel) {
       if (!trigger || !panel) return { dropUp: false, dropRight: false };
       var rect = trigger.getBoundingClientRect();
       var vw = window.innerWidth;
@@ -98,7 +104,7 @@
     };
 
     // Global customSelect helper for Alpine.js (Instant lookup on window, no race conditions)
-    window.customSelect = function(config) {
+    window.customSelect = function (config) {
       config = config || {};
       return {
         open: false,
@@ -138,7 +144,7 @@
               }
               current = current.parentElement;
             }
-          } catch(e) {}
+          } catch (e) { }
         },
         toggle() {
           this.open = !this.open;
@@ -165,11 +171,11 @@
             this.open = false;
             const ok = window.rangkaiConfirm
               ? await window.rangkaiConfirm({
-                  title: 'Konfirmasi Perubahan Status',
-                  message: this.confirmMessage || 'Yakin ingin mengubah status ini?',
-                  confirmText: 'Ya, Ubah Status',
-                  variant: 'warning',
-                })
+                title: 'Konfirmasi Perubahan Status',
+                message: this.confirmMessage || 'Yakin ingin mengubah status ini?',
+                confirmText: 'Ya, Ubah Status',
+                variant: 'warning',
+              })
               : true;
             if (!ok) return;
           }
@@ -208,9 +214,7 @@
   <!-- Google Fonts: Plus Jakarta Sans (UI) & JetBrains Mono (Non-blocking Preload) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    rel="preload"
-    as="style"
+  <link rel="preload" as="style"
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
@@ -222,7 +226,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=113">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=123">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
@@ -234,7 +238,7 @@
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id|urlencode }}"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
+    function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
     gtag('config', '{{ ga4_measurement_id|escapejs }}');
   </script>
@@ -243,26 +247,31 @@
   {% if meta_pixel_id %}
   <!-- Meta Pixel -->
   <script>
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
-    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    !function (f, b, e, v, n, t, s) {
+      if (f.fbq) return; n = f.fbq = function () {
+        n.callMethod ?
+          n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+      }; if (!f._fbq) f._fbq = n;
+      n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0;
+      t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s)
+    }(window,
+      document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     fbq('init', '{{ meta_pixel_id|escapejs }}');
     fbq('track', 'PageView');
   </script>
-  <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ meta_pixel_id|urlencode }}&ev=PageView&noscript=1" /></noscript>
+  <noscript><img height="1" width="1" style="display:none" alt=""
+      src="https://www.facebook.com/tr?id={{ meta_pixel_id|urlencode }}&ev=PageView&noscript=1" /></noscript>
   {% endif %}
 
   {% if tiktok_pixel_id %}
   <!-- TikTok Pixel -->
   <script>
     !function (w, d, t) {
-      w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"];
-      ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};
-      for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);
-      ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};
-      ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=r;ttq._t=ttq._t||{};ttq._t[e]=+new Date;ttq._o=ttq._o||{};ttq._o[e]=n||{};var i=d.createElement("script");i.type="text/javascript";i.async=!0;i.src=r+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(i,a)};
+      w.TiktokAnalyticsObject = t; var ttq = w[t] = w[t] || []; ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"];
+      ttq.setAndDefer = function (t, e) { t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))) } };
+      for (var i = 0; i < ttq.methods.length; i++)ttq.setAndDefer(ttq, ttq.methods[i]);
+      ttq.instance = function (t) { for (var e = ttq._i[t] || [], n = 0; n < ttq.methods.length; n++)ttq.setAndDefer(e, ttq.methods[n]); return e };
+      ttq.load = function (e, n) { var r = "https://analytics.tiktok.com/i18n/pixel/events.js", o = n && n.partner; ttq._i = ttq._i || {}; ttq._i[e] = []; ttq._i[e]._u = r; ttq._t = ttq._t || {}; ttq._t[e] = +new Date; ttq._o = ttq._o || {}; ttq._o[e] = n || {}; var i = d.createElement("script"); i.type = "text/javascript"; i.async = !0; i.src = r + "?sdkid=" + e + "&lib=" + t; var a = d.getElementsByTagName("script")[0]; a.parentNode.insertBefore(i, a) };
       ttq.load('{{ tiktok_pixel_id|escapejs }}');
       ttq.page();
     }(window, document, 'ttq');
@@ -270,7 +279,7 @@
   {% endif %}
 
   <script>
-    window.rangkaiTrack = function(eventName, params) {
+    window.rangkaiTrack = function (eventName, params) {
       params = params || {};
       try {
         if (typeof window.fbq === 'function') {
@@ -308,16 +317,16 @@
           };
           window.ttq.track(ttMap[eventName] || eventName, params);
         }
-      } catch (e) {}
+      } catch (e) { }
     };
-    (function() {
+    (function () {
       var pending = {{ pending_track_events_json|default:"[]"|safe }};
-      if (Array.isArray(pending) && pending.length) {
-        pending.forEach(function(ev) {
-          if (ev && ev.name) window.rangkaiTrack(ev.name, ev.params || {});
-        });
-      }
-    })();
+    if (Array.isArray(pending) && pending.length) {
+      pending.forEach(function (ev) {
+        if (ev && ev.name) window.rangkaiTrack(ev.name, ev.params || {});
+      });
+    }
+    }) ();
   </script>
 </head>
 
@@ -325,9 +334,14 @@
   <!-- Animated Transparent Rangkai Logo Launch Splash (PWA standalone cold-start only) -->
   <div id="rangkai-pwa-splash" class="rangkai-pwa-splash" aria-hidden="true">
     <div class="rangkai-pwa-splash-inner">
-      <svg class="rangkai-pwa-splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="84" height="84" fill="none">
-        <path class="rangkai-splash-arc-1" d="M8 34V21C8 13.82 13.82 8 21 8H36C42.627 8 48 13.373 48 20V25.5C48 27.433 46.433 29 44.5 29H40.5C38.567 29 37 27.433 37 25.5V21C37 19.895 36.105 19 35 19H21C19.895 19 19 19.895 19 21V34C19 35.933 17.433 37.5 15.5 37.5H11.5C9.567 37.5 8 35.933 8 34Z" fill="#126E51"/>
-        <path class="rangkai-splash-arc-2" d="M56 30V43C56 50.18 50.18 56 43 56H28C21.373 56 16 50.627 16 44V38.5C16 36.567 17.567 35 19.5 35H23.5C25.433 35 27 36.567 27 38.5V43C27 44.105 27.895 45 29 45H43C44.105 45 45 44.105 45 43V30C45 28.067 46.567 26.5 48.5 26.5H52.5C54.433 26.5 56 28.067 56 30Z" fill="#34D399"/>
+      <svg class="rangkai-pwa-splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="84" height="84"
+        fill="none">
+        <path class="rangkai-splash-arc-1"
+          d="M8 34V21C8 13.82 13.82 8 21 8H36C42.627 8 48 13.373 48 20V25.5C48 27.433 46.433 29 44.5 29H40.5C38.567 29 37 27.433 37 25.5V21C37 19.895 36.105 19 35 19H21C19.895 19 19 19.895 19 21V34C19 35.933 17.433 37.5 15.5 37.5H11.5C9.567 37.5 8 35.933 8 34Z"
+          fill="#126E51" />
+        <path class="rangkai-splash-arc-2"
+          d="M56 30V43C56 50.18 50.18 56 43 56H28C21.373 56 16 50.627 16 44V38.5C16 36.567 17.567 35 19.5 35H23.5C25.433 35 27 36.567 27 38.5V43C27 44.105 27.895 45 29 45H43C44.105 45 45 44.105 45 43V30C45 28.067 46.567 26.5 48.5 26.5H52.5C54.433 26.5 56 28.067 56 30Z"
+          fill="#34D399" />
       </svg>
       <div class="rangkai-pwa-splash-wordmark">Rangkai<span>.click</span></div>
     </div>
@@ -336,7 +350,7 @@
     (function () {
       if (!document.documentElement.classList.contains('pwa-launching')) return;
       var splash = document.getElementById('rangkai-pwa-splash');
-      try { sessionStorage.setItem('rangkai_pwa_splashed', '1'); } catch (e) {}
+      try { sessionStorage.setItem('rangkai_pwa_splashed', '1'); } catch (e) { }
       var finish = function () {
         if (!splash) return;
         splash.classList.add('is-done');
@@ -350,16 +364,26 @@
   </script>
 
   <!-- Global HTMX Top Progress Bar -->
-  <div id="htmx-global-loader" aria-hidden="true" style="position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; background: var(--wp-sage-main); z-index: 99999; pointer-events: none; opacity: 0; transition: width 0.25s ease, opacity 0.2s ease;"></div>
+  <div id="htmx-global-loader" aria-hidden="true"
+    style="position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; background: var(--wp-sage-main); z-index: 99999; pointer-events: none; opacity: 0; transition: width 0.25s ease, opacity 0.2s ease;">
+  </div>
 
   <!-- Global Accessible Toast Container (Server Messages + Dynamic HTMX Errors) -->
   <div id="wp-toast-container" class="messages-container" role="status" aria-live="polite">
     {% if messages %}
     {% for message in messages %}
-    <div class="message-toast {{ message.tags }}" x-data="{ itemShow: true }" x-init="{% if 'error' not in message.tags %}setTimeout(() => itemShow = false, 5000){% endif %}" x-show="itemShow" x-transition>
+    <div class="message-toast {{ message.tags }}" x-data="{ itemShow: true }"
+      x-init="{% if 'error' not in message.tags %}setTimeout(() => itemShow = false, 5000){% endif %}" x-show="itemShow"
+      x-transition>
       <span>{{ message }}</span>
-      <button type="button" @click="itemShow = false" style="background: transparent; border: 0; color: currentColor; opacity: 0.65; cursor: pointer; padding: 2px; display: inline-flex; align-items: center;" aria-label="Tutup notifikasi">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      <button type="button" @click="itemShow = false"
+        style="background: transparent; border: 0; color: currentColor; opacity: 0.65; cursor: pointer; padding: 2px; display: inline-flex; align-items: center;"
+        aria-label="Tutup notifikasi">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
       </button>
     </div>
     {% endfor %}
@@ -372,20 +396,119 @@
           isMobile: window.innerWidth <= 768,
           drawerOpen: false,
           touchX: null,
+          openFolders: { planning: false, finance: false, vendors: false, event: false },
+          activeFolder: '',
+          railFlyout: null,
+          railFlyoutTop: 80,
+          railFlyoutLeft: 74,
+          railTooltip: '',
+          railTooltipTop: 80,
+          railTooltipLeft: 74,
+          _railFlyoutTimer: null,
           get rail() { return this.collapsed && !this.isMobile; },
+          detectFolderForPath(path) {
+            if (!path) return '';
+            if (path.indexOf('/details/') !== -1) return 'event';
+            if (path.indexOf('/checklist/') !== -1 || path.indexOf('/calendar/') !== -1 || path.indexOf('/notes/') !== -1) return 'planning';
+            if (path.indexOf('/budgets/') !== -1 || path.indexOf('/savings/') !== -1) return 'finance';
+            if (path.indexOf('/vendors/') !== -1) return 'vendors';
+            if (path.indexOf('/guests/') !== -1 || path.indexOf('/operations/') !== -1) return 'event';
+            return '';
+          },
+          saveOpenFolders() {
+            try { localStorage.setItem('sidebarOpenFolders', JSON.stringify(this.openFolders)); } catch (e) {}
+          },
+          syncActiveFolder(autoOpen) {
+            const detected = this.detectFolderForPath(window.location.pathname);
+            this.activeFolder = detected;
+            if (autoOpen && detected && !this.openFolders[detected]) {
+              this.openFolders[detected] = true;
+              this.saveOpenFolders();
+            }
+          },
+          toggleFolder(key, el) {
+            if (this.rail) {
+              if (this.railFlyout === key) {
+                this.closeRailFlyoutNow();
+              } else {
+                this.openRailFlyout(key, el);
+              }
+              return;
+            }
+            this.openFolders[key] = !this.openFolders[key];
+            this.saveOpenFolders();
+            setTimeout(() => { if (window.syncSidebarGlide) window.syncSidebarGlide(true); }, 235);
+          },
+          openRailFlyout(key, el) {
+            if (!this.rail || !el) return;
+            clearTimeout(this._railFlyoutTimer);
+            this.railTooltip = '';
+            const rect = el.getBoundingClientRect();
+            const sidebarEl = document.getElementById('sidebar');
+            const railRight = sidebarEl ? Math.min(sidebarEl.getBoundingClientRect().right, 72) : Math.min(rect.right, 64);
+            const estHeight = 196;
+            this.railFlyoutTop = Math.max(12, Math.min(window.innerHeight - estHeight, rect.top));
+            this.railFlyoutLeft = Math.round(railRight + 10);
+            this.railFlyout = key;
+          },
+          openRailTooltip(label, el) {
+            if (!this.rail || !el) return;
+            this.closeRailFlyoutNow();
+            const rect = el.getBoundingClientRect();
+            const sidebarEl = document.getElementById('sidebar');
+            const railRight = sidebarEl ? Math.min(sidebarEl.getBoundingClientRect().right, 72) : Math.min(rect.right, 64);
+            this.railTooltipTop = Math.round(rect.top + rect.height / 2);
+            this.railTooltipLeft = Math.round(railRight + 10);
+            this.railTooltip = label;
+          },
+          closeRailTooltip() {
+            this.railTooltip = '';
+          },
+          scheduleCloseRailFlyout() {
+            clearTimeout(this._railFlyoutTimer);
+            this._railFlyoutTimer = setTimeout(() => { this.railFlyout = null; }, 140);
+          },
+          cancelCloseRailFlyout() {
+            clearTimeout(this._railFlyoutTimer);
+          },
+          closeRailFlyoutNow() {
+            clearTimeout(this._railFlyoutTimer);
+            this.railFlyout = null;
+            this.railTooltip = '';
+          },
           toggleSidebarDesktop() {
             this.collapsed = !this.collapsed;
+            this.closeRailFlyoutNow();
             localStorage.setItem('sidebarCollapsed', this.collapsed);
             setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
-            setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+            setTimeout(() => {
+              window.dispatchEvent(new Event('resize'));
+              if (window.syncSidebarGlide) window.syncSidebarGlide(false);
+            }, 260);
           },
           init() {
             const mq = window.matchMedia('(max-width: 768px)');
             const sync = () => { this.isMobile = mq.matches; if (!mq.matches) this.drawerOpen = false; };
             mq.addEventListener('change', sync); sync();
+            try {
+              const saved = JSON.parse(localStorage.getItem('sidebarOpenFolders') || 'null');
+              if (saved && typeof saved === 'object') {
+                this.openFolders = Object.assign({ planning: false, finance: false, vendors: false, event: false }, saved);
+              }
+            } catch (e) {}
+            const detected = this.detectFolderForPath(window.location.pathname);
+            this.activeFolder = detected;
+            if (detected) this.openFolders[detected] = true;
+            window.addEventListener('sidebar-route-changed', () => {
+              this.closeRailFlyoutNow();
+              this.syncActiveFolder(true);
+            });
             window.addEventListener('toggle-drawer', () => { this.drawerOpen = !this.drawerOpen; });
             window.addEventListener('close-drawer', () => { this.drawerOpen = false; });
             window.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && this.railFlyout) {
+                this.closeRailFlyoutNow();
+              }
               if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !this.isMobile) {
                 const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
                 if (tag !== 'input' && tag !== 'textarea' && !e.target.isContentEditable) {
@@ -422,19 +545,21 @@
     @close-inspector.window="closeInspector()">
 
     <!-- Mobile Sidebar Sheet Backdrop -->
-    <div data-slot="sidebar-backdrop" id="sidebarOverlay" :class="{ 'open': drawerOpen }" @click="drawerOpen = false"></div>
+    <div data-slot="sidebar-backdrop" id="sidebarOverlay" :class="{ 'open': drawerOpen }" @click="drawerOpen = false">
+    </div>
 
     <!-- Global Right Inspector Sheet -->
     <div class="inspector-backdrop" x-show="inspectorOpen" x-transition.opacity @click="closeInspector()" x-cloak></div>
-    <aside class="inspector-drawer" data-slot="sheet-content" role="dialog" aria-modal="true" :aria-label="inspectorTitle || 'Detail'"
-      @keydown.escape.window="if (inspectorOpen) closeInspector()"
+    <aside class="inspector-drawer" data-slot="sheet-content" role="dialog" aria-modal="true"
+      :aria-label="inspectorTitle || 'Detail'" @keydown.escape.window="if (inspectorOpen) closeInspector()"
       x-show="inspectorOpen" x-transition:enter="transition ease-out duration-250"
       x-transition:enter-start="transform translate-x-full" x-transition:enter-end="transform translate-x-0"
       x-transition:leave="transition ease-in duration-200" x-transition:leave-start="transform translate-x-0"
       x-transition:leave-end="transform translate-x-full" x-cloak>
       <div class="inspector-header">
         <h3 x-text="inspectorTitle || 'Detail'"></h3>
-        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="closeInspector()" aria-label="Tutup panel detail">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="closeInspector()"
+          aria-label="Tutup panel detail">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -442,14 +567,15 @@
     </aside>
 
     <!-- shadcn Collapsible Inset Sidebar / Mobile Sheet -->
-    <aside id="sidebar" data-slot="sidebar" :data-state="rail ? 'collapsed' : 'expanded'" :class="{ 'open': drawerOpen }"
-      @keydown.escape.window="drawerOpen = false"
+    <aside id="sidebar" data-slot="sidebar" :data-state="rail ? 'collapsed' : 'expanded'"
+      :class="{ 'open': drawerOpen }" @keydown.escape.window="drawerOpen = false"
       @touchstart.passive="touchX = $event.touches[0].clientX"
       @touchend.passive="if (isMobile && touchX !== null && touchX - $event.changedTouches[0].clientX > 60) drawerOpen = false; touchX = null">
 
       <div data-slot="sidebar-header">
         {% if wo_brand %}
-        <a href="{% if is_wo_account and not wedding %}{% url 'core:wo_portal' %}{% else %}{% url 'core:dashboard' %}{% endif %}" class="ui-brand-link wo-sidebar-brand" title="{{ wo_brand.name }}">
+        <a href="{% if is_wo_account and not wedding %}{% url 'core:wo_portal' %}{% else %}{% url 'core:dashboard' %}{% endif %}"
+          class="ui-brand-link wo-sidebar-brand" title="{{ wo_brand.name }}">
           {% if wo_brand.logo_url %}
           <img src="{{ wo_brand.logo_url }}" alt="{{ wo_brand.name }}" class="wo-sidebar-logo-img" />
           {% else %}
@@ -471,36 +597,40 @@
           </span>
         </a>
         {% endif %}
-        <button type="button" class="ui-drawer-close" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="drawerOpen = false" aria-label="Tutup menu navigasi">
+        <button type="button" class="ui-drawer-close" data-slot="button" data-variant="ghost" data-size="icon-sm"
+          @click="drawerOpen = false" aria-label="Tutup menu navigasi">
           <i data-lucide="x"></i>
         </button>
       </div>
       {% if wedding and not show_workspace_switcher %}
-      <div class="ui-sidebar-ws-identity" x-show="!rail" title="{{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}">
+      <div class="ui-sidebar-ws-identity" x-show="!rail"
+        title="{{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}">
         <div class="ui-sidebar-ws-meta">
           <div class="ui-sidebar-ws-name">{{ wedding.groom_name|title }} &amp; {{ wedding.bride_name|title }}</div>
           <div class="ui-sidebar-ws-sub">
-            {% if wedding.wedding_date %}{{ wedding.wedding_date|date:"d M Y" }}{% if days_remaining is not None %} · <span class="font-mono">H-{{ days_remaining }}</span>{% endif %}{% else %}Workspace Pernikahan{% endif %}
+            {% if wedding.wedding_date %}{{ wedding.wedding_date|date:"d M Y" }}{% if days_remaining is not None %} ·
+            <span class="font-mono">H-{{ days_remaining }}</span>{% endif %}{% else %}Workspace Pernikahan{% endif %}
           </div>
         </div>
       </div>
       {% endif %}
 
-      <nav class="sidebar-nav" data-slot="sidebar-content" hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace">
+      <nav class="sidebar-nav" data-slot="sidebar-content" hx-boost="true" hx-target=".main-content"
+        hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace">
         <span class="sidebar-active-glide" id="sidebar-active-glide" aria-hidden="true"></span>
         {% if is_platform_admin or is_wo_account or show_workspace_switcher %}
         <div data-slot="sidebar-group" hx-boost="false">
           <div data-slot="sidebar-group-label">{% if is_platform_admin %}Platform{% elif is_wo_account %}Agency WO{% else %}Workspace{% endif %}</div>
           <div data-slot="sidebar-menu">
             {% if is_platform_admin %}
-            <a href="{% url 'core:admin_console' %}" data-slot="sidebar-menu-button" title="Admin Console" aria-label="Admin Console"
-              class="{% if '/platform-admin/' in request.path %}active{% endif %}">
+            <a href="{% url 'core:admin_console' %}" data-slot="sidebar-menu-button" title="Admin Console"
+              aria-label="Admin Console" class="{% if '/platform-admin/' in request.path %}active{% endif %}">
               <i data-lucide="shield"></i><span class="ui-nav-label">Admin Console</span>
             </a>
             {% endif %}
             {% if is_wo_account or is_platform_admin %}
-            <a href="{% url 'core:wo_portal' %}" data-slot="sidebar-menu-button" title="Portal WO" aria-label="Portal WO"
-              class="{% if '/wo/' in request.path %}active{% endif %}">
+            <a href="{% url 'core:wo_portal' %}" data-slot="sidebar-menu-button" title="Portal WO"
+              aria-label="Portal WO" class="{% if '/wo/' in request.path %}active{% endif %}">
               <i data-lucide="briefcase"></i><span class="ui-nav-label">Portal WO</span>
             </a>
             {% endif %}
@@ -513,7 +643,8 @@
               </button>
               <div class="ui-ws-menu" x-show="wsOpen" x-cloak>
                 {% for w in user_weddings %}
-                <a href="{% url 'core:switch_workspace' w.pk %}" class="ui-ws-item {% if wedding and wedding.pk == w.pk %}is-active{% endif %}">
+                <a href="{% url 'core:switch_workspace' w.pk %}"
+                  class="ui-ws-item {% if wedding and wedding.pk == w.pk %}is-active{% endif %}">
                   <span>{{ w.groom_name|title }} &amp; {{ w.bride_name|title }}</span>
                   {% if wedding and wedding.pk == w.pk %}<i data-lucide="check" style="width:13px;height:13px;"></i>{% endif %}
                 </a>
@@ -526,110 +657,276 @@
         {% endif %}
 
         {% if wedding %}
-        <div data-slot="sidebar-group">
+        <div data-slot="sidebar-group" class="ui-sidebar-folders-group">
           <div data-slot="sidebar-menu">
-            <a href="{% url 'core:dashboard' %}" data-slot="sidebar-menu-button" title="Ringkasan" aria-label="Ringkasan"
+            <!-- Standalone Home: Ringkasan -->
+            <a href="{% url 'core:dashboard' %}" data-slot="sidebar-menu-button" title="Ringkasan"
+              aria-label="Ringkasan"
+              @click="closeRailFlyoutNow()"
+              @mouseenter="openRailTooltip('Ringkasan', $el)"
+              @mouseleave="closeRailTooltip()"
               class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
               <i data-lucide="layout-dashboard"></i><span class="ui-nav-label">Ringkasan</span>
             </a>
-          </div>
-        </div>
 
-        <div data-slot="sidebar-group">
-          <div data-slot="sidebar-group-label">Perencanaan</div>
-          <div data-slot="sidebar-menu">
-            <a href="{% url 'operations-checklist:checklist' %}" data-slot="sidebar-menu-button" title="Daftar Tugas" aria-label="Daftar Tugas"
-              class="{% if '/checklist/' in request.path and '/details/' not in request.path %}active{% endif %}">
-              <i data-lucide="check-square"></i><span class="ui-nav-label">Daftar Tugas</span>
-            </a>
-            <a href="{% url 'calendar' %}" data-slot="sidebar-menu-button" title="Kalender" aria-label="Kalender"
-              class="{% if '/calendar/' in request.path %}active{% endif %}">
-              <i data-lucide="calendar-days"></i><span class="ui-nav-label">Kalender</span>
-            </a>
-            <a href="{% url 'notes' %}" data-slot="sidebar-menu-button" title="Catatan" aria-label="Catatan"
-              class="{% if '/notes/' in request.path %}active{% endif %}">
-              <i data-lucide="notebook-pen"></i><span class="ui-nav-label">Catatan</span>
-            </a>
-          </div>
-        </div>
+            <!-- Folder 1: Perencanaan -->
+            <div class="ui-folder"
+              :class="{ 'is-open': !rail && openFolders.planning, 'has-active': activeFolder === 'planning' }">
+              <button type="button" data-slot="sidebar-menu-button" class="ui-folder-trigger" data-folder="planning"
+                :class="{ 'is-open': !rail && openFolders.planning, 'has-active-child': activeFolder === 'planning', 'is-flyout-open': rail && railFlyout === 'planning' }"
+                :aria-expanded="(!rail && openFolders.planning).toString()"
+                @click.stop="toggleFolder('planning', $el)" @mouseenter="openRailFlyout('planning', $el)"
+                @mouseleave="scheduleCloseRailFlyout()" title="Perencanaan" aria-label="Folder Perencanaan">
+                <i data-lucide="clipboard-list"></i>
+                <span class="ui-nav-label" style="flex:1;text-align:left;">Perencanaan</span>
+                <svg class="ui-folder-chevron" x-show="!rail" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="ui-folder-collapse" x-show="!rail" :class="{ 'is-open': openFolders.planning }">
+                <div class="ui-folder-collapse-inner">
+                  <div class="ui-folder-tree">
+                    <div class="ui-folder-node">
+                      <a href="{% url 'operations-checklist:checklist' %}"
+                        class="ui-folder-sublink {% if '/checklist/' in request.path and '/details/' not in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Daftar Tugas</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'calendar' %}"
+                        class="ui-folder-sublink {% if '/calendar/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Kalender</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'notes' %}"
+                        class="ui-folder-sublink {% if '/notes/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Catatan</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-        {% if can_access_finance or can_access_savings or is_finance_locked_for_wo or can_access_vendors %}
-        <div data-slot="sidebar-group">
-          <div data-slot="sidebar-group-label">Keuangan &amp; Vendor</div>
-          <div data-slot="sidebar-menu">
-            {% if can_access_finance or is_finance_locked_for_wo %}
-            <a href="{% url 'finances:dashboard' %}" data-slot="sidebar-menu-button"
-              title="{% if is_finance_locked_for_wo %}Anggaran &amp; Kas (Perlu izin Pengantin){% else %}Anggaran &amp; Kas{% endif %}"
-              aria-label="Anggaran &amp; Kas"
-              class="{% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}">
-              <i data-lucide="wallet"></i>
-              <span class="ui-nav-label" style="flex:1;">Anggaran &amp; Kas</span>
-              {% if is_finance_locked_for_wo %}
-              <i data-lucide="lock" class="ui-nav-lock" x-show="!rail" aria-hidden="true"></i>
-              {% endif %}
-            </a>
+            <!-- Folder 2: Keuangan -->
+            {% if can_access_finance or can_access_savings or is_finance_locked_for_wo %}
+            <div class="ui-folder"
+              :class="{ 'is-open': !rail && openFolders.finance, 'has-active': activeFolder === 'finance' }">
+              <button type="button" data-slot="sidebar-menu-button" class="ui-folder-trigger" data-folder="finance"
+                :class="{ 'is-open': !rail && openFolders.finance, 'has-active-child': activeFolder === 'finance', 'is-flyout-open': rail && railFlyout === 'finance' }"
+                :aria-expanded="(!rail && openFolders.finance).toString()" @click.stop="toggleFolder('finance', $el)"
+                @mouseenter="openRailFlyout('finance', $el)" @mouseleave="scheduleCloseRailFlyout()" title="Keuangan"
+                aria-label="Folder Keuangan">
+                <i data-lucide="wallet"></i>
+                <span class="ui-nav-label" style="flex:1;text-align:left;">Keuangan</span>
+                <svg class="ui-folder-chevron" x-show="!rail" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="ui-folder-collapse" x-show="!rail" :class="{ 'is-open': openFolders.finance }">
+                <div class="ui-folder-collapse-inner">
+                  <div class="ui-folder-tree">
+                    {% if can_access_finance or is_finance_locked_for_wo %}
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:dashboard' %}"
+                        class="ui-folder-sublink {% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}"
+                        title="{% if is_finance_locked_for_wo %}Anggaran &amp; Kas (Perlu izin Pengantin){% else %}Anggaran &amp; Kas{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Anggaran &amp; Kas</span>
+                        {% if is_finance_locked_for_wo %}
+                        <i data-lucide="lock" class="ui-nav-lock" aria-hidden="true"></i>
+                        {% else %}
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                        {% endif %}
+                      </a>
+                    </div>
+                    {% endif %}
+                    {% if can_access_savings %}
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:savings_tracker' %}"
+                        class="ui-folder-sublink {% if '/savings/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Tabungan Bersama</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
             {% endif %}
-            {% if can_access_savings %}
-            <a href="{% url 'finances:savings_tracker' %}" data-slot="sidebar-menu-button" title="Tabungan Bersama" aria-label="Tabungan Bersama"
-              class="{% if '/savings/' in request.path %}active{% endif %}">
-              <i data-lucide="piggy-bank"></i><span class="ui-nav-label">Tabungan Bersama</span>
-            </a>
-            {% endif %}
+
+            <!-- Folder 3: Vendor -->
             {% if can_access_vendors %}
-            <a href="{% url 'vendors:compare' %}" data-slot="sidebar-menu-button" title="Vendor" aria-label="Vendor"
-              class="{% if '/vendors/' in request.path and '/vendors/explore/' not in request.path %}active{% endif %}">
-              <i data-lucide="store"></i><span class="ui-nav-label">Vendor</span>
-            </a>
-            <a href="{% url 'vendors:directory_explore' %}" data-slot="sidebar-menu-button" title="Direktori Vendor" aria-label="Direktori Vendor"
-              class="{% if '/vendors/explore/' in request.path %}active{% endif %}">
-              <i data-lucide="database"></i><span class="ui-nav-label">Direktori Vendor</span>
-            </a>
+            <div class="ui-folder"
+              :class="{ 'is-open': !rail && openFolders.vendors, 'has-active': activeFolder === 'vendors' }">
+              <button type="button" data-slot="sidebar-menu-button" class="ui-folder-trigger" data-folder="vendors"
+                :class="{ 'is-open': !rail && openFolders.vendors, 'has-active-child': activeFolder === 'vendors', 'is-flyout-open': rail && railFlyout === 'vendors' }"
+                :aria-expanded="(!rail && openFolders.vendors).toString()" @click.stop="toggleFolder('vendors', $el)"
+                @mouseenter="openRailFlyout('vendors', $el)" @mouseleave="scheduleCloseRailFlyout()" title="Vendor"
+                aria-label="Folder Vendor">
+                <i data-lucide="store"></i>
+                <span class="ui-nav-label" style="flex:1;text-align:left;">Vendor</span>
+                <svg class="ui-folder-chevron" x-show="!rail" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="ui-folder-collapse" x-show="!rail" :class="{ 'is-open': openFolders.vendors }">
+                <div class="ui-folder-collapse-inner">
+                  <div class="ui-folder-tree">
+                    <div class="ui-folder-node">
+                      <a href="{% url 'vendors:compare' %}"
+                        class="ui-folder-sublink {% if '/vendors/' in request.path and '/vendors/explore/' not in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Evaluasi Vendor</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'vendors:directory_explore' %}"
+                        class="ui-folder-sublink {% if '/vendors/explore/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Direktori Vendor</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
             {% endif %}
+
+            <!-- Folder 4: Acara & Hari-H -->
+            <div class="ui-folder"
+              :class="{ 'is-open': !rail && openFolders.event, 'has-active': activeFolder === 'event' }">
+              <button type="button" data-slot="sidebar-menu-button" class="ui-folder-trigger" data-folder="event"
+                :class="{ 'is-open': !rail && openFolders.event, 'has-active-child': activeFolder === 'event', 'is-flyout-open': rail && railFlyout === 'event' }"
+                :aria-expanded="(!rail && openFolders.event).toString()" @click.stop="toggleFolder('event', $el)"
+                @mouseenter="openRailFlyout('event', $el)" @mouseleave="scheduleCloseRailFlyout()"
+                title="Acara &amp; Hari-H" aria-label="Folder Acara dan Hari-H">
+                <i data-lucide="calendar-heart"></i>
+                <span class="ui-nav-label" style="flex:1;text-align:left;">Acara &amp; Hari-H</span>
+                <svg class="ui-folder-chevron" x-show="!rail" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="ui-folder-collapse" x-show="!rail" :class="{ 'is-open': openFolders.event }">
+                <div class="ui-folder-collapse-inner">
+                  <div class="ui-folder-tree">
+                    <div class="ui-folder-node">
+                      <a href="{% url 'guests:list' %}"
+                        class="ui-folder-sublink {% if '/guests/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Tamu &amp; Katering</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'operations-checklist:detail_checklists' %}"
+                        class="ui-folder-sublink {% if '/details/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Berkas &amp; Seserahan</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'operations-hub:operations_hub' %}"
+                        class="ui-folder-sublink {% if '/operations/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Rundown &amp; Hari-H</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         {% endif %}
 
-        <div data-slot="sidebar-group">
-          <div data-slot="sidebar-group-label">Acara &amp; Hari-H</div>
-          <div data-slot="sidebar-menu">
-            <a href="{% url 'guests:list' %}" data-slot="sidebar-menu-button" title="Tamu & Katering" aria-label="Tamu & Katering"
-              class="{% if '/guests/' in request.path %}active{% endif %}">
-              <i data-lucide="users"></i><span class="ui-nav-label">Tamu &amp; Katering</span>
-            </a>
-            <a href="{% url 'operations-checklist:detail_checklists' %}" data-slot="sidebar-menu-button" title="Berkas & Seserahan" aria-label="Berkas & Seserahan"
-              class="{% if '/details/' in request.path %}active{% endif %}">
-              <i data-lucide="file-check-2"></i><span class="ui-nav-label">Berkas &amp; Seserahan</span>
-            </a>
-            <a href="{% url 'operations-hub:operations_hub' %}" data-slot="sidebar-menu-button" title="Rundown & Hari-H" aria-label="Rundown & Hari-H"
-              class="{% if '/operations/' in request.path %}active{% endif %}">
-              <i data-lucide="clock"></i><span class="ui-nav-label">Rundown &amp; Hari-H</span>
-            </a>
-          </div>
-        </div>
-        {% endif %}
-
-        <div data-slot="sidebar-group" style="margin-top: auto;">
+        <div data-slot="sidebar-group" class="ui-sidebar-utils-group" style="margin-top: auto;">
           <div data-slot="sidebar-menu">
             {% if wedding %}
             <a href="{% url 'core:guide' %}" data-slot="sidebar-menu-button" title="Panduan" aria-label="Panduan"
+              @mouseenter="openRailTooltip('Panduan', $el)" @mouseleave="closeRailTooltip()"
               class="{% if '/guide/' in request.path %}active{% endif %}">
               <i data-lucide="book-open"></i><span class="ui-nav-label">Panduan</span>
-              <span id="wp-sidebar-tut-badge" class="wp-sidebar-tut-badge" style="display:none;" x-show="!rail" title="Tur Praktik sedang berjalan"></span>
+              <span id="wp-sidebar-tut-badge" class="wp-sidebar-tut-badge" style="display:none;" x-show="!rail"
+                title="Tur Praktik sedang berjalan"></span>
             </a>
             {% if not is_crew %}
-            <a href="{% url 'core:settings' %}" data-slot="sidebar-menu-button" title="Pengaturan" aria-label="Pengaturan"
+            <a href="{% url 'core:settings' %}" data-slot="sidebar-menu-button" title="Pengaturan"
+              aria-label="Pengaturan"
+              @mouseenter="openRailTooltip('Pengaturan', $el)" @mouseleave="closeRailTooltip()"
               class="{% if '/settings/' in request.path %}active{% endif %}">
               <i data-lucide="settings"></i><span class="ui-nav-label">Pengaturan</span>
             </a>
             {% endif %}
             {% endif %}
-            <button type="button" data-slot="sidebar-menu-button" role="switch"
-              :aria-checked="isDark.toString()"
-              :aria-label="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
-              @click="toggleTheme()"
+            <button type="button" data-slot="sidebar-menu-button" role="switch" :aria-checked="isDark.toString()"
+              :aria-label="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'" @click="toggleTheme()"
+              @mouseenter="openRailTooltip(isDark ? 'Mode Gelap' : 'Mode Terang', $el)" @mouseleave="closeRailTooltip()"
               :title="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'">
               <i :data-lucide="isDark ? 'moon' : 'sun'"></i>
-              <span class="ui-nav-label" style="flex: 1; text-align: left;" x-text="isDark ? 'Mode Gelap' : 'Mode Terang'">Mode Terang</span>
+              <span class="ui-nav-label" style="flex: 1; text-align: left;"
+                x-text="isDark ? 'Mode Gelap' : 'Mode Terang'">Mode Terang</span>
               <span data-slot="switch" :data-state="isDark ? 'checked' : 'unchecked'" x-show="!rail" aria-hidden="true">
                 <span data-slot="switch-thumb"></span>
               </span>
@@ -637,8 +934,8 @@
 
             <button type="button" id="rangkai-pwa-install-btn" data-slot="sidebar-menu-button"
               style="display: none; color: var(--primary); font-weight: 600;"
-              onclick="window.RangkaiPWA && window.RangkaiPWA.install()"
-              title="Install Rangkai di HP" aria-label="Install Aplikasi Rangkai">
+              onclick="window.RangkaiPWA && window.RangkaiPWA.install()" title="Install Rangkai di HP"
+              aria-label="Install Aplikasi Rangkai">
               <i data-lucide="smartphone"></i>
               <span class="ui-nav-label" style="flex: 1; text-align: left;">Install Aplikasi</span>
             </button>
@@ -665,10 +962,12 @@
             </div>
           </div>
           <div style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;">
-            <a href="{% url 'core:change_password' %}" x-show="!rail" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Ganti Password" aria-label="Ganti Password">
+            <a href="{% url 'core:change_password' %}" x-show="!rail" data-slot="button" data-variant="ghost"
+              data-size="icon-sm" title="Ganti Password" aria-label="Ganti Password">
               <i data-lucide="key-round"></i>
             </a>
-            <a href="{% url 'core:logout' %}" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Keluar" aria-label="Keluar">
+            <a href="{% url 'core:logout' %}" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Keluar"
+              aria-label="Keluar">
               <i data-lucide="log-out"></i>
             </a>
           </div>
@@ -683,6 +982,111 @@
       </div>
     </aside>
 
+    {% if wedding %}
+    <!-- Unified Floating Rail Tooltip (Standalone Icons) -->
+    <div class="ui-rail-tooltip"
+         x-show="rail && railTooltip && !railFlyout"
+         x-transition.opacity.duration.100ms
+         x-cloak
+         :style="{ top: railTooltipTop + 'px', left: railTooltipLeft + 'px' }"
+         x-text="railTooltip"></div>
+
+    <!-- Unified Floating Rail Folder Flyout (Rendered OUTSIDE #sidebar so never clipped) -->
+    <div class="ui-rail-popover-wrap"
+         x-show="rail && railFlyout"
+         x-transition.opacity.duration.120ms
+         x-cloak
+         :style="{ top: railFlyoutTop + 'px', left: railFlyoutLeft + 'px' }"
+         hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top" hx-sync="this:replace"
+         @mouseenter="cancelCloseRailFlyout()"
+         @mouseleave="scheduleCloseRailFlyout()"
+         @click.outside="closeRailFlyoutNow()">
+      <div class="ui-rail-pill-title"
+           x-text="railFlyout === 'planning' ? 'Perencanaan' : (railFlyout === 'finance' ? 'Keuangan' : (railFlyout === 'vendors' ? 'Vendor' : 'Acara & Hari-H'))"></div>
+      <div class="ui-rail-popover-card">
+        <div class="ui-folder-tree is-popover" x-show="railFlyout === 'planning'">
+          <div class="ui-folder-node">
+            <a href="{% url 'operations-checklist:checklist' %}" class="ui-folder-sublink {% if '/checklist/' in request.path and '/details/' not in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Daftar Tugas</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'calendar' %}" class="ui-folder-sublink {% if '/calendar/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Kalender</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'notes' %}" class="ui-folder-sublink {% if '/notes/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Catatan</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+        </div>
+
+        {% if can_access_finance or can_access_savings or is_finance_locked_for_wo %}
+        <div class="ui-folder-tree is-popover" x-show="railFlyout === 'finance'">
+          {% if can_access_finance or is_finance_locked_for_wo %}
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:dashboard' %}" class="ui-folder-sublink {% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Anggaran &amp; Kas</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          {% endif %}
+          {% if can_access_savings %}
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:savings_tracker' %}" class="ui-folder-sublink {% if '/savings/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Tabungan Bersama</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if can_access_vendors %}
+        <div class="ui-folder-tree is-popover" x-show="railFlyout === 'vendors'">
+          <div class="ui-folder-node">
+            <a href="{% url 'vendors:compare' %}" class="ui-folder-sublink {% if '/vendors/' in request.path and '/vendors/explore/' not in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Evaluasi Vendor</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'vendors:directory_explore' %}" class="ui-folder-sublink {% if '/vendors/explore/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Direktori Vendor</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="ui-folder-tree is-popover" x-show="railFlyout === 'event'">
+          <div class="ui-folder-node">
+            <a href="{% url 'guests:list' %}" class="ui-folder-sublink {% if '/guests/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Tamu &amp; Katering</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'operations-checklist:detail_checklists' %}" class="ui-folder-sublink {% if '/details/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Berkas &amp; Seserahan</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'operations-hub:operations_hub' %}" class="ui-folder-sublink {% if '/operations/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Rundown &amp; Hari-H</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Main Inset Area -->
     <div id="wp-sidebar-inset" data-slot="sidebar-inset" :class="{ 'collapsed': rail }">
       <!-- Route-Specific Page Skeletons (Mirroring exact card layout per destination) -->
@@ -693,42 +1097,43 @@
         <header data-slot="site-header">
           <div class="ui-header-left">
             <button type="button" class="ui-desktop-trigger" data-slot="button" data-variant="ghost" data-size="icon-sm"
-              @click="toggleSidebarDesktop()"
-              :title="rail ? 'Perluas Sidebar (Ctrl+B)' : 'Kecilkan Sidebar (Ctrl+B)'"
+              @click="toggleSidebarDesktop()" :title="rail ? 'Perluas Sidebar (Ctrl+B)' : 'Kecilkan Sidebar (Ctrl+B)'"
               :aria-label="rail ? 'Perluas Sidebar' : 'Kecilkan Sidebar'">
               <i data-lucide="panel-left"></i>
             </button>
             <button type="button" class="ui-mobile-trigger" data-slot="button" data-variant="ghost" data-size="icon-sm"
-              @click="drawerOpen = !drawerOpen"
-              :aria-expanded="drawerOpen" aria-controls="sidebar" aria-label="Buka menu navigasi">
+              @click="drawerOpen = !drawerOpen" :aria-expanded="drawerOpen" aria-controls="sidebar"
+              aria-label="Buka menu navigasi">
               <i data-lucide="panel-left"></i>
             </button>
             <span data-slot="separator" data-orientation="vertical" aria-hidden="true"></span>
             <nav aria-label="Breadcrumb">
               <ol data-slot="breadcrumb-list">
                 <li><a href="{% url 'core:dashboard' %}" data-slot="breadcrumb-link">{% if wo_brand %}{{ wo_brand.name }}{% else %}Rangkai.click{% endif %}</a></li>
-                <li data-slot="breadcrumb-separator" aria-hidden="true"><i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i></li>
+                <li data-slot="breadcrumb-separator" aria-hidden="true"><i data-lucide="chevron-right"
+                    style="width: 14px; height: 14px;"></i></li>
                 <li><span data-slot="breadcrumb-page">{% block breadcrumb %}Workspace{% endblock %}</span></li>
               </ol>
             </nav>
-          </div>
-          <div class="ui-header-right">
-            {% block header_actions %}{% endblock %}
           </div>
         </header>
 
         {% if user.is_authenticated and wedding %}
         <div id="rangkai-pwa-banner" class="rangkai-pwa-banner" role="region" aria-label="Install Aplikasi Rangkai">
           <div class="rangkai-pwa-banner-left">
-            <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="30" height="30" class="rangkai-pwa-banner-icon">
+            <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="30" height="30"
+              class="rangkai-pwa-banner-icon">
             <div class="rangkai-pwa-banner-copy">
               <strong>Pasang Rangkai di HP</strong>
               <span>Akses lebih cepat &amp; ringan seperti aplikasi</span>
             </div>
           </div>
           <div class="rangkai-pwa-banner-actions">
-            <button type="button" class="rangkai-pwa-banner-cta" onclick="window.RangkaiPWA && window.RangkaiPWA.install()">Install</button>
-            <button type="button" class="rangkai-pwa-banner-close" onclick="window.RangkaiPWA && window.RangkaiPWA.dismissBanner()" aria-label="Tutup banner install">&times;</button>
+            <button type="button" class="rangkai-pwa-banner-cta"
+              onclick="window.RangkaiPWA && window.RangkaiPWA.install()">Install</button>
+            <button type="button" class="rangkai-pwa-banner-close"
+              onclick="window.RangkaiPWA && window.RangkaiPWA.dismissBanner()"
+              aria-label="Tutup banner install">&times;</button>
           </div>
         </div>
         {% endif %}
@@ -746,10 +1151,13 @@
         {% endif %}
 
         {% if is_workspace_archived and '/platform-admin/' not in request.path and '/wo/' not in request.path %}
-        <div class="ui-admin-banner" style="background:var(--warning-soft);border-bottom:1px solid var(--warning-border);color:var(--warning);" hx-boost="false">
+        <div class="ui-admin-banner"
+          style="background:var(--warning-soft);border-bottom:1px solid var(--warning-border);color:var(--warning);"
+          hx-boost="false">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             <i data-lucide="archive" style="width:15px;height:15px;flex-shrink:0;"></i>
-            <span><strong>Mode Arsip (Lihat Saja):</strong> Project <strong>{{ wedding }}</strong> telah diarsipkan. Data &amp; cetak PDF Rundown tetap dapat dilihat, namun perubahan data dinonaktifkan.</span>
+            <span><strong>Mode Arsip (Lihat Saja):</strong> Project <strong>{{ wedding }}</strong> telah diarsipkan.
+              Data &amp; cetak PDF Rundown tetap dapat dilihat, namun perubahan data dinonaktifkan.</span>
           </div>
           {% if is_wo_account or is_platform_admin %}
           <a href="{% url 'core:wo_portal' %}" data-slot="button" data-variant="outline" data-size="sm">
@@ -764,22 +1172,26 @@
     </div>
 
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
-    <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama"
-         hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML" hx-sync="this:replace">
+    <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama" hx-boost="true" hx-target=".main-content"
+      hx-select=".main-content" hx-swap="outerHTML" hx-sync="this:replace">
       <span class="bottom-nav-bulge" id="bottom-nav-bulge" aria-hidden="true"></span>
-      <a href="{% url 'core:dashboard' %}" class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
+      <a href="{% url 'core:dashboard' %}"
+        class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
         <i data-lucide="layout-dashboard"></i><span>Ringkasan</span>
       </a>
       {% if not can_access_finance %}
-      <a href="{% url 'operations-hub:operations_hub' %}" class="{% if '/operations/' in request.path %}active{% endif %}">
+      <a href="{% url 'operations-hub:operations_hub' %}"
+        class="{% if '/operations/' in request.path %}active{% endif %}">
         <i data-lucide="settings-2"></i><span>Logistik</span>
       </a>
       {% else %}
-      <a href="{% url 'finances:dashboard' %}" class="{% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}">
+      <a href="{% url 'finances:dashboard' %}"
+        class="{% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}">
         <i data-lucide="wallet"></i><span>Anggaran</span>
       </a>
       {% endif %}
-      <a href="{% url 'operations-checklist:checklist' %}" class="{% if '/checklist/' in request.path and '/details/' not in request.path %}active{% endif %}">
+      <a href="{% url 'operations-checklist:checklist' %}"
+        class="{% if '/checklist/' in request.path and '/details/' not in request.path %}active{% endif %}">
         <i data-lucide="check-square"></i><span>Tugas</span>
       </a>
       <a href="{% url 'guests:list' %}" class="{% if '/guests/' in request.path %}active{% endif %}">
@@ -815,7 +1227,7 @@
     if (window.Alpine) {
       Alpine.data('customSelect', window.customSelect);
     } else {
-      document.addEventListener('alpine:init', function() {
+      document.addEventListener('alpine:init', function () {
         Alpine.data('customSelect', window.customSelect);
       });
     }
@@ -839,7 +1251,7 @@
     function closeSidebarOnMobile() { window.dispatchEvent(new Event('close-drawer')); }
 
     // Auto close mobile sidebar on navigation click
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('.sidebar-nav a')) {
         closeSidebarOnMobile();
       }
@@ -903,19 +1315,66 @@
       window.syncBottomNavBulge(animate);
     }
 
+    // Sync sidebar & rail flyout link active class + folder state on HTMX navigation / popstate
+    window.syncSidebarActiveFromPath = function () {
+      var links = Array.from(document.querySelectorAll('.sidebar-nav a[href], .ui-rail-popover-wrap a[href]'));
+      if (!links.length) return;
+      var path = window.location.pathname;
+      links.forEach(function (a) { a.classList.remove('active'); });
+      var sorted = links.slice().sort(function (a, b) {
+        return (b.getAttribute('href') || '').length - (a.getAttribute('href') || '').length;
+      });
+      var matchedHref = null;
+      for (var i = 0; i < sorted.length; i++) {
+        var href = sorted[i].getAttribute('href');
+        if (!href) continue;
+        if (href === path || (href !== '/' && path.indexOf(href) === 0)) {
+          matchedHref = href;
+          break;
+        }
+      }
+      if (!matchedHref && (path === '/' || path === '/dashboard/')) {
+        matchedHref = '/dashboard/';
+      }
+      if (matchedHref) {
+        links.forEach(function (a) {
+          var h = a.getAttribute('href');
+          if (h === matchedHref || (matchedHref === '/dashboard/' && h === '/')) {
+            a.classList.add('active');
+          }
+        });
+      }
+      window.dispatchEvent(new Event('sidebar-route-changed'));
+    };
+
     // Desktop: sliding emerald active rail & pill inside persistent .sidebar-nav
     window.syncSidebarGlide = function (animate) {
       var nav = document.querySelector('.sidebar-nav');
       var glide = document.getElementById('sidebar-active-glide');
       if (!nav || !glide) return;
-      var activeEl = nav.querySelector('a.active');
+      // Prefer visible inline active link (exclude rail popover links); fallback to parent folder trigger if collapsed
+      var allActive = Array.from(nav.querySelectorAll('a.active')).filter(function (el) {
+        return !el.closest('.ui-rail-popover-wrap');
+      });
+      var activeEl = allActive[0] || null;
+      if (activeEl) {
+        var r = activeEl.getBoundingClientRect();
+        var parentFolder = activeEl.closest('.ui-folder');
+        var isHiddenSub = r.height <= 4 || (parentFolder && !parentFolder.classList.contains('is-open'));
+        if (isHiddenSub && parentFolder) {
+          activeEl = parentFolder.querySelector(':scope > .ui-folder-trigger');
+        }
+      }
       if (!activeEl) {
         glide.classList.remove('is-visible');
         return;
       }
       var navRect = nav.getBoundingClientRect();
       var itemRect = activeEl.getBoundingClientRect();
-      if (itemRect.height <= 0 || itemRect.width <= 0) return;
+      if (itemRect.height <= 0 || itemRect.width <= 0) {
+        glide.classList.remove('is-visible');
+        return;
+      }
       var y = (itemRect.top - navRect.top) + nav.scrollTop;
       var x = itemRect.left - navRect.left;
       nav.classList.add('has-glide');
@@ -924,6 +1383,7 @@
       } else {
         glide.classList.add('is-animated');
       }
+      glide.classList.toggle('is-sublink', activeEl.classList.contains('ui-folder-sublink'));
       glide.style.left = x + 'px';
       glide.style.width = itemRect.width + 'px';
       glide.style.height = itemRect.height + 'px';
@@ -1006,12 +1466,15 @@
       return { mountAll: mountAll, syncContainer: syncContainer };
     })();
 
-    // Immediate 0ms spring slide when clicking sidebar links
+    // Immediate 0ms spring slide when clicking sidebar or rail flyout links
     document.addEventListener('click', function (e) {
-      var sLink = e.target && e.target.closest ? e.target.closest('.sidebar-nav a') : null;
+      var sLink = e.target && e.target.closest ? e.target.closest('.sidebar-nav a, .ui-rail-popover-wrap a') : null;
       if (sLink) {
-        document.querySelectorAll('.sidebar-nav a.active').forEach(function (a) { a.classList.remove('active'); });
-        sLink.classList.add('active');
+        var href = sLink.getAttribute('href');
+        document.querySelectorAll('.sidebar-nav a.active, .ui-rail-popover-wrap a.active').forEach(function (a) { a.classList.remove('active'); });
+        document.querySelectorAll('.sidebar-nav a, .ui-rail-popover-wrap a').forEach(function (a) {
+          if (a.getAttribute('href') === href) a.classList.add('active');
+        });
         window.syncSidebarGlide(true);
       }
     });
@@ -1074,17 +1537,19 @@
             activateBottomTab(link);
             return;
           }
-        } catch (err) {}
+        } catch (err) { }
         activateBottomTab(link);
       }, true);
     })();
 
     document.body.addEventListener('htmx:pushedIntoHistory', function () {
       syncBottomNavFromPath(true);
+      window.syncSidebarActiveFromPath();
       requestAnimationFrame(function () { window.syncSidebarGlide(true); });
     });
     document.body.addEventListener('htmx:afterSwap', function () {
       window.RangkaiTactile.mountAll(document);
+      window.syncSidebarActiveFromPath();
       requestAnimationFrame(function () {
         window.syncSidebarGlide(true);
         window.syncBottomNavBulge(false);
@@ -1092,11 +1557,12 @@
     });
     document.body.addEventListener('htmx:afterSettle', function () {
       window.RangkaiTactile.mountAll(document);
-      window.syncSidebarGlide(true);
+      setTimeout(function () { window.syncSidebarGlide(true); }, 240);
       window.syncBottomNavBulge(false);
     });
     window.addEventListener('popstate', function () {
       syncBottomNavFromPath(true);
+      window.syncSidebarActiveFromPath();
       requestAnimationFrame(function () { window.syncSidebarGlide(true); });
     });
     window.addEventListener('resize', function () {
@@ -1637,7 +2103,7 @@
               renderOptions();
             }
           });
-        } catch (err) {}
+        } catch (err) { }
 
         selectEl.addEventListener('change', renderOptions);
         if (selectEl.form) {
@@ -1759,7 +2225,8 @@
   </script>
 
   <!-- Global Custom Confirm / Alert Dialog (replaces all native browser confirm/alert popups) -->
-  <div id="rk-confirm-backdrop" class="rk-dialog-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="rk-confirm-title" aria-describedby="rk-confirm-message" aria-hidden="true">
+  <div id="rk-confirm-backdrop" class="rk-dialog-backdrop" role="alertdialog" aria-modal="true"
+    aria-labelledby="rk-confirm-title" aria-describedby="rk-confirm-message" aria-hidden="true">
     <div id="rk-confirm-card" class="rk-dialog-card">
       <div class="rk-dialog-head">
         <div id="rk-confirm-icon" class="rk-dialog-icon" aria-hidden="true"></div>
@@ -1769,8 +2236,10 @@
         </div>
       </div>
       <div class="rk-dialog-actions">
-        <button type="button" id="rk-confirm-cancel" data-slot="button" data-variant="outline" data-size="sm">Batal</button>
-        <button type="button" id="rk-confirm-ok" data-slot="button" data-variant="default" data-size="sm">Ya, Lanjutkan</button>
+        <button type="button" id="rk-confirm-cancel" data-slot="button" data-variant="outline"
+          data-size="sm">Batal</button>
+        <button type="button" id="rk-confirm-ok" data-slot="button" data-variant="default" data-size="sm">Ya,
+          Lanjutkan</button>
       </div>
     </div>
   </div>
@@ -1923,7 +2392,7 @@
             try {
               form.requestSubmit(submitter || undefined);
               return;
-            } catch (err) {}
+            } catch (err) { }
           }
           form.submit();
         });
@@ -1932,24 +2401,30 @@
   </script>
 
   <!-- iOS Safari Add-to-Home-Screen Mini Modal -->
-  <div id="rangkai-ios-pwa-modal" class="rangkai-pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="rangkai-ios-pwa-title" hidden>
+  <div id="rangkai-ios-pwa-modal" class="rangkai-pwa-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="rangkai-ios-pwa-title" hidden>
     <div class="rangkai-pwa-sheet">
       <div class="rangkai-pwa-sheet-head">
         <div style="display:flex;align-items:center;gap:10px;">
-          <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="36" height="36" style="border-radius:10px;border:1px solid var(--border);">
+          <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="36" height="36"
+            style="border-radius:10px;border:1px solid var(--border);">
           <div>
-            <h3 id="rangkai-ios-pwa-title" style="margin:0;font-size:0.98rem;font-weight:700;">Install Rangkai di iPhone</h3>
-            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Buka full-screen &amp; lebih ringan dari browser</p>
+            <h3 id="rangkai-ios-pwa-title" style="margin:0;font-size:0.98rem;font-weight:700;">Install Rangkai di iPhone
+            </h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Buka full-screen &amp; lebih
+              ringan dari browser</p>
           </div>
         </div>
-        <button type="button" onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()" aria-label="Tutup" style="border:0;background:var(--muted);color:var(--foreground);width:30px;height:30px;border-radius:999px;cursor:pointer;font-weight:700;">&times;</button>
+        <button type="button" onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()" aria-label="Tutup"
+          style="border:0;background:var(--muted);color:var(--foreground);width:30px;height:30px;border-radius:999px;cursor:pointer;font-weight:700;">&times;</button>
       </div>
       <ol class="rangkai-pwa-steps">
         <li>Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah Safari.</li>
         <li>Geser ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
         <li>Ketuk <strong>Tambah</strong> — Rangkai siap dibuka langsung seperti aplikasi.</li>
       </ol>
-      <button type="button" class="rangkai-pwa-ok" onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()">Mengerti</button>
+      <button type="button" class="rangkai-pwa-ok"
+        onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()">Mengerti</button>
     </div>
   </div>
 
@@ -1964,7 +2439,7 @@
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { });
         });
       }
 
@@ -1983,7 +2458,7 @@
           banner.classList.add('is-visible');
         }
         if (window.lucide) {
-          try { lucide.createIcons(); } catch (e) {}
+          try { lucide.createIcons(); } catch (e) { }
         }
       }
 
@@ -2023,7 +2498,7 @@
                 hideInstallTriggers();
               }
               deferredPrompt = null;
-            }).catch(function () {});
+            }).catch(function () { });
             return;
           }
           if (isIos && !isStandalone) {
@@ -2036,7 +2511,7 @@
           if (modal) modal.hidden = true;
         },
         dismissBanner: function () {
-          try { localStorage.setItem('rangkai_pwa_banner_dismissed', '1'); } catch (e) {}
+          try { localStorage.setItem('rangkai_pwa_banner_dismissed', '1'); } catch (e) { }
           var banner = document.getElementById('rangkai-pwa-banner');
           if (banner) banner.classList.remove('is-visible');
         }
@@ -2051,6 +2526,7 @@
     })();
   </script>
 
+  <script defer src="{% static 'js/showcase-motion-core.js' %}?v=1"></script>
   {% block extra_js %}{% endblock %}
 </body>
 

@@ -385,13 +385,14 @@ window.sankeyStudio = function() {
 };
 </script>
 <div class="bento-page budget-quiet"
+     data-sm-page="budget"
      x-data="sankeyStudio()"
      @sankey-node-selected.window="onNodeSelected($event.detail)"
      @open-config-allocations.window="openConfigAllocations()"
      @close-allocations.window="openSankey()">
 
   <!-- Page Header -->
-  <header class="bento-head" id="guide-budget">
+  <header class="bento-head" id="guide-budget" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Anggaran &amp; Arus Kas</h1>
     </div>
@@ -429,17 +430,17 @@ window.sankeyStudio = function() {
   <!-- 1. Row 1: 4 Expressive Tactile Bento KPI Widgets (Solid -> Hatched -> Solid -> Hatched) -->
   <section class="bento-kpi-grid" id="guide-budget-summary" aria-label="Ringkasan anggaran dan arus kas">
     <!-- KPI 1: Dana Terkumpul (Solid Theme Hero Card + Floating Kelola Pill) -->
-    <div class="dw-kpi-hero">
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="45">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
       </svg>
       <div class="bento-kpi-top" style="position:relative;z-index:2;">
         <span class="bento-kpi-label">Dana Terkumpul</span>
-        <span class="dw-hero-badge tabular-nums">{{ saved_vs_need_pct }}%</span>
+        <span class="dw-hero-badge tabular-nums" data-sm-count="{{ saved_vs_need_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="95" data-sm-dur="480">{{ saved_vs_need_pct }}%</span>
       </div>
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
-        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;">Rp {{ total_saved|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;" data-sm-count="{{ total_saved|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="85" data-sm-dur="560">Rp {{ total_saved|intcomma }}</span>
       </div>
       <a href="{% url 'finances:savings_tracker' %}"
          hx-get="{% url 'finances:savings_tracker' %}"
@@ -454,19 +455,19 @@ window.sankeyStudio = function() {
     </div>
 
     <!-- KPI 2: Sisa Kas (Crisp White + Hatched Bar) -->
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="95" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Kas</span>
-        <span class="dw-pill-ink tabular-nums">{{ paid_of_saved_pct }}%</span>
+        <span class="dw-pill-ink tabular-nums" data-sm-count="{{ paid_of_saved_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="130" data-sm-dur="480">{{ paid_of_saved_pct }}%</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums {% if is_cash_deficit %}is-danger{% endif %}" style="font-size:1.48rem;">
+        <span class="bento-kpi-val tabular-nums {% if is_cash_deficit %}is-danger{% endif %}" style="font-size:1.48rem;"{% if not is_cash_deficit %} data-sm-count="{{ available_cash|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="120" data-sm-dur="560"{% endif %}>
           {% if is_cash_deficit %}-Rp {{ cash_deficit_amount|intcomma }}{% else %}Rp {{ available_cash|intcomma }}{% endif %}
         </span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {{ paid_of_saved_pct|default:0 }}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{{ paid_of_saved_pct|default:0 }}" style="width: {{ paid_of_saved_pct|default:0 }}%;"></div>
         </div>
         <div class="bento-kpi-sub tabular-nums">
           Terbayar <strong>Rp {{ total_paid|intcomma }}</strong> ({{ paid_items|length }} item)
@@ -475,7 +476,7 @@ window.sankeyStudio = function() {
     </div>
 
     <!-- KPI 3: Target Anggaran (Solid Theme Card, Editable in-place) -->
-    <div class="dw-kpi-hero" x-data="{ editingTotalBudget: false }">
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="145" x-data="{ editingTotalBudget: false }">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="80" cy="40" r="38" stroke="currentColor" stroke-width="10"/>
         <circle cx="80" cy="40" r="18" stroke="currentColor" stroke-width="8"/>
@@ -493,7 +494,7 @@ window.sankeyStudio = function() {
       </div>
       <div x-show="!editingTotalBudget" style="position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;">
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums" style="cursor:pointer;font-size:1.48rem;" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
+          <span class="bento-kpi-val tabular-nums" style="cursor:pointer;font-size:1.48rem;" data-sm-count="{{ total_allocated|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="165" data-sm-dur="560" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
             Rp {{ total_allocated|intcomma }}
           </span>
         </div>
@@ -531,7 +532,7 @@ window.sankeyStudio = function() {
     </div>
 
     <!-- KPI 4: Kekurangan Dana (Crisp White + Hatched Bar) -->
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="195" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kekurangan Dana</span>
         {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
@@ -541,13 +542,13 @@ window.sankeyStudio = function() {
         {% endif %}
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;">
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;" data-sm-count="{{ shortfall_from_saved|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="210" data-sm-dur="560">
           {% if shortfall_from_saved > 0 %}Rp {{ shortfall_from_saved|intcomma }}{% else %}Rp 0{% endif %}
         </span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}" style="width: {% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}%;"></div>
         </div>
         <div class="bento-kpi-sub tabular-nums">
           {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
@@ -595,9 +596,8 @@ window.sankeyStudio = function() {
     .sankey-node {
       cursor: pointer;
     }
-    .sankey-node:hover rect {
-      filter: brightness(1.15);
-      stroke: var(--wp-gold-main);
+    .sankey-node:hover .bsk-bar-base {
+      filter: brightness(1.06);
     }
     .sankey-link {
       cursor: pointer;
@@ -652,7 +652,7 @@ window.sankeyStudio = function() {
   <div class="bento-budget-grid" id="guide-budget-sankey">
 
     <!-- LEFT 20px BENTO CARD: Scrollable Flat Category List -->
-    <aside class="bento-budget-rail" aria-label="Daftar kategori anggaran">
+    <aside class="bento-budget-rail" data-sm-reveal data-sm-stagger="235" aria-label="Daftar kategori anggaran">
       <div class="bento-budget-rail-head">
         <h2 class="bento-card-title" style="font-size: 0.92rem;">
           Kategori Pagu
@@ -669,7 +669,7 @@ window.sankeyStudio = function() {
         </button>
       </div>
 
-      <div class="bento-budget-rail-list">
+      <div class="bento-budget-rail-list" data-sm-cascade=".bg-cat-item" data-sm-cascade-delay="220">
         <!-- Static Target Source Item -->
         <button type="button"
                 class="bg-cat-item"
@@ -691,6 +691,7 @@ window.sankeyStudio = function() {
         {% if unused_budget_amount > 0 %}
         <button type="button"
                 class="bg-cat-item"
+                data-sm-sankey-cat="Belum Dialokasikan (Unused)"
                 :class="{ 'is-active': mode === 'unused' }"
                 @click="openUnused()">
           <span class="bg-cat-item-top">
@@ -714,6 +715,7 @@ window.sankeyStudio = function() {
         {% widthratio cat.total_actual cat.allocated_amount 100 as used_pct %}
         <button type="button"
                 class="bg-cat-item"
+                data-sm-sankey-cat="{{ cat.name }}"
                 :class="{ 'is-active': (mode === 'category' || mode === 'item') && selectedCat === {{ cat.pk }} }"
                 :aria-current="selectedCat === {{ cat.pk }} ? 'true' : 'false'"
                 @click="selectCat({{ cat.pk }})">
@@ -751,7 +753,7 @@ window.sankeyStudio = function() {
     </aside>
 
     <!-- RIGHT 20px BENTO CARD: Interactive Sankey Overview OR Contextual Drill-Down -->
-    <section class="bento-budget-stage">
+    <section class="bento-budget-stage" data-sm-reveal data-sm-stagger="275">
       <!-- Single Clean Stage Bar -->
       <div class="bento-budget-stage-bar">
         <div x-show="mode === 'sankey'" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -1490,6 +1492,95 @@ window.sankeyStudio = function() {
       return str.length > maxLen ? str.slice(0, maxLen - 1) + '…' : str;
     }
 
+    function mixHex(hexA, hexB, ratio) {
+      const parse = function(h) {
+        const clean = (h || '#107A57').replace('#', '').trim();
+        const full = clean.length === 3 ? clean.split('').map(function(c) { return c + c; }).join('') : clean;
+        const n = parseInt(full, 16);
+        if (isNaN(n)) return [16, 122, 87];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const a = parse(hexA), b = parse(hexB);
+      const r = Math.round(a[0] * (1 - ratio) + b[0] * ratio);
+      const g = Math.round(a[1] * (1 - ratio) + b[1] * ratio);
+      const bl = Math.round(a[2] * (1 - ratio) + b[2] * ratio);
+      return '#' + [r, g, bl].map(function(v) { return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'); }).join('');
+    }
+
+    function escXml(s) {
+      return String(s || '')
+        .replace(/\u200b/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function applyBudgetSankeyFocus(catName, itemName) {
+      const targetEl = document.getElementById('budget_sankey_chart');
+      const svg = targetEl ? targetEl.querySelector('svg.bsk-sankey-svg') : null;
+      const hasFocus = Boolean(catName);
+
+      if (svg) {
+        svg.classList.toggle('has-sm-focus', hasFocus);
+        svg.querySelectorAll('.bsk-link').forEach(function(link) {
+          const lCat = link.getAttribute('data-cat');
+          const lItem = link.getAttribute('data-item') || '';
+          const lCol = link.getAttribute('data-target-col');
+          let match = false;
+          if (hasFocus) {
+            if (itemName) {
+              match = (lCat === catName && (lCol === '1' || lItem === itemName));
+            } else {
+              match = (lCat === catName);
+            }
+          }
+          link.classList.toggle('is-sm-hot', match);
+          link.classList.toggle('is-sm-dim', hasFocus && !match);
+        });
+        svg.querySelectorAll('.bsk-node').forEach(function(node) {
+          const nCat = node.getAttribute('data-cat');
+          const nCol = node.getAttribute('data-col');
+          const nName = node.getAttribute('data-name') || '';
+          let isHot = false;
+          let isKeep = false;
+          if (hasFocus) {
+            if (nCat === '__root__') {
+              isKeep = true;
+              isHot = true;
+            } else if (itemName) {
+              isHot = (nCol === '1' && nCat === catName) || (nCol === '2' && nCat === catName && nName === itemName);
+              isKeep = isHot;
+            } else {
+              isHot = (nCat === catName);
+              isKeep = isHot;
+            }
+          }
+          node.classList.toggle('is-sm-hot', isHot);
+          node.classList.toggle('is-sm-dim', hasFocus && !isKeep);
+        });
+      }
+
+      document.querySelectorAll('.bento-budget-rail .bg-cat-item[data-sm-sankey-cat]').forEach(function(btn) {
+        const bCat = btn.getAttribute('data-sm-sankey-cat');
+        btn.classList.toggle('is-sm-sankey-hover', Boolean(hasFocus && bCat === catName));
+      });
+    }
+
+    function bindRailSankeyHover() {
+      document.querySelectorAll('.bento-budget-rail .bg-cat-item[data-sm-sankey-cat]').forEach(function(btn) {
+        if (btn.getAttribute('data-sm-rail-bound') === '1') return;
+        btn.setAttribute('data-sm-rail-bound', '1');
+        const cat = btn.getAttribute('data-sm-sankey-cat');
+        btn.addEventListener('mouseenter', function() {
+          applyBudgetSankeyFocus(cat, null);
+        });
+        btn.addEventListener('mouseleave', function() {
+          applyBudgetSankeyFocus(null, null);
+        });
+      });
+    }
+
     window.renderBudgetSankey = function(payerFilter) {
       const targetEl = document.getElementById('budget_sankey_chart');
       if (!targetEl) return;
@@ -1536,115 +1627,114 @@ window.sankeyStudio = function() {
       }
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const textMainColor = isDark ? '#F2FAF6' : '#0D1F18';
-      const textMutedColor = isDark ? '#9CB8AC' : '#587368';
-      const headerColor = isDark ? '#A1A1AA' : '#6B6B76';
-      const titleColor = isDark ? '#A1A1AA' : '#6B6B76';
-      const bodyColor = isDark ? '#FAFAFA' : '#09090B';
-      const goldColor = isDark ? '#34D399' : '#126E51';
-      const tealColor = isDark ? '#2DD4BF' : '#0F766E';
+      const primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
+      const textMainColor = isDark ? '#F2F5F4' : '#11181C';
+      const textMutedColor = isDark ? '#9BA8A3' : '#687370';
+      const headerColor = isDark ? '#9CA3AF' : '#6B7280';
+      const guideStroke = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.09)';
+      const haloStroke = isDark ? '#18181B' : '#FFFFFF';
+      const dangerColor = isDark ? '#F87171' : '#18181B';
+      const unusedColor = isDark ? '#52525B' : '#94A3B8';
 
-      // Rangkai Monochrome Imperial Emerald + Pure Zinc Tonal Palette
-      const colorMap = isDark ? {
-        'Total Tabungan (Target)': '#22A076',
-        'Tabungan Bersama': '#22A076',
-        'Belum Dialokasikan (Unused)': '#71717A',
-        'Belum Ada Sumber Dana': '#F87171',
-        'Pengantin Pria': '#2EB589',
-        'Pengantin Wanita': '#22A076',
-        'Keluarga Pria': '#3D7A67',
-        'Keluarga Wanita': '#71717A',
-        'Catering & F&B': '#22A076',
-        'Venue & Gedung': '#1C8A65',
-        'Dekorasi': '#2EB589',
-        'Attire & MUA': '#3F7D6A',
-        'Dokumentasi': '#528E7B',
-        'Entertainment & MC': '#64748B',
-        'Admin & Legalitas': '#71717A',
-        'Seserahan & Cincin': '#167555',
-        'Buffer / Darurat': '#52525B',
-      } : {
-        'Total Tabungan (Target)': '#0E5A42',
-        'Tabungan Bersama': '#0E5A42',
-        'Belum Dialokasikan (Unused)': '#A1A1AA',
-        'Belum Ada Sumber Dana': '#DC2626',
-        'Pengantin Pria': '#16805F',
-        'Pengantin Wanita': '#126E51',
-        'Keluarga Pria': '#3F6F60',
-        'Keluarga Wanita': '#71717A',
-        'Catering & F&B': '#126E51',
-        'Venue & Gedung': '#177F5E',
-        'Dekorasi': '#249470',
-        'Attire & MUA': '#3D7A67',
-        'Dokumentasi': '#528776',
-        'Entertainment & MC': '#64748B',
-        'Admin & Legalitas': '#71717A',
-        'Seserahan & Cincin': '#0E5A42',
-        'Buffer / Darurat': '#94A3B8',
-      };
-      const fallbackPalette = isDark
-        ? ['#22A076', '#1C8A65', '#2EB589', '#3F7D6A', '#528E7B', '#64748B', '#71717A', '#52525B']
-        : ['#126E51', '#177F5E', '#249470', '#3D7A67', '#528776', '#64748B', '#71717A', '#94A3B8'];
-      function getNodeColor(name, idx) {
-        const c = cleanStr(name);
-        return colorMap[c] || fallbackPalette[idx % fallbackPalette.length];
-      }
+      // 3-Stage Luminous Column Palette derived from active --primary (Source -> Mid Teal -> Bright Aqua)
+      const col0Tone = primaryHex;
+      const col1Base = mixHex(primaryHex, '#0EA5A4', isDark ? 0.34 : 0.38);
+      const col2Base = mixHex(primaryHex, '#06B6D4', isDark ? 0.56 : 0.62);
 
-      // Build unique node maps
+      // Build unique node maps + track parent category & outgoing sums for unified scaling
       const col0Map = new Map();
-      const col1Map = new Map();
+      const col1InMap = new Map();
+      const col1OutMap = new Map();
       const col2Map = new Map();
+      const col2ParentMap = new Map();
 
       layer1.forEach(function(d) {
         col0Map.set(d.from, (col0Map.get(d.from) || 0) + d.weight);
-        col1Map.set(d.to, (col1Map.get(d.to) || 0) + d.weight);
+        col1InMap.set(d.to, (col1InMap.get(d.to) || 0) + d.weight);
       });
 
       layer2.forEach(function(d) {
+        col1OutMap.set(d.from, (col1OutMap.get(d.from) || 0) + d.weight);
         col2Map.set(d.to, (col2Map.get(d.to) || 0) + d.weight);
+        if (!col2ParentMap.has(d.to)) {
+          col2ParentMap.set(d.to, cleanStr(d.from));
+        }
       });
 
-      const col0Nodes = Array.from(col0Map.entries()).map(function(e, i) {
+      const unusedNodeName = meta.unused_node || 'Belum Dialokasikan (Unused)';
+      const sourceNodeName = meta.source_node || 'Total Tabungan (Target)';
+
+      const col0Nodes = Array.from(col0Map.entries()).map(function(e) {
         const nodeName = e[0];
-        // Display static target_budget on 'Total Tabungan (Target)' when unfiltered
-        const staticVal = (!activeFilter && nodeName === (meta.source_node || 'Total Tabungan (Target)') && meta.target_budget > 0)
+        const clean = cleanStr(nodeName);
+        const isDeficit = clean === 'Belum Ada Sumber Dana';
+        const staticVal = (!activeFilter && nodeName === sourceNodeName && meta.target_budget > 0)
           ? meta.target_budget
           : e[1];
-        return { id: nodeName, name: nodeName, val: e[1], dispVal: staticVal, col: 0, color: getNodeColor(nodeName, i) };
+        return {
+          id: nodeName, name: nodeName, val: e[1], outTotal: e[1], dispVal: staticVal,
+          col: 0, catKey: '__root__', isDeficit: isDeficit,
+          color: isDeficit ? dangerColor : col0Tone
+        };
       });
-      const col1Nodes = Array.from(col1Map.entries()).map(function(e, i) {
-        return { id: e[0], name: e[0], val: e[1], dispVal: e[1], col: 1, color: getNodeColor(e[0], i) };
+
+      const col1Entries = Array.from(col1InMap.entries());
+      const col1Nodes = col1Entries.map(function(e, i) {
+        const clean = cleanStr(e[0]);
+        const isUnused = clean === unusedNodeName;
+        const inSum = e[1];
+        const outSum = col1OutMap.get(e[0]) || 0;
+        const ratio = col1Entries.length <= 1 ? 0 : i / Math.max(1, col1Entries.length - 1);
+        const col1Color = isUnused ? unusedColor : mixHex(col1Base, primaryHex, ratio * 0.28);
+        return {
+          id: e[0], name: e[0], val: inSum, inTotal: inSum, outTotal: outSum, dispVal: inSum,
+          col: 1, catKey: clean, isUnused: isUnused,
+          color: col1Color
+        };
       });
-      const col2Nodes = Array.from(col2Map.entries()).map(function(e, i) {
-        return { id: e[0], name: e[0], val: e[1], dispVal: e[1], col: 2, color: getNodeColor(e[0], i) };
+
+      // Group Col 2 nodes in Col 1 parent order so channels never cross
+      const col1OrderIdx = new Map();
+      col1Nodes.forEach(function(n, idx) { col1OrderIdx.set(n.catKey, idx); });
+      const col2Entries = Array.from(col2Map.entries());
+      const col2Nodes = col2Entries.map(function(e, i) {
+        const parentCat = col2ParentMap.get(e[0]) || '';
+        const ratio = col2Entries.length <= 1 ? 0 : i / Math.max(1, col2Entries.length - 1);
+        return {
+          id: e[0], name: e[0], val: e[1], inTotal: e[1], dispVal: e[1],
+          col: 2, catKey: parentCat,
+          color: mixHex(col2Base, col1Base, ratio * 0.25)
+        };
+      });
+      col2Nodes.sort(function(a, b) {
+        const pa = col1OrderIdx.has(a.catKey) ? col1OrderIdx.get(a.catKey) : 9999;
+        const pb = col1OrderIdx.has(b.catKey) ? col1OrderIdx.get(b.catKey) : 9999;
+        if (pa !== pb) return pa - pb;
+        return b.val - a.val;
       });
 
       const isMobile = window.innerWidth <= 768;
-      const catListEl = document.querySelector('.bg-cat-nav, .cat-list');
       const outerWrapper = document.querySelector('.sankey-outer-wrapper');
 
       let height;
       let effectiveW;
 
       if (isMobile) {
-        effectiveW = 740;
-        height = 450;
-        targetEl.style.width = '740px';
-        targetEl.style.minWidth = '740px';
-        targetEl.style.maxWidth = '740px';
-        targetEl.style.height = '450px';
-        targetEl.style.minHeight = '450px';
-        targetEl.style.maxHeight = '450px';
+        effectiveW = 760;
+        height = 470;
+        targetEl.style.width = '760px';
+        targetEl.style.minWidth = '760px';
+        targetEl.style.maxWidth = '760px';
+        targetEl.style.height = '470px';
+        targetEl.style.minHeight = '470px';
+        targetEl.style.maxHeight = '470px';
         targetEl.style.overflow = 'hidden';
       } else {
-        // Desktop: Static rigid, 100% full view, zero scrollbar, full height matching category list
         targetEl.style.width = '100%';
         targetEl.style.minWidth = '0';
         targetEl.style.maxWidth = '100%';
+        effectiveW = Math.max(700, Math.round(targetEl.clientWidth || (outerWrapper ? outerWrapper.clientWidth - 36 : 840)));
 
-        effectiveW = Math.max(680, Math.round(targetEl.clientWidth || (outerWrapper ? outerWrapper.clientWidth - 36 : 820)));
-
-        // Fit 100% of the right stage card height (zero empty gap beneath Sankey)
         const stageCard = document.querySelector('.bento-budget-stage');
         const stageBar = document.querySelector('.bento-budget-stage-bar');
         const stageEl = document.getElementById('budget-right-stage');
@@ -1654,90 +1744,183 @@ window.sankeyStudio = function() {
         } else if (stageEl && stageEl.clientHeight > 200) {
           availH = stageEl.clientHeight - 16;
         }
-        height = Math.max(480, Math.min(680, Math.round(availH)));
+        height = Math.max(500, Math.min(680, Math.round(availH)));
         targetEl.style.height = height + 'px';
         targetEl.style.minHeight = height + 'px';
         targetEl.style.maxHeight = height + 'px';
         targetEl.style.overflow = 'hidden';
       }
 
-      const headerH = 30;
-      const bottomPad = 12;
-      const nodeW = 12;
+      const headerH = 34;
+      const bottomPad = 14;
+      const nodeW = 38;
       const drawH = height - headerH - bottomPad;
 
-      // 3 Strict Discrete Columns with generous right margin for labels
-      const x0 = 12;
-      const x1 = Math.round(effectiveW * (isMobile ? 0.36 : 0.36));
-      const x2 = Math.round(effectiveW * (isMobile ? 0.68 : 0.69));
+      // 3 Balanced Columns with generous room for floating white label cards beside each pill
+      const x0 = 10;
+      const x1 = Math.round(effectiveW * 0.40);
+      const x2 = Math.round(effectiveW * 0.74);
 
-      function layoutCol(nodes, xCoord) {
+      const allCols = [col0Nodes, col1Nodes, col2Nodes];
+      function getColParams(nodes) {
         const len = nodes.length;
-        if (len === 0) return;
-
-        let nodeGap = 8;
-        let minH = 16;
-        let totalGaps = (len - 1) * nodeGap;
-        let usableH = drawH - totalGaps;
-
-        if (usableH < len * minH) {
-          nodeGap = Math.max(4, Math.floor((drawH - len * minH) / Math.max(1, len - 1)));
-          totalGaps = (len - 1) * nodeGap;
-          usableH = drawH - totalGaps;
-          minH = Math.max(10, Math.floor(usableH / len));
+        if (len === 0) return { gap: 10, pitch: 38 };
+        let gap = 10;
+        let pitch = 38;
+        if (len * pitch + (len - 1) * gap > drawH) {
+          gap = Math.max(4, Math.min(10, Math.floor((drawH - len * 18) / Math.max(1, len - 1))));
+          pitch = Math.max(12, Math.min(38, Math.floor((drawH - (len - 1) * gap) / len)));
         }
-
-        const remainingH = Math.max(0, usableH - len * minH);
-        const colSum = nodes.reduce(function(acc, n) { return acc + n.val; }, 0) || 1;
-
-        const rawHeights = nodes.map(function(node) {
-          const extra = (node.val / colSum) * remainingH;
-          return minH + extra;
-        });
-
-        const sumRaw = rawHeights.reduce(function(a, b) { return a + b; }, 0) || 1;
-        const scale = usableH / sumRaw;
-
-        let curY = headerH;
-        nodes.forEach(function(node, i) {
-          node.x = xCoord;
-          node.w = nodeW;
-          node.h = Math.max(minH, Math.round(rawHeights[i] * scale));
-          node.y = Math.round(curY);
-          node.inOffset = 0;
-          node.outOffset = 0;
-          curY += node.h + nodeGap;
-        });
-
-        // Strict clamp so the bottom-most node and labels never exceed headerH + drawH
-        const last = nodes[nodes.length - 1];
-        const maxY = headerH + drawH;
-        if (last && (last.y + last.h > maxY)) {
-          const overflow = (last.y + last.h) - maxY;
-          last.h = Math.max(minH, last.h - overflow);
-        }
+        return { gap: gap, pitch: pitch };
       }
 
-      layoutCol(col0Nodes, x0);
-      layoutCol(col1Nodes, x1);
-      layoutCol(col2Nodes, x2);
+      const colParams = allCols.map(getColParams);
+      const totalTargetRef = Math.max(
+        1,
+        Number(meta.target_budget) || 0,
+        col0Nodes.reduce(function(a, n) { return a + n.val; }, 0),
+        col1Nodes.reduce(function(a, n) { return a + n.val; }, 0)
+      );
+      const maxColSum = Math.max(
+        1,
+        col0Nodes.reduce(function(a, n) { return a + n.val; }, 0),
+        col1Nodes.reduce(function(a, n) { return a + n.val; }, 0),
+        col2Nodes.reduce(function(a, n) { return a + n.val; }, 0)
+      );
+
+      function colNeededHeight(nodes, params, scale) {
+        if (!nodes.length) return 0;
+        let total = (nodes.length - 1) * params.gap;
+        for (let i = 0; i < nodes.length; i++) {
+          total += Math.max(params.pitch, nodes[i].val * scale);
+        }
+        return total;
+      }
+
+      // Unified real-size scale (pxPerRp) across all 3 columns
+      let lo = 0;
+      let hi = drawH / maxColSum;
+      for (let iter = 0; iter < 24; iter++) {
+        const mid = (lo + hi) / 2;
+        const fits =
+          colNeededHeight(col0Nodes, colParams[0], mid) <= drawH &&
+          colNeededHeight(col1Nodes, colParams[1], mid) <= drawH &&
+          colNeededHeight(col2Nodes, colParams[2], mid) <= drawH;
+        if (fits) lo = mid;
+        else hi = mid;
+      }
+      const pxPerRp = lo;
+      const minBarH = 8;
+
+      function layoutUniformCol(nodes, params, xCoord) {
+        if (!nodes.length) return;
+        const needed = colNeededHeight(nodes, params, pxPerRp);
+        let curY = headerH + Math.max(0, (drawH - needed) / 2);
+        nodes.forEach(function(node) {
+          const barH = Math.max(minBarH, node.val * pxPerRp);
+          const slotH = Math.max(params.pitch, barH);
+          node.x = xCoord;
+          node.w = nodeW;
+          node.h = barH;
+          node.slotH = slotH;
+          node.y = curY + (slotH - barH) / 2;
+          node.inOffset = 0;
+          node.outOffset = 0;
+          curY += slotH + params.gap;
+        });
+      }
+
+      layoutUniformCol(col1Nodes, colParams[1], x1);
+
+      // Anchor leftmost Source column (Total) tall & bold across the full stage height (like reference)
+      if (col0Nodes.length) {
+        const c1Top = col1Nodes.length ? col1Nodes[0].y : headerH;
+        const c1Bottom = col1Nodes.length ? (col1Nodes[col1Nodes.length - 1].y + col1Nodes[col1Nodes.length - 1].h) : (headerH + drawH);
+        const c0Span = Math.min(drawH, Math.max(c1Bottom - c1Top, drawH * 0.94));
+        const c0Gap = col0Nodes.length > 1 ? 12 : 0;
+        const c0Usable = Math.max(60, c0Span - c0Gap * Math.max(0, col0Nodes.length - 1));
+        const c0Sum = col0Nodes.reduce(function(acc, n) { return acc + n.val; }, 0) || 1;
+        const c0MinH = col0Nodes.length > 1 ? Math.min(44, c0Usable / col0Nodes.length) : c0Usable;
+        const c0Extra = Math.max(0, c0Usable - c0MinH * col0Nodes.length);
+        let curY0 = headerH + Math.max(0, (drawH - c0Span) / 2);
+
+        col0Nodes.forEach(function(node) {
+          const barH = c0MinH + (node.val / c0Sum) * c0Extra;
+          node.x = x0;
+          node.w = nodeW;
+          node.h = barH;
+          node.slotH = barH;
+          node.y = curY0;
+          node.inOffset = 0;
+          node.outOffset = 0;
+          curY0 += barH + c0Gap;
+        });
+      }
+
+      const col1ByCatKey = new Map();
+      col1Nodes.forEach(function(n) { col1ByCatKey.set(n.catKey, n); });
+
+      if (col2Nodes.length) {
+        const p2 = colParams[2];
+        const parentCursor = new Map();
+        const slots = col2Nodes.map(function(node) {
+          const barH = Math.max(minBarH, node.val * pxPerRp);
+          const slotH = Math.max(p2.pitch, barH);
+          const parent = col1ByCatKey.get(node.catKey);
+          let idealTop = headerH;
+          if (parent && parent.outTotal > 0) {
+            const sliceH = (node.val / parent.outTotal) * parent.h;
+            const off = parentCursor.get(node.catKey) || 0;
+            idealTop = (parent.y + off + sliceH / 2) - slotH / 2;
+            parentCursor.set(node.catKey, off + sliceH);
+          }
+          return { node: node, barH: barH, slotH: slotH, slotTop: idealTop };
+        });
+
+        for (let i = 0; i < slots.length; i++) {
+          const minTop = i === 0 ? headerH : (slots[i - 1].slotTop + slots[i - 1].slotH + p2.gap);
+          if (slots[i].slotTop < minTop) slots[i].slotTop = minTop;
+        }
+        const maxBottom = headerH + drawH;
+        const lastSlot = slots[slots.length - 1];
+        if (lastSlot.slotTop + lastSlot.slotH > maxBottom) {
+          lastSlot.slotTop = maxBottom - lastSlot.slotH;
+          for (let i = slots.length - 2; i >= 0; i--) {
+            const maxTop = slots[i + 1].slotTop - p2.gap - slots[i].slotH;
+            if (slots[i].slotTop > maxTop) slots[i].slotTop = maxTop;
+          }
+          if (slots[0].slotTop < headerH) {
+            const shift = headerH - slots[0].slotTop;
+            slots.forEach(function(s) { s.slotTop += shift; });
+          }
+        }
+
+        slots.forEach(function(s) {
+          s.node.x = x2;
+          s.node.w = nodeW;
+          s.node.h = s.barH;
+          s.node.slotH = s.slotH;
+          s.node.y = s.slotTop + (s.slotH - s.barH) / 2;
+          s.node.inOffset = 0;
+          s.node.outOffset = 0;
+        });
+      }
 
       const nodeLookup = new Map();
       col0Nodes.concat(col1Nodes).concat(col2Nodes).forEach(function(n) {
         nodeLookup.set(n.name, n);
       });
 
-      // Layer 1 links: Col 0 -> Col 1
       const links1 = layer1.map(function(d) {
         const src = nodeLookup.get(d.from);
         const tgt = nodeLookup.get(d.to);
         if (!src || !tgt) return null;
 
-        const srcH = Math.max(2, (d.weight / src.val) * src.h);
-        const tgtH = Math.max(2, (d.weight / tgt.val) * tgt.h);
+        const srcH = (d.weight / (src.outTotal || src.val || 1)) * src.h;
+        const tgtH = (d.weight / (tgt.inTotal || tgt.val || 1)) * tgt.h;
 
-        const clampedSrcH = Math.min(srcH, Math.max(1.5, src.h - src.outOffset));
-        const clampedTgtH = Math.min(tgtH, Math.max(1.5, tgt.h - tgt.inOffset));
+        const clampedSrcH = Math.min(Math.max(2, srcH), Math.max(1.5, src.h - src.outOffset));
+        const clampedTgtH = Math.min(Math.max(2, tgtH), Math.max(1.5, tgt.h - tgt.inOffset));
 
         const y0 = src.y + src.outOffset;
         const y1 = tgt.y + tgt.inOffset;
@@ -1747,31 +1930,38 @@ window.sankeyStudio = function() {
         return {
           from: d.from,
           to: d.to,
+          catKey: cleanStr(d.to),
+          itemKey: '',
           weight: d.weight,
           kind: d.kind || 'category',
           targetCol: 1,
-          color: d.kind === 'unused' ? '#D97706' : src.color,
+          srcColor: src.color,
           tgtColor: tgt.color,
-          x0: src.x + src.w,
+          x0: src.x + src.w - 3,
           y0: y0,
           h0: clampedSrcH,
-          x1: tgt.x,
+          x1: tgt.x + 3,
           y1: y1,
           h1: clampedTgtH
         };
       }).filter(Boolean);
 
-      // Layer 2 links: Col 1 -> Col 2
-      const links2 = layer2.map(function(d) {
+      const col2OrderIdx = new Map();
+      col2Nodes.forEach(function(n, idx) { col2OrderIdx.set(n.name, idx); });
+      const sortedLayer2 = layer2.slice().sort(function(a, b) {
+        return (col2OrderIdx.get(a.to) || 0) - (col2OrderIdx.get(b.to) || 0);
+      });
+
+      const links2 = sortedLayer2.map(function(d) {
         const src = nodeLookup.get(d.from);
         const tgt = nodeLookup.get(d.to);
         if (!src || !tgt) return null;
 
-        const srcH = Math.max(2, (d.weight / src.val) * src.h);
-        const tgtH = Math.max(2, (d.weight / tgt.val) * tgt.h);
+        const srcH = (d.weight / (src.outTotal || src.val || 1)) * src.h;
+        const tgtH = (d.weight / (tgt.inTotal || tgt.val || 1)) * tgt.h;
 
-        const clampedSrcH = Math.min(srcH, Math.max(1.5, src.h - src.outOffset));
-        const clampedTgtH = Math.min(tgtH, Math.max(1.5, tgt.h - tgt.inOffset));
+        const clampedSrcH = Math.min(Math.max(2, srcH), Math.max(1.5, src.h - src.outOffset));
+        const clampedTgtH = Math.min(Math.max(2, tgtH), Math.max(1.5, tgt.h - tgt.inOffset));
 
         const y0 = src.y + src.outOffset;
         const y1 = tgt.y + tgt.inOffset;
@@ -1781,85 +1971,147 @@ window.sankeyStudio = function() {
         return {
           from: d.from,
           to: d.to,
+          catKey: cleanStr(d.from),
+          itemKey: cleanStr(d.to),
           weight: d.weight,
           kind: 'item',
           targetCol: 2,
-          color: src.color,
+          srcColor: src.color,
           tgtColor: tgt.color,
-          x0: src.x + src.w,
+          x0: src.x + src.w - 3,
           y0: y0,
           h0: clampedSrcH,
-          x1: tgt.x,
+          x1: tgt.x + 3,
           y1: y1,
           h1: clampedTgtH
         };
       }).filter(Boolean);
 
+      const allLinks = links1.concat(links2);
+
       function makePath(l) {
-        const dx = (l.x1 - l.x0) * 0.46;
-        return 'M ' + l.x0 + ' ' + l.y0 + ' ' +
-               'C ' + (l.x0 + dx) + ' ' + l.y0 + ', ' + (l.x1 - dx) + ' ' + l.y1 + ', ' + l.x1 + ' ' + l.y1 + ' ' +
-               'L ' + l.x1 + ' ' + (l.y1 + l.h1) + ' ' +
-               'C ' + (l.x1 - dx) + ' ' + (l.y1 + l.h1) + ', ' + (l.x0 + dx) + ' ' + (l.y0 + l.h0) + ', ' + l.x0 + ' ' + (l.y0 + l.h0) + ' ' +
+        const mx = (l.x0 + l.x1) / 2;
+        return 'M ' + l.x0 + ' ' + l.y0.toFixed(1) + ' ' +
+               'C ' + mx.toFixed(1) + ' ' + l.y0.toFixed(1) + ', ' + mx.toFixed(1) + ' ' + l.y1.toFixed(1) + ', ' + l.x1 + ' ' + l.y1.toFixed(1) + ' ' +
+               'L ' + l.x1 + ' ' + (l.y1 + l.h1).toFixed(1) + ' ' +
+               'C ' + mx.toFixed(1) + ' ' + (l.y1 + l.h1).toFixed(1) + ', ' + mx.toFixed(1) + ' ' + (l.y0 + l.h0).toFixed(1) + ', ' + l.x0 + ' ' + (l.y0 + l.h0).toFixed(1) + ' ' +
                'Z';
       }
 
       const svgW = isMobile ? effectiveW : '100%';
-      let svg = '<svg width="' + svgW + '" height="' + height + '" viewBox="0 0 ' + effectiveW + ' ' + height + '" preserveAspectRatio="xMidYMid meet" style="display: block; width: ' + (isMobile ? effectiveW + 'px' : '100%') + '; height: ' + height + 'px; overflow: visible; font-family: inherit;">';
+      let svg = '<svg class="bsk-sankey-svg" width="' + svgW + '" height="' + height + '" viewBox="0 0 ' + effectiveW + ' ' + height + '" preserveAspectRatio="xMidYMid meet" style="display: block; width: ' + (isMobile ? effectiveW + 'px' : '100%') + '; height: ' + height + 'px; overflow: visible; font-family: inherit;">';
+
+      // SVG Defs: Diagonal Hatch Pattern, Soft Pill & Card Shadows, and Left->Right Gradient-to-Transparent Ribbons
+      svg += '<defs>';
+      svg += '<pattern id="bsk-hatch-pat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">' +
+             '<rect width="3.2" height="7" fill="' + (isDark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.22)') + '" />' +
+             '</pattern>';
+      svg += '<filter id="bsk-pill-shadow" x="-25%" y="-10%" width="150%" height="125%">' +
+             '<feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="' + (isDark ? '0.45' : '0.14') + '" />' +
+             '</filter>';
+      svg += '<filter id="bsk-card-shadow" x="-15%" y="-20%" width="130%" height="150%">' +
+             '<feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="' + (isDark ? '0.40' : '0.09') + '" />' +
+             '</filter>';
+
+      allLinks.forEach(function(l, idx) {
+        const midCol = mixHex(l.srcColor, l.tgtColor, 0.52);
+        svg += '<linearGradient id="bsk-lg-' + idx + '" gradientUnits="userSpaceOnUse" x1="' + l.x0 + '" y1="0" x2="' + l.x1 + '" y2="0">' +
+               '<stop offset="0%" stop-color="' + l.srcColor + '" stop-opacity="0.92" />' +
+               '<stop offset="52%" stop-color="' + midCol + '" stop-opacity="0.56" />' +
+               '<stop offset="100%" stop-color="' + l.tgtColor + '" stop-opacity="0.14" />' +
+               '</linearGradient>';
+      });
+      svg += '</defs>';
+
+      // Subtle dashed outer vertical framing guides (like the reference)
+      svg += '<line x1="2" y1="24" x2="2" y2="' + (height - 8) + '" stroke="' + guideStroke + '" stroke-dasharray="3,4" />';
+      svg += '<line x1="' + (effectiveW - 2) + '" y1="24" x2="' + (effectiveW - 2) + '" y2="' + (height - 8) + '" stroke="' + guideStroke + '" stroke-dasharray="3,4" />';
 
       // Column Headers: 1. Sumber Target, 2. Kategori Pagu, 3. Rincian Item
-      svg += '<g style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;">' +
+      svg += '<g style="font-size: 11.5px; font-weight: 600; letter-spacing: -0.005em;">' +
              '<text x="' + x0 + '" y="18" fill="' + headerColor + '">1. Sumber Target</text>' +
              '<text x="' + x1 + '" y="18" fill="' + headerColor + '">2. Kategori Pagu</text>' +
              '<text x="' + x2 + '" y="18" fill="' + headerColor + '">3. Rincian Item</text>' +
              '</g>';
 
-      // Draw Clean Borderless Solid Category-Colored Ribbons (Fill Only, No Outlines)
-      const baseFillOpacity = isDark ? '0.32' : '0.24';
-      links1.concat(links2).forEach(function(l) {
-        const catColor = l.targetCol === 1 ? l.tgtColor : l.color;
-        svg += '<path class="sankey-link" d="' + makePath(l) + '" ' +
-               'fill="' + catColor + '" fill-opacity="' + baseFillOpacity + '" ' +
-               'stroke="none" ' +
-               'data-from="' + cleanStr(l.from) + '" data-to="' + cleanStr(l.to) + '" ' +
+      // Draw Gradient-to-Transparent Ribbons (behind nodes & floating label cards)
+      allLinks.forEach(function(l, idx) {
+        svg += '<path class="sankey-link bsk-link" d="' + makePath(l) + '" ' +
+               'fill="url(#bsk-lg-' + idx + ')" stroke="none" ' +
+               'data-cat="' + escXml(l.catKey) + '" data-item="' + escXml(l.itemKey) + '" ' +
+               'data-from="' + escXml(cleanStr(l.from)) + '" data-to="' + escXml(cleanStr(l.to)) + '" ' +
                'data-target-col="' + l.targetCol + '" ' +
-               'data-weight="' + formatRp(l.weight) + '" ' +
-               'style="cursor: pointer; transition: fill-opacity 0.18s ease;" />';
+               'data-weight="' + escXml(formatRp(l.weight)) + '" />';
       });
 
       const activeNodeName = (window.__activeSankeyNodeName || '').toLowerCase();
 
-      // Draw Nodes & Labels
-      function renderColNodes(nodes, maxLabelChars) {
+      // Draw Tactile Hatched Pill Nodes + Inner % + Floating White Label Cards
+      function renderColNodes(nodes, maxCardW) {
         nodes.forEach(function(n) {
           const cleanName = cleanStr(n.name);
-          const dispName = truncate(cleanName, maxLabelChars || 22);
-          const isUnused = (cleanName === (meta.unused_node || 'Belum Dialokasikan (Unused)'));
           const isSelected = activeNodeName && (cleanName.toLowerCase() === activeNodeName);
-          const strokeStyle = isSelected
-            ? ' stroke="' + goldColor + '" stroke-width="2.5"'
-            : (isUnused ? ' stroke="#D97706" stroke-width="1.5" stroke-dasharray="3,2"' : '');
-          const labelSuffix = isSelected ? ' ●' : '';
-          svg += '<g class="sankey-node" data-name="' + cleanName + '" data-col="' + n.col + '" data-val="' + formatRp(n.dispVal) + '" style="cursor: pointer;">' +
-                 '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="3" fill="' + n.color + '"' + strokeStyle + ' />' +
-                 '<text x="' + (n.x + n.w + 8) + '" y="' + (n.y + Math.min(14, Math.max(10, n.h / 2 + 4))) + '" ' +
-                 'fill="' + (isUnused ? goldColor : textMainColor) + '" font-size="11.5" font-weight="' + (isSelected ? '700' : '600') + '" style="pointer-events: none;">' +
-                 dispName + labelSuffix + '</text>' +
-                 '<text x="' + (n.x + n.w + 8) + '" y="' + (n.y + Math.min(26, Math.max(19, n.h / 2 + 14))) + '" ' +
-                 'fill="' + textMutedColor + '" font-size="10" font-weight="500" class="tabular-nums" style="pointer-events: none;">' +
-                 formatRp(n.dispVal) + '</text>' +
+          const pctNum = Math.round((n.dispVal / totalTargetRef) * 100);
+          const rx = Math.min(10, Math.max(4, n.h / 2));
+          const showPct = n.h >= 22;
+          const pctY = n.h >= 44 ? (n.y + 18) : (n.y + n.h / 2 + 4);
+
+          const slotH = n.slotH || n.h;
+          const showCard = slotH >= 24;
+          const cardH = slotH >= 36 ? 38 : (slotH >= 28 ? 32 : 24);
+          const showTwoLines = cardH >= 32;
+          const maxChars = Math.max(10, Math.floor((maxCardW - 22) / 6.4));
+          const dispName = truncate(cleanName, maxChars);
+          const rpText = formatRp(n.dispVal);
+          const estTextW = Math.max(dispName.length * 6.5, showTwoLines ? rpText.length * 6.8 : 0) + 22;
+          const cardW = Math.max(88, Math.min(maxCardW, Math.round(estTextW)));
+          const cardX = n.x + n.w + 9;
+          let cardY = n.h >= (cardH + 10) ? (n.y + 3) : (n.y + n.h / 2 - cardH / 2);
+          cardY = Math.max(headerH, Math.min(height - bottomPad - cardH, cardY));
+
+          svg += '<g class="sankey-node bsk-node' + (isSelected ? ' is-sm-hot' : '') + '" data-cat="' + escXml(n.catKey) + '" data-name="' + escXml(cleanName) + '" data-col="' + n.col + '" data-val="' + escXml(rpText) + '">';
+
+          // Tactile Rounded Pill Bar with Hatched Texture & White Halo
+          svg += '<g filter="url(#bsk-pill-shadow)">' +
+                 '<rect class="bsk-bar-base" x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + n.w + '" height="' + n.h.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="' + n.color + '" />' +
+                 '<rect class="bsk-bar-hatch" x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + n.w + '" height="' + n.h.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="url(#bsk-hatch-pat)" />' +
+                 '<rect class="bsk-bar-halo" x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + n.w + '" height="' + n.h.toFixed(1) + '" rx="' + rx.toFixed(1) + '" fill="none" stroke="' + haloStroke + '" stroke-width="2.2" />' +
                  '</g>';
+
+          if (showPct) {
+            svg += '<text x="' + (n.x + n.w / 2).toFixed(1) + '" y="' + pctY.toFixed(1) + '" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" class="tabular-nums" style="pointer-events: none;">' + pctNum + '%</text>';
+          }
+
+          if (showCard) {
+            svg += '<g filter="url(#bsk-card-shadow)" style="pointer-events: none;">' +
+                   '<rect class="bsk-label-bg" x="' + cardX + '" y="' + cardY.toFixed(1) + '" width="' + cardW + '" height="' + cardH + '" rx="9" />';
+            if (showTwoLines) {
+              svg += '<text x="' + (cardX + 10) + '" y="' + (cardY + 14.5).toFixed(1) + '" fill="' + textMutedColor + '" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="500">' + escXml(dispName) + '</text>' +
+                     '<text x="' + (cardX + 10) + '" y="' + (cardY + (cardH >= 36 ? 29.5 : 26.5)).toFixed(1) + '" fill="' + textMainColor + '" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" class="tabular-nums">' + escXml(rpText) + '</text>';
+            } else {
+              svg += '<text x="' + (cardX + 10) + '" y="' + (cardY + cardH / 2 + 3.5).toFixed(1) + '" fill="' + textMainColor + '" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600">' + escXml(dispName) + '</text>';
+            }
+            svg += '</g>';
+          }
+
+          svg += '</g>';
         });
       }
 
-      renderColNodes(col0Nodes, 26);
-      renderColNodes(col1Nodes, 24);
-      renderColNodes(col2Nodes, 24);
+      const cardMax0 = Math.max(110, x1 - (x0 + nodeW) - 22);
+      const cardMax1 = Math.max(110, x2 - (x1 + nodeW) - 22);
+      const cardMax2 = Math.max(110, effectiveW - (x2 + nodeW) - 16);
+
+      renderColNodes(col0Nodes, cardMax0);
+      renderColNodes(col1Nodes, cardMax1);
+      renderColNodes(col2Nodes, cardMax2);
 
       svg += '</svg>';
       targetEl.innerHTML = svg;
 
-      // Tooltip & Direct Control Studio interactive logic
+      bindRailSankeyHover();
+
+      // Tooltip + Hover Focus/Dimming + Direct Control Studio Click
       const tooltipEl = document.getElementById('sankey-tooltip');
       function moveTooltip(e) {
         if (!tooltipEl) return;
@@ -1875,97 +2127,103 @@ window.sankeyStudio = function() {
         tooltipEl.style.top = ty + 'px';
       }
 
-      if (tooltipEl) {
-        const totalTargetRef = Number(meta.target_budget) || 0;
-        const parseRpNum = (txt) => {
-          const digits = String(txt || '').replace(/[^\d]/g, '');
-          return digits ? parseInt(digits, 10) : 0;
-        };
+      const parseRpNum = function(txt) {
+        const digits = String(txt || '').replace(/[^\d]/g, '');
+        return digits ? parseInt(digits, 10) : 0;
+      };
 
-        targetEl.querySelectorAll('.sankey-link').forEach(function(link) {
-          link.addEventListener('mouseenter', function(e) {
-            link.style.fillOpacity = '0.58';
-            const from = link.getAttribute('data-from');
-            const to = link.getAttribute('data-to');
-            const weight = link.getAttribute('data-weight');
-            const isUnfunded = (from === 'Belum Ada Sumber Dana');
-            const isUnused = (to === 'Belum Dialokasikan (Unused)');
-            const flowSub = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Pagu' : 'Alur Anggaran');
-            const amtNum = parseRpNum(weight);
-            const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
-            const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
-            const amtCls = isUnfunded ? 'is-danger' : '';
-            tooltipEl.innerHTML =
-              '<div class="dw-sankey-tip-top">' +
-                '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + flowSub + '</span>' +
-                (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
-              '</div>' +
-              '<div class="dw-sankey-tip-title">' + to + '</div>' +
-              '<div class="dw-sankey-tip-route">' + from + ' &rarr; ' + to + '</div>' +
-              '<div class="dw-sankey-tip-amount ' + amtCls + '">' + weight + '</div>' +
-              '<div class="dw-sankey-tip-hint"><span>Klik untuk kelola ' + to + '</span><span>&darr;</span></div>';
-            moveTooltip(e);
-            tooltipEl.classList.add('is-show');
-          });
-          link.addEventListener('mousemove', moveTooltip);
-          link.addEventListener('mouseleave', function() {
-            link.style.fillOpacity = '';
-            tooltipEl.classList.remove('is-show');
-          });
+      targetEl.querySelectorAll('.sankey-link').forEach(function(link) {
+        link.addEventListener('mouseenter', function(e) {
+          const cat = link.getAttribute('data-cat');
+          const item = link.getAttribute('data-item') || null;
+          applyBudgetSankeyFocus(cat, item);
 
-          // Click on ribbon: Open target in Sankey Control Studio!
-          link.addEventListener('click', function() {
-            const to = link.getAttribute('data-to');
-            const targetCol = parseInt(link.getAttribute('data-target-col') || '1', 10);
-            window.dispatchEvent(new CustomEvent('sankey-node-selected', { detail: { col: targetCol, name: to } }));
-          });
+          if (!tooltipEl) return;
+          const from = link.getAttribute('data-from');
+          const to = link.getAttribute('data-to');
+          const weight = link.getAttribute('data-weight');
+          const isUnfunded = (from === 'Belum Ada Sumber Dana');
+          const isUnused = (to === 'Belum Dialokasikan (Unused)');
+          const flowSub = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Pagu' : 'Alur Anggaran');
+          const amtNum = parseRpNum(weight);
+          const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
+          const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
+          const amtCls = isUnfunded ? 'is-danger' : '';
+          tooltipEl.innerHTML =
+            '<div class="dw-sankey-tip-top">' +
+              '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + flowSub + '</span>' +
+              (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
+            '</div>' +
+            '<div class="dw-sankey-tip-title">' + to + '</div>' +
+            '<div class="dw-sankey-tip-route">' + from + ' &rarr; ' + to + '</div>' +
+            '<div class="dw-sankey-tip-amount ' + amtCls + '">' + weight + '</div>' +
+            '<div class="dw-sankey-tip-hint"><span>Klik untuk kelola ' + to + '</span><span>&darr;</span></div>';
+          moveTooltip(e);
+          tooltipEl.classList.add('is-show');
+        });
+        link.addEventListener('mousemove', moveTooltip);
+        link.addEventListener('mouseleave', function() {
+          applyBudgetSankeyFocus(null, null);
+          if (tooltipEl) tooltipEl.classList.remove('is-show');
         });
 
-        targetEl.querySelectorAll('.sankey-node').forEach(function(node) {
-          const col = parseInt(node.getAttribute('data-col'), 10);
-          node.addEventListener('mouseenter', function(e) {
-            const name = node.getAttribute('data-name');
-            const val = node.getAttribute('data-val');
-            const isUnfunded = (name === 'Belum Ada Sumber Dana');
-            const isUnused = (name === 'Belum Dialokasikan (Unused)');
-            let hintText = 'Klik untuk kelola detail';
-            if (col === 0) {
-              hintText = 'Klik untuk ubah target atau tambah kategori';
-            } else if (col === 1) {
-              hintText = isUnused ? 'Klik untuk alokasikan sisa pagu ini' : 'Klik untuk edit kategori & rincian item';
-            } else if (col === 2) {
-              hintText = 'Klik untuk edit nominal, status, atau PJ item';
-            }
-
-            const amtNum = parseRpNum(val);
-            const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
-            const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
-            const amtCls = isUnfunded ? 'is-danger' : '';
-            const subTitle = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Target' : (col === 0 ? 'Sumber Anggaran' : (col === 1 ? 'Kategori Pagu' : 'Item Pengeluaran')));
-
-            tooltipEl.innerHTML =
-              '<div class="dw-sankey-tip-top">' +
-                '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + subTitle + '</span>' +
-                (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
-              '</div>' +
-              '<div class="dw-sankey-tip-title">' + name + '</div>' +
-              '<div class="dw-sankey-tip-amount ' + amtCls + '">' + val + '</div>' +
-              '<div class="dw-sankey-tip-hint"><span>' + hintText + '</span><span>&darr;</span></div>';
-            moveTooltip(e);
-            tooltipEl.classList.add('is-show');
-          });
-          node.addEventListener('mousemove', moveTooltip);
-          node.addEventListener('mouseleave', function() {
-            tooltipEl.classList.remove('is-show');
-          });
-
-          // Click on node: Open directly inside the Sankey Interactive Control Studio!
-          node.addEventListener('click', function() {
-            const name = node.getAttribute('data-name');
-            window.dispatchEvent(new CustomEvent('sankey-node-selected', { detail: { col: col, name: name } }));
-          });
+        link.addEventListener('click', function() {
+          const to = link.getAttribute('data-to');
+          const targetCol = parseInt(link.getAttribute('data-target-col') || '1', 10);
+          window.dispatchEvent(new CustomEvent('sankey-node-selected', { detail: { col: targetCol, name: to } }));
         });
-      }
+      });
+
+      targetEl.querySelectorAll('.sankey-node').forEach(function(node) {
+        const col = parseInt(node.getAttribute('data-col'), 10);
+        node.addEventListener('mouseenter', function(e) {
+          const cat = node.getAttribute('data-cat');
+          const name = node.getAttribute('data-name');
+          if (cat && cat !== '__root__') {
+            applyBudgetSankeyFocus(cat, col === 2 ? name : null);
+          }
+
+          if (!tooltipEl) return;
+          const val = node.getAttribute('data-val');
+          const isUnfunded = (name === 'Belum Ada Sumber Dana');
+          const isUnused = (name === 'Belum Dialokasikan (Unused)');
+          let hintText = 'Klik untuk kelola detail';
+          if (col === 0) {
+            hintText = 'Klik untuk ubah target atau tambah kategori';
+          } else if (col === 1) {
+            hintText = isUnused ? 'Klik untuk alokasikan sisa pagu ini' : 'Klik untuk edit kategori & rincian item';
+          } else if (col === 2) {
+            hintText = 'Klik untuk edit nominal, status, atau PJ item';
+          }
+
+          const amtNum = parseRpNum(val);
+          const pctStr = totalTargetRef > 0 ? Math.round((amtNum / totalTargetRef) * 100) + '%' : '';
+          const dotCls = isUnfunded ? 'is-danger' : (isUnused ? 'is-muted' : '');
+          const amtCls = isUnfunded ? 'is-danger' : '';
+          const subTitle = isUnfunded ? 'Defisit Pagu' : (isUnused ? 'Sisa Target' : (col === 0 ? 'Sumber Anggaran' : (col === 1 ? 'Kategori Pagu' : 'Item Pengeluaran')));
+
+          tooltipEl.innerHTML =
+            '<div class="dw-sankey-tip-top">' +
+              '<span class="dw-sankey-tip-tag"><span class="dw-sankey-tip-dot ' + dotCls + '"></span>' + subTitle + '</span>' +
+              (pctStr ? '<span class="dw-sankey-tip-pct ' + amtCls + '">' + pctStr + '</span>' : '') +
+            '</div>' +
+            '<div class="dw-sankey-tip-title">' + name + '</div>' +
+            '<div class="dw-sankey-tip-amount ' + amtCls + '">' + val + '</div>' +
+            '<div class="dw-sankey-tip-hint"><span>' + hintText + '</span><span>&darr;</span></div>';
+          moveTooltip(e);
+          tooltipEl.classList.add('is-show');
+        });
+        node.addEventListener('mousemove', moveTooltip);
+        node.addEventListener('mouseleave', function() {
+          applyBudgetSankeyFocus(null, null);
+          if (tooltipEl) tooltipEl.classList.remove('is-show');
+        });
+
+        node.addEventListener('click', function() {
+          const name = node.getAttribute('data-name');
+          window.dispatchEvent(new CustomEvent('sankey-node-selected', { detail: { col: col, name: name } }));
+        });
+      });
     };
 
     // Immediate execution + post-layout animation frame so Sankey fills exact stage height

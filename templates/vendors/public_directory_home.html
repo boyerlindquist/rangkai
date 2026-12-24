@@ -14,7 +14,7 @@
 {% endblock %}
 
 {% block content %}
-<section class="pd-hero">
+<section class="pd-hero" data-sm-reveal data-sm-stagger="0">
   <span class="pd-eyebrow">Direktori Vendor Wedding Indonesia &middot; Edisi 2026</span>
   <h1>Jelajahi {{ total_vendors|intcomma }}+ Vendor Wedding Terkurasi</h1>
   <p class="pd-lead">
@@ -50,7 +50,7 @@
     <a href="{% url 'public_directory_home' %}" data-slot="button" data-variant="outline" data-size="sm">Reset Pencarian</a>
   </div>
 
-  <div class="pd-vendor-grid">
+  <div class="pd-vendor-grid" data-sm-reveal data-sm-cascade=".pd-vendor-card" data-sm-cascade-delay="80">
     {% for dv in search_results %}
     {% include "vendors/partials/public_vendor_card.html" %}
     {% endfor %}
@@ -88,7 +88,7 @@
     </div>
   </div>
 
-  <div class="pd-city-grid">
+  <div class="pd-city-grid" data-sm-reveal data-sm-stagger="70" data-sm-cascade=".pd-city-card" data-sm-cascade-delay="90">
     {% for c in cities %}
     <a href="{% url 'public_directory_city' c.slug %}" class="pd-city-card">
       <div>
@@ -116,7 +116,7 @@
     </div>
   </div>
 
-  <div class="pd-vendor-grid">
+  <div class="pd-vendor-grid" data-sm-reveal data-sm-cascade=".pd-vendor-card" data-sm-cascade-delay="80">
     {% for dv in featured_venues %}
     {% include "vendors/partials/public_vendor_card.html" %}
     {% endfor %}
@@ -124,7 +124,7 @@
 </section>
 {% endif %}
 
-<section class="pd-cta-banner">
+<section class="pd-cta-banner" data-sm-reveal>
   <div>
     <h3>Mau Simpan Shortlist, Bandingkan Skor &amp; Hitung Budget Otomatis?</h3>
     <p>

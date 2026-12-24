@@ -5,7 +5,7 @@
 {% block header_actions %}{% endblock %}
 
 {% block content %}
-<div class="bento-page" x-data="{
+<div class="bento-page" data-sm-page="wo-portal" x-data="{
   createOpen: false,
   brandingOpen: false,
   topupOpen: false,
@@ -88,7 +88,7 @@
 @open-wo-create.window="createOpen = true; brandingOpen = false; topupOpen = false"
 @open-wo-branding.window="brandingOpen = !brandingOpen; if (brandingOpen) { createOpen = false; topupOpen = false; }">
 
-  <header class="bento-head">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">{% if profile.organization_name %}{{ profile.organization_name }}{% else %}Portal WO Manager{% endif %}</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -118,7 +118,7 @@
 
   <!-- Expressive Tactile Bento KPI Strip (Solid Theme -> Crisp Hatched -> Solid Theme) -->
   <section class="bento-kpi-grid is-3">
-    <div class="dw-kpi-hero dw-mobile-span-2">
+    <div class="dw-kpi-hero dw-mobile-span-2" data-sm-reveal data-sm-stagger="48">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
@@ -136,7 +136,7 @@
       </button>
     </div>
 
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Kredit Project</span>
         <span class="dw-pill-ink tabular-nums">{% if profile.remaining_quota is None %}Unlimited{% else %}{{ profile.remaining_quota }}/{{ profile.project_quota }}{% endif %}</span>
@@ -146,7 +146,7 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {% if profile.remaining_quota is None %}100{% elif profile.project_quota %}{% widthratio profile.remaining_quota profile.project_quota 100 %}{% else %}0{% endif %}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{% if profile.remaining_quota is None %}100{% elif profile.project_quota %}{% widthratio profile.remaining_quota profile.project_quota 100 %}{% else %}0{% endif %}" style="width: {% if profile.remaining_quota is None %}100{% elif profile.project_quota %}{% widthratio profile.remaining_quota profile.project_quota 100 %}{% else %}0{% endif %}%;"></div>
         </div>
         <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span>tanpa biaya bulanan &middot; tidak hangus</span>
@@ -159,7 +159,7 @@
       </div>
     </div>
 
-    <div class="dw-kpi-hero">
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="144">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <rect x="28" y="24" width="76" height="72" rx="18" stroke="currentColor" stroke-width="9"/>
         <line x1="28" y1="48" x2="104" y2="48" stroke="currentColor" stroke-width="8"/>
@@ -447,7 +447,7 @@
   <!-- Active Client Projects List -->
   <div x-show="projectTab === 'active'">
     {% if projects %}
-    <div class="portal-project-list" hx-boost="false">
+    <div class="portal-project-list" data-sm-reveal data-sm-stagger="190" data-sm-cascade=".portal-project-row" data-sm-cascade-delay="180" hx-boost="false">
       {% for p in projects %}
       <div class="portal-project-row">
         <div class="portal-project-info">
@@ -542,7 +542,7 @@
   <!-- Archived Projects List -->
   {% if archived_projects %}
   <div x-show="projectTab === 'archived'" x-cloak>
-    <div class="portal-project-list" hx-boost="false">
+    <div class="portal-project-list" data-sm-reveal data-sm-stagger="190" data-sm-cascade=".portal-project-row" data-sm-cascade-delay="180" hx-boost="false">
       {% for p in archived_projects %}
       <div class="portal-project-row" style="opacity:0.85;">
         <div class="portal-project-info">

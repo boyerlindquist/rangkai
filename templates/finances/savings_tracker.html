@@ -20,10 +20,625 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page">
+<style>
+  /* ── Bulk Monthly Routine Deposit Drawer (Tabungan Bersama) ── */
+  .sv-bulk-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sv-bulk-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sv-bulk-seg {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 4px;
+    padding: 3px;
+    border-radius: var(--radius-md, 10px);
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .sv-bulk-seg-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    padding: 6px 12px;
+    border-radius: calc(var(--radius-md, 10px) - 3px);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    white-space: nowrap;
+  }
+  .sv-bulk-seg-btn:hover {
+    color: var(--foreground);
+  }
+  .sv-bulk-seg-btn.is-active {
+    background: var(--card);
+    color: var(--primary);
+    border-color: var(--border);
+    box-shadow: var(--shadow-xs, 0 1px 2px rgba(9, 9, 11, 0.06));
+  }
+  .sv-bulk-presets {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .sv-bulk-preset-lbl {
+    font-size: 0.74rem;
+    color: var(--muted-foreground);
+    font-weight: 500;
+    margin-right: 2px;
+  }
+  .sv-bulk-chip {
+    padding: 4px 9px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .sv-bulk-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  }
+  .sv-bulk-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sv-bulk-grid-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1.35fr;
+    gap: 10px;
+  }
+  @media (max-width: 820px) {
+    .sv-bulk-grid,
+    .sv-bulk-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .sv-bulk-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg, 12px);
+    border: 1px solid var(--primary-border);
+    background: var(--primary-soft);
+  }
+  .sv-bulk-summary.is-error {
+    border-color: var(--destructive-border);
+    background: var(--destructive-soft);
+  }
+  .sv-bulk-summary-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .sv-bulk-summary-title {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--foreground);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sv-bulk-summary.is-error .sv-bulk-summary-title {
+    color: var(--destructive);
+  }
+  .sv-bulk-summary-sub {
+    font-size: 0.76rem;
+    color: var(--muted-foreground);
+  }
+  .sv-bulk-summary-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sv-bulk-total-val {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .sv-bulk-preview-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--card);
+    padding: 10px 12px;
+  }
+  .sv-bulk-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.76rem;
+    color: var(--muted-foreground);
+  }
+  .sv-bulk-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    max-height: 224px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  @media (max-width: 960px) {
+    .sv-bulk-preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 580px) {
+    .sv-bulk-preview-grid { grid-template-columns: 1fr; }
+  }
+  .sv-bulk-month-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--border);
+    background: var(--background);
+    transition: opacity 140ms ease, border-color 140ms ease;
+  }
+  .sv-bulk-month-item.is-disabled {
+    opacity: 0.48;
+    border-style: dashed;
+  }
+  .sv-bulk-month-item.is-custom {
+    border-color: var(--primary-border);
+    background: color-mix(in srgb, var(--primary) 5%, var(--background));
+  }
+  .sv-bulk-month-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 72px;
+    flex-shrink: 0;
+  }
+  .sv-bulk-month-name {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--foreground);
+    line-height: 1.2;
+  }
+  .sv-bulk-month-date {
+    font-size: 0.67rem;
+    color: var(--muted-foreground);
+  }
+  .sv-bulk-month-input {
+    width: 100%;
+    min-width: 0;
+    height: 28px !important;
+    padding: 2px 7px !important;
+    font-size: 0.76rem !important;
+    text-align: right;
+  }
+  .sv-bulk-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .sv-bulk-check-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.77rem;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    user-select: none;
+  }
+  .sv-bulk-check-opt input {
+    accent-color: var(--primary);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+
+  /* ── Side-by-Side Fixed-Height Split: Chart (Left) + Scrollable Ledger (Right) ── */
+  .sv-workspace-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .sv-workspace-split.is-table-only {
+    grid-template-columns: 1fr;
+  }
+  .sv-chart-pane {
+    display: flex;
+    flex-direction: column;
+    height: 468px;
+    padding: 16px 20px 16px;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 2.5%, var(--card)) 0%,
+      var(--card) 52%
+    );
+  }
+  .sv-chart-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+  .sv-chart-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sv-chart-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--foreground);
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .sv-chart-sub {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .sv-chart-pct-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+  }
+  .sv-chart-canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .sv-ledger-pane {
+    display: flex;
+    flex-direction: column;
+    height: 468px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .sv-ledger-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 36%, var(--card));
+    flex-shrink: 0;
+  }
+  .sv-ledger-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--foreground);
+    letter-spacing: -0.01em;
+  }
+  .sv-ledger-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .sv-ledger-scroll table[data-slot="table"] {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .sv-ledger-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card);
+    box-shadow: inset 0 -1px 0 var(--border);
+    font-size: 0.72rem;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .sv-ledger-date-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    max-width: 210px;
+  }
+  .sv-ledger-date {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--foreground);
+    line-height: 1.25;
+  }
+  .sv-ledger-note {
+    font-size: 0.73rem;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+  }
+  .sv-ledger-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sv-ledger-edit-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  @media (max-width: 1024px) {
+    .sv-workspace-split {
+      grid-template-columns: 1fr;
+    }
+    .sv-chart-pane {
+      height: 360px;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .sv-ledger-pane {
+      height: 420px;
+    }
+    .sv-ledger-date-cell {
+      max-width: none;
+    }
+  }
+</style>
+
+<script>
+  window.savingsBulkForm = function(cfg) {
+    const MONTHS_ID = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    function daysInMonth(y, m) {
+      return new Date(y, m, 0).getDate();
+    }
+    function parseYM(str) {
+      if (!str || typeof str !== 'string') return null;
+      const parts = str.split('-');
+      if (parts.length !== 2) return null;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (!y || !m || m < 1 || m > 12 || y < 1990 || y > 2100) return null;
+      return { y, m };
+    }
+    function fmtYM(y, m) {
+      return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0');
+    }
+    function formatRp(num) {
+      return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(num || 0)));
+    }
+
+    return {
+      mode: 'per_month',
+      startMonth: cfg.defaultStart || '',
+      endMonth: cfg.defaultEnd || '',
+      depositDay: 25,
+      amount: cfg.defaultMonthly > 0 ? String(cfg.defaultMonthly) : '',
+      depositor: 'Bersama',
+      notes: '',
+      includeMonthLabel: true,
+      showPreview: false,
+      rows: [],
+      hasCustomOverrides: false,
+
+      init() {
+        this.rebuildRows();
+        this.$watch('mode', () => this.rebuildRows(true));
+        this.$watch('startMonth', () => this.rebuildRows(false));
+        this.$watch('endMonth', () => this.rebuildRows(false));
+        this.$watch('amount', () => this.rebuildRows(false));
+        this.$watch('depositDay', () => this.syncDates());
+      },
+
+      get parsedAmount() {
+        const cleaned = String(this.amount || '').replace(/[^\d]/g, '');
+        const num = parseInt(cleaned, 10);
+        return isNaN(num) ? 0 : Math.max(0, num);
+      },
+
+      get clampedDay() {
+        const d = parseInt(this.depositDay, 10);
+        if (isNaN(d)) return 25;
+        return Math.max(1, Math.min(31, d));
+      },
+
+      get monthSeq() {
+        const s = parseYM(this.startMonth);
+        const e = parseYM(this.endMonth);
+        if (!s || !e) return [];
+        const sIdx = s.y * 12 + (s.m - 1);
+        const eIdx = e.y * 12 + (e.m - 1);
+        if (eIdx < sIdx) return [];
+        const count = eIdx - sIdx + 1;
+        if (count > 60) return [];
+        const list = [];
+        for (let idx = sIdx; idx <= eIdx; idx++) {
+          const y = Math.floor(idx / 12);
+          const m = (idx % 12) + 1;
+          list.push({ y, m, ym: fmtYM(y, m), label: MONTHS_ID[m] + ' ' + y });
+        }
+        return list;
+      },
+
+      get rangeError() {
+        const s = parseYM(this.startMonth);
+        const e = parseYM(this.endMonth);
+        if (!s || !e) return 'Pilih bulan awal dan bulan akhir terlebih dahulu.';
+        const diff = (e.y * 12 + (e.m - 1)) - (s.y * 12 + (s.m - 1)) + 1;
+        if (diff <= 0) return 'Bulan akhir tidak boleh lebih awal dari bulan awal.';
+        if (diff > 60) return 'Rentang maksimal 60 bulan (5 tahun) dalam sekali input.';
+        return '';
+      },
+
+      rebuildRows(resetOverrides) {
+        if (resetOverrides) {
+          this.hasCustomOverrides = false;
+        }
+        const seq = this.monthSeq;
+        if (!seq.length) {
+          this.rows = [];
+          return;
+        }
+        const prevMap = {};
+        if (!resetOverrides && this.hasCustomOverrides) {
+          for (const r of this.rows) {
+            prevMap[r.ym] = r;
+          }
+        }
+        const totalInput = this.parsedAmount;
+        const count = seq.length;
+        const baseAmt = this.mode === 'split_total' ? Math.floor(totalInput / count) : totalInput;
+        const remainder = this.mode === 'split_total' ? (totalInput - baseAmt * count) : 0;
+        const day = this.clampedDay;
+
+        this.rows = seq.map((item, idx) => {
+          const calcAmt = idx === count - 1 ? baseAmt + remainder : baseAmt;
+          const prev = prevMap[item.ym];
+          const actualDay = Math.min(day, daysInMonth(item.y, item.m));
+          const dateShort = actualDay + ' ' + MONTHS_ID[item.m];
+          if (prev && prev.custom) {
+            return {
+              ym: item.ym,
+              label: item.label,
+              dateShort,
+              enabled: prev.enabled,
+              amount: prev.amount,
+              custom: true
+            };
+          }
+          return {
+            ym: item.ym,
+            label: item.label,
+            dateShort,
+            enabled: prev ? prev.enabled : true,
+            amount: calcAmt,
+            custom: false
+          };
+        });
+      },
+
+      syncDates() {
+        const day = this.clampedDay;
+        for (const row of this.rows) {
+          const p = parseYM(row.ym);
+          if (!p) continue;
+          const actualDay = Math.min(day, daysInMonth(p.y, p.m));
+          row.dateShort = actualDay + ' ' + MONTHS_ID[p.m];
+        }
+      },
+
+      onRowAmountInput(row, val) {
+        const cleaned = String(val || '').replace(/[^\d]/g, '');
+        row.amount = cleaned ? parseInt(cleaned, 10) : 0;
+        row.custom = true;
+        this.hasCustomOverrides = true;
+      },
+
+      onRowToggle(row) {
+        row.custom = true;
+        this.hasCustomOverrides = true;
+      },
+
+      resetOverrides() {
+        this.hasCustomOverrides = false;
+        this.rebuildRows(true);
+      },
+
+      applyPreset(kind) {
+        const now = parseYM(cfg.defaultEnd) || { y: new Date().getFullYear(), m: new Date().getMonth() + 1 };
+        const endIdx = now.y * 12 + (now.m - 1);
+        let startIdx = endIdx;
+        if (kind === '3m') startIdx = endIdx - 2;
+        else if (kind === '6m') startIdx = endIdx - 5;
+        else if (kind === '12m') startIdx = endIdx - 11;
+        else if (kind === 'ytd') startIdx = now.y * 12;
+        const sy = Math.floor(startIdx / 12);
+        const sm = (startIdx % 12) + 1;
+        this.startMonth = fmtYM(sy, sm);
+        this.endMonth = fmtYM(now.y, now.m);
+      },
+
+      get activeRows() {
+        return this.rows.filter(r => r.enabled && (parseInt(r.amount, 10) || 0) > 0);
+      },
+
+      get activeCount() {
+        return this.activeRows.length;
+      },
+
+      get grandTotal() {
+        return this.activeRows.reduce((sum, r) => sum + (parseInt(r.amount, 10) || 0), 0);
+      },
+
+      get avgPerMonth() {
+        if (!this.activeCount) return 0;
+        return Math.round(this.grandTotal / this.activeCount);
+      },
+
+      get rangeLabel() {
+        if (!this.rows.length) return '';
+        const first = this.rows[0].label;
+        const last = this.rows[this.rows.length - 1].label;
+        return first === last ? first : (first + ' – ' + last);
+      },
+
+      get canSubmit() {
+        return !this.rangeError && this.activeCount > 0 && this.grandTotal > 0;
+      },
+
+      get serializedEntries() {
+        if (!this.hasCustomOverrides) return '';
+        return JSON.stringify(this.rows.map(r => ({
+          ym: r.ym,
+          amount: parseInt(r.amount, 10) || 0,
+          enabled: Boolean(r.enabled)
+        })));
+      },
+
+      formatRp
+    };
+  };
+</script>
+
+<div class="bento-page" data-sm-page="savings">
   <div class="dash-stack">
   <!-- Soft Tactile Bento Header -->
-  <header class="bento-head" id="guide-savings">
+  <header class="bento-head" id="guide-savings" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Tabungan Bersama</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -45,34 +660,34 @@
 
   <!-- Savings Velocity Expressive Bento KPI Grid -->
   <div class="bento-kpi-grid" id="guide-savings-progress">
-    <div class="dw-kpi-dark">
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="48">
       <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Total Terkumpul</span>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.02rem, 1.38vw, 1.28rem); white-space: nowrap;">Rp {{ goal.total_saved|intcomma }}</span>
+          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.02rem, 1.38vw, 1.28rem); white-space: nowrap;" data-sm-count="{{ goal.total_saved|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="95" data-sm-dur="560">Rp {{ goal.total_saved|intcomma }}</span>
         </div>
         <div class="bento-kpi-sub tabular-nums">dari target Rp {{ goal.target_amount|intcomma }}</div>
       </div>
       {% include "partials/dw_radial_ring.html" with pct=progress_percentage|floatformat:"0" %}
     </div>
 
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Target</span>
-        <span class="dw-pill-ink tabular-nums">{{ progress_percentage|floatformat:'0' }}%</span>
+        <span class="dw-pill-ink tabular-nums" data-sm-count="{{ progress_percentage|floatformat:'0'|default:0 }}" data-sm-fmt="pct" data-sm-delay="130" data-sm-dur="480">{{ progress_percentage|floatformat:'0' }}%</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size:1.45rem;">Rp {{ goal.remaining|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.45rem;" data-sm-count="{{ goal.remaining|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="125" data-sm-dur="560">Rp {{ goal.remaining|intcomma }}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{{ progress_percentage|floatformat:'0'|default:0 }}" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
         </div>
         <div class="bento-kpi-sub">perlu dikumpulkan</div>
       </div>
     </div>
 
-    <div class="dw-kpi-hero">
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="144">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
@@ -82,7 +697,7 @@
         <span class="dw-hero-badge">Target</span>
       </div>
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
-        <span class="bento-kpi-val tabular-nums">
+        <span class="bento-kpi-val tabular-nums"{% if goal.target_amount > 0 and estimated_months > 0 %} data-sm-count="{{ estimated_months }}" data-sm-fmt="bulan" data-sm-delay="160" data-sm-dur="500"{% endif %}>
           {% if goal.target_amount <= 0 %}
             <span class="bento-kpi-unit">Belum Diatur</span>
           {% elif estimated_months > 0 %}
@@ -105,13 +720,13 @@
       </div>
     </div>
 
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="192" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Setoran / Bulan</span>
         <span class="dw-pill-ink">Komitmen</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size:1.45rem;">Rp {{ goal.monthly_deposit|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size:1.45rem;" data-sm-count="{{ goal.monthly_deposit|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="205" data-sm-dur="560">Rp {{ goal.monthly_deposit|intcomma }}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-cadence-bars" aria-hidden="true">
@@ -129,7 +744,7 @@
   </div>
 
   <!-- Unified Savings Workspace Card -->
-  <section data-slot="card" data-flush="true" id="guide-savings-target" x-data="{ showGoalForm: false, showAddDeposit: false, showChart: true }">
+  <section data-slot="card" data-flush="true" id="guide-savings-target" data-sm-reveal data-sm-stagger="235" x-data="{ showGoalForm: false, showAddDeposit: false, showBulkDeposit: false, showChart: true }">
     <div data-slot="card-header" class="has-border" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         <div data-slot="card-title">Akumulasi &amp; Riwayat Tabungan</div>
@@ -144,7 +759,7 @@
                 data-slot="button"
                 :data-variant="showChart ? 'secondary' : 'outline'"
                 data-size="sm"
-                @click="showChart = !showChart"
+                @click="showChart = !showChart; if(showChart) { $nextTick(() => window.dispatchEvent(new Event('savingsChartResize'))); }"
                 title="Tampilkan / Sembunyikan Grafik Akumulasi">
           <i data-lucide="trending-up"></i>
           <span>Grafik</span>
@@ -153,16 +768,25 @@
                 data-slot="button"
                 :data-variant="showGoalForm ? 'secondary' : 'outline'"
                 data-size="sm"
-                @click="showGoalForm = !showGoalForm; if(showGoalForm) showAddDeposit = false"
+                @click="showGoalForm = !showGoalForm; if(showGoalForm) { showAddDeposit = false; showBulkDeposit = false; }"
                 title="Atur Target & Komitmen Tabungan Bulanan">
           <i data-lucide="target"></i>
           <span>Atur Target</span>
         </button>
         <button type="button"
                 data-slot="button"
+                :data-variant="showBulkDeposit ? 'secondary' : 'outline'"
+                data-size="sm"
+                @click="showBulkDeposit = !showBulkDeposit; if(showBulkDeposit) { showAddDeposit = false; showGoalForm = false; }"
+                title="Masukkan riwayat tabungan rutin bulanan (Bulan A s/d Bulan B) sekaligus">
+          <i data-lucide="calendar-range"></i>
+          <span>Input Rutin</span>
+        </button>
+        <button type="button"
+                data-slot="button"
                 data-variant="default"
                 data-size="sm"
-                @click="showAddDeposit = !showAddDeposit; if(showAddDeposit) showGoalForm = false"
+                @click="showAddDeposit = !showAddDeposit; if(showAddDeposit) { showGoalForm = false; showBulkDeposit = false; }"
                 title="Catat Setoran Tabungan Baru">
           <i data-lucide="plus"></i>
           <span>Setoran</span>
@@ -233,109 +857,340 @@
       </form>
     </div>
 
-    <!-- 3. Cumulative Savings Line Chart Section -->
-    <div id="guide-savings-chart" x-show="showChart" style="padding: 16px 18px; border-bottom: 1px solid var(--border);">
-      <div style="margin-bottom: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 8px; gap: 8px;">
-          <span style="font-weight: 500; color: var(--foreground);">Progres Akumulasi menuju Target (Rp {{ goal.target_amount|intcomma }})</span>
-          <span style="font-weight: 600; color: var(--primary);" class="tabular-nums">{{ progress_percentage|floatformat:'1' }}%</span>
+    <!-- 2b. Collapsible Inline Drawer: Input Riwayat Tabungan Rutin (Banyak Bulan Sekaligus) -->
+    <div class="ui-inline-drawer"
+         x-show="showBulkDeposit"
+         x-transition
+         x-cloak
+         x-data="savingsBulkForm({
+           defaultStart: '{{ default_bulk_start }}',
+           defaultEnd: '{{ default_bulk_end }}',
+           defaultMonthly: {{ goal.monthly_deposit|floatformat:0|default:0 }}
+         })">
+      <div class="ui-inline-drawer-head">
+        <div>
+          <span class="ui-inline-drawer-title">Input Tabungan Rutin (Beberapa Bulan Sekaligus)</span>
+          <p style="margin: 2px 0 0; font-size: 0.77rem; color: var(--muted-foreground);">
+            Sudah nabung rutin sejak lama? Masukkan semua bulannya sekali jalan — bisa input per bulan atau langsung total terkumpul lalu dibagi rata.
+          </p>
         </div>
-        <div data-slot="progress" aria-label="Progres tabungan {{ progress_percentage|floatformat:'0' }} persen">
-          <div data-slot="progress-indicator" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
-        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showBulkDeposit = false" aria-label="Tutup form tabungan rutin">
+          <i data-lucide="x"></i>
+        </button>
       </div>
 
-      {% if chart_data.has_data %}
-      <div style="position: relative; height: 260px; width: 100%;">
-        <canvas id="savingsCumulativeChart"></canvas>
-      </div>
-      {% else %}
-      <div data-slot="empty" style="min-height: 150px; padding: 20px;">
-        <div data-slot="empty-icon"><i data-lucide="trending-up"></i></div>
-        <div data-slot="empty-title">Belum ada data grafik akumulasi</div>
-        <p data-slot="empty-description">Grafik akan otomatis terbentuk saat setoran pertama dicatat. Klik tombol <strong>+ Setoran</strong> di kanan atas.</p>
-      </div>
-      {% endif %}
+      <form action="{% url 'finances:add_savings_deposits_bulk' %}" method="post" class="sv-bulk-wrap" @submit="if(!canSubmit) $event.preventDefault()">
+        {% csrf_token %}
+        <input type="hidden" name="mode" :value="mode">
+        <input type="hidden" name="custom_entries" :value="serializedEntries">
+
+        <!-- Mode Switch & Quick Range Presets -->
+        <div class="sv-bulk-mode-row">
+          <div class="sv-bulk-seg" role="tablist" aria-label="Mode perhitungan tabungan rutin">
+            <button type="button"
+                    role="tab"
+                    class="sv-bulk-seg-btn"
+                    :class="{ 'is-active': mode === 'per_month' }"
+                    :aria-selected="(mode === 'per_month').toString()"
+                    @click="mode = 'per_month'">
+              Nominal per Bulan
+            </button>
+            <button type="button"
+                    role="tab"
+                    class="sv-bulk-seg-btn"
+                    :class="{ 'is-active': mode === 'split_total' }"
+                    :aria-selected="(mode === 'split_total').toString()"
+                    @click="mode = 'split_total'">
+              Total Terkumpul (Bagi Rata)
+            </button>
+          </div>
+
+          <div class="sv-bulk-presets">
+            <span class="sv-bulk-preset-lbl">Cepat:</span>
+            <button type="button" class="sv-bulk-chip" @click="applyPreset('3m')">3 Bln</button>
+            <button type="button" class="sv-bulk-chip" @click="applyPreset('6m')">6 Bln</button>
+            <button type="button" class="sv-bulk-chip" @click="applyPreset('12m')">12 Bln</button>
+            <button type="button" class="sv-bulk-chip" @click="applyPreset('ytd')">Awal Tahun Ini</button>
+          </div>
+        </div>
+
+        <!-- Row 1: Rentang Bulan & Tanggal Setor -->
+        <div class="sv-bulk-grid">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_start_month">Dari Bulan</label>
+            <input id="bulk_start_month" type="month" name="start_month" class="wp-input tabular-nums" x-model="startMonth" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_end_month">Sampai Bulan</label>
+            <input id="bulk_end_month" type="month" name="end_month" class="wp-input tabular-nums" x-model="endMonth" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_deposit_day">Tanggal Setor Tiap Bulan</label>
+            <input id="bulk_deposit_day" type="number" name="deposit_day" class="wp-input tabular-nums" x-model.number="depositDay" min="1" max="31" placeholder="25" required>
+          </div>
+        </div>
+
+        <!-- Row 2: Nominal, Penyetor, Catatan -->
+        <div class="sv-bulk-grid-2">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_amount" x-text="mode === 'split_total' ? 'Total Sudah Terkumpul (Rp)' : 'Nominal Setoran / Bulan (Rp)'"></label>
+            <input id="bulk_amount"
+                   type="number"
+                   name="amount"
+                   class="wp-input font-mono tabular-nums"
+                   x-model="amount"
+                   min="1"
+                   step="1"
+                   :placeholder="mode === 'split_total' ? 'Misal: 60000000' : 'Misal: 5000000'"
+                   required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_depositor">Penyetor</label>
+            <select id="bulk_depositor" name="depositor" class="wp-input" x-model="depositor">
+              <option value="Bersama">Tabungan Bersama</option>
+              <option value="Pria">Pengantin Pria ({{ wedding.groom_name|default:"Pria" }})</option>
+              <option value="Wanita">Pengantin Wanita ({{ wedding.bride_name|default:"Wanita" }})</option>
+              <option value="Keluarga">Dukungan Keluarga</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="bulk_notes">Catatan (Opsional)</label>
+            <input id="bulk_notes" type="text" name="notes" class="wp-input" x-model="notes" placeholder="Misal: Tabungan rekening bersama">
+          </div>
+        </div>
+
+        <!-- Live Calculation Summary Banner -->
+        <div class="sv-bulk-summary" :class="{ 'is-error': Boolean(rangeError) }">
+          <div class="sv-bulk-summary-left">
+            <template x-if="rangeError">
+              <div class="sv-bulk-summary-title" x-text="rangeError"></div>
+            </template>
+            <template x-if="!rangeError">
+              <div>
+                <div class="sv-bulk-summary-title">
+                  <span class="tabular-nums" x-text="activeCount + ' Bulan Aktif'"></span>
+                  <span style="opacity: 0.45;">&middot;</span>
+                  <span x-text="rangeLabel"></span>
+                  <span x-show="hasCustomOverrides" data-slot="badge" data-variant="secondary" style="font-size: 0.68rem;">Disesuaikan</span>
+                </div>
+                <div class="sv-bulk-summary-sub tabular-nums">
+                  <template x-if="grandTotal > 0">
+                    <span>
+                      Rata-rata <strong x-text="formatRp(avgPerMonth)"></strong> / bulan &middot; jatuh tanggal <strong x-text="clampedDay"></strong> tiap bulan
+                    </span>
+                  </template>
+                  <template x-if="grandTotal <= 0">
+                    <span>Masukkan nominal setoran untuk melihat total akumulasi otomatis.</span>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div class="sv-bulk-summary-right" x-show="!rangeError">
+            <div class="sv-bulk-total-val font-mono tabular-nums" x-text="formatRp(grandTotal)"></div>
+            <button type="button"
+                    data-slot="button"
+                    data-variant="outline"
+                    data-size="sm"
+                    @click="showPreview = !showPreview"
+                    x-show="rows.length > 0">
+              <span x-text="showPreview ? 'Tutup Rincian' : ('Atur per Bulan (' + rows.length + ')')"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Per-Month Preview & Override Grid -->
+        <div class="sv-bulk-preview-box" x-show="showPreview && !rangeError && rows.length > 0" x-transition x-cloak>
+          <div class="sv-bulk-preview-head">
+            <span>Centang bulan yang ingin dimasukkan, atau ubah nominal bulan tertentu jika berbeda (misal bulan THR / libur).</span>
+            <button type="button"
+                    class="sv-bulk-chip"
+                    x-show="hasCustomOverrides"
+                    @click="resetOverrides()">
+              Reset ke Rata-rata
+            </button>
+          </div>
+          <div class="sv-bulk-preview-grid">
+            <template x-for="row in rows" :key="row.ym">
+              <div class="sv-bulk-month-item" :class="{ 'is-disabled': !row.enabled, 'is-custom': row.custom && row.enabled }">
+                <input type="checkbox"
+                       x-model="row.enabled"
+                       @change="onRowToggle(row)"
+                       style="accent-color: var(--primary); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0;"
+                       :aria-label="'Sertakan ' + row.label">
+                <div class="sv-bulk-month-meta">
+                  <span class="sv-bulk-month-name" x-text="row.label"></span>
+                  <span class="sv-bulk-month-date" x-text="row.dateShort"></span>
+                </div>
+                <input type="number"
+                       class="wp-input font-mono tabular-nums sv-bulk-month-input"
+                       :disabled="!row.enabled"
+                       :value="row.amount"
+                       min="0"
+                       step="1"
+                       @input="onRowAmountInput(row, $event.target.value)"
+                       :aria-label="'Nominal ' + row.label">
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="sv-bulk-foot">
+          <label class="sv-bulk-check-opt">
+            <input type="hidden" name="include_month_label" :value="includeMonthLabel ? '1' : '0'">
+            <input type="checkbox" x-model="includeMonthLabel">
+            <span>Sertakan nama bulan otomatis di catatan (contoh: <em>Tabungan rutin Jan 2025</em>)</span>
+          </label>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showBulkDeposit = false">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm" :disabled="!canSubmit">
+              <i data-lucide="check"></i>
+              <span x-text="activeCount > 0 ? ('Simpan ' + activeCount + ' Setoran') : 'Simpan Setoran Rutin'"></span>
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
 
-    <!-- 4. Deposit History Ledger Table -->
-    <div data-slot="table-container" style="max-height: 400px; overflow-y: auto;">
-      <table data-slot="table">
-        <thead>
-          <tr data-slot="table-row">
-            <th data-slot="table-head" style="padding-left: 18px; min-width: 120px;">Tanggal</th>
-            <th data-slot="table-head" style="min-width: 120px;">Penyetor</th>
-            <th data-slot="table-head" style="text-align: right; min-width: 130px;">Nominal</th>
-            <th data-slot="table-head">Catatan</th>
-            <th data-slot="table-head" style="text-align: right; padding-right: 18px; min-width: 84px;">Aksi</th>
-          </tr>
-        </thead>
-        {% for deposit in deposits %}
-        <tbody x-data="{ editing: false }">
-          <tr data-slot="table-row" x-show="!editing">
-            <td data-slot="table-cell" style="padding-left: 18px; font-weight: 500; white-space: nowrap;" class="tabular-nums">{{ deposit.date|date:"d M Y" }}</td>
-            <td data-slot="table-cell" style="white-space: nowrap;">
-              <span data-slot="badge" data-variant="{% if deposit.depositor == 'CPP' or deposit.depositor == 'Pria' %}warning{% elif deposit.depositor == 'CPW' or deposit.depositor == 'Wanita' %}success{% else %}secondary{% endif %}">
-                {{ deposit.depositor }}
-              </span>
-            </td>
-            <td data-slot="table-cell" style="text-align: right; white-space: nowrap;">
-              <span class="dash-amount">Rp {{ deposit.amount|intcomma }}</span>
-            </td>
-            <td data-slot="table-cell" style="color: var(--muted-foreground); font-size: 0.82rem;">{{ deposit.notes|default:"—" }}</td>
-            <td data-slot="table-cell" style="text-align: right; padding-right: 18px; white-space: nowrap;">
-              <div style="display: inline-flex; gap: 2px;">
-                <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--muted-foreground);" @click="editing = true" title="Edit Setoran" aria-label="Edit setoran">
-                  <i data-lucide="pencil"></i>
-                </button>
-                <form action="{% url 'finances:delete_savings_deposit' deposit.pk %}" method="post" style="display: inline;"
-                  data-confirm="Hapus setoran tabungan sebesar Rp {{ deposit.amount|intcomma }}?"
-                  data-confirm-title="Hapus Setoran Tabungan?"
-                  data-confirm-ok="Ya, Hapus"
-                  data-confirm-variant="destructive">
-                  {% csrf_token %}
-                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus Setoran" aria-label="Hapus setoran">
-                    <i data-lucide="trash-2"></i>
-                  </button>
-                </form>
+    <!-- 3. Side-by-Side Fixed-Height Split: Smooth Gradient Chart (Left) + Scrollable Ledger (Right) -->
+    <div class="sv-workspace-split" :class="{ 'is-table-only': !showChart }">
+      <!-- Left Pane: Cumulative Savings Smooth Area Chart -->
+      <div id="guide-savings-chart" class="sv-chart-pane" x-show="showChart">
+        <div class="sv-chart-head">
+          <div class="sv-chart-head-row">
+            <div>
+              <div class="sv-chart-title">Kurva Akumulasi Tabungan</div>
+              <div class="sv-chart-sub tabular-nums">
+                Menuju target Rp {{ goal.target_amount|intcomma }}
               </div>
-            </td>
-          </tr>
-          <tr x-show="editing" x-cloak style="background: color-mix(in srgb, var(--muted) 55%, transparent);">
-            <td colspan="5" style="padding: 12px 18px; border-bottom: 1px solid var(--border);">
-              <form action="{% url 'finances:update_savings_deposit' deposit.pk %}" method="post" class="rg-stack" style="display: grid; grid-template-columns: 145px 150px 160px 1fr auto; gap: 10px; align-items: center;">
-                {% csrf_token %}
-                <input type="date" name="date" class="wp-input" value="{{ deposit.date|date:'Y-m-d' }}" required>
-                <select name="depositor" class="wp-input">
-                  <option value="Pria" {% if deposit.depositor == 'Pria' or deposit.depositor == 'CPP' %}selected{% endif %}>Pria</option>
-                  <option value="Wanita" {% if deposit.depositor == 'Wanita' or deposit.depositor == 'CPW' %}selected{% endif %}>Wanita</option>
-                  <option value="Bersama" {% if deposit.depositor == 'Bersama' %}selected{% endif %}>Bersama</option>
-                  <option value="Keluarga" {% if deposit.depositor == 'Keluarga' %}selected{% endif %}>Keluarga</option>
-                </select>
-                <input type="number" name="amount" class="wp-input tabular-nums" value="{{ deposit.amount|floatformat:0 }}" min="0" required>
-                <input type="text" name="notes" class="wp-input" value="{{ deposit.notes }}" placeholder="Catatan...">
-                <div style="display: flex; gap: 6px;">
-                  <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editing = false">Batal</button>
-                  <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
-                </div>
-              </form>
-            </td>
-          </tr>
-        </tbody>
-        {% empty %}
-        <tbody>
-          <tr>
-            <td colspan="5" style="padding: 0;">
-              <div data-slot="empty">
-                <div data-slot="empty-icon"><i data-lucide="piggy-bank"></i></div>
-                <div data-slot="empty-title">Belum ada riwayat setoran</div>
-                <p data-slot="empty-description">Mulai catat setoran pertama Anda dengan menekan tombol <strong>+ Setoran</strong> di atas.</p>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-        {% endfor %}
-      </table>
+            </div>
+            <span class="sv-chart-pct-pill tabular-nums">
+              {{ progress_percentage|floatformat:'1' }}% tercapai
+            </span>
+          </div>
+          <div class="dw-hatch-track" style="height: 5px; margin-top: 0;" aria-label="Progres tabungan {{ progress_percentage|floatformat:'0' }} persen">
+            <div class="dw-hatch-fill" data-sm-width="{{ progress_percentage|floatformat:'0'|default:0 }}" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
+          </div>
+        </div>
+
+        {% if chart_data.has_data %}
+        <div class="sv-chart-canvas-wrap">
+          <canvas id="savingsCumulativeChart"></canvas>
+        </div>
+        {% else %}
+        <div data-slot="empty" style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20px;">
+          <div data-slot="empty-icon"><i data-lucide="trending-up"></i></div>
+          <div data-slot="empty-title">Belum ada data grafik akumulasi</div>
+          <p data-slot="empty-description">Grafik akan otomatis terbentuk saat setoran dicatat. Sudah nabung rutin sebelumnya? Pakai <strong>Input Rutin</strong> untuk memasukkan beberapa bulan sekaligus.</p>
+          <div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px;">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showBulkDeposit = true; showAddDeposit = false; showGoalForm = false;">
+              <i data-lucide="calendar-range"></i>
+              <span>Input Rutin Banyak Bulan</span>
+            </button>
+            <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showAddDeposit = true; showBulkDeposit = false; showGoalForm = false;">
+              <i data-lucide="plus"></i>
+              <span>Catat Setoran</span>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Right Pane: Fixed-Height Scrollable Deposit History Ledger -->
+      <div class="sv-ledger-pane">
+        <div class="sv-ledger-head">
+          <span class="sv-ledger-title">Riwayat Setoran</span>
+          <span class="tabular-nums" style="font-size: 0.74rem; color: var(--muted-foreground); font-weight: 600;">
+            {{ deposits|length }} transaksi
+          </span>
+        </div>
+
+        <div class="sv-ledger-scroll">
+          <table data-slot="table">
+            <thead>
+              <tr data-slot="table-row">
+                <th data-slot="table-head" style="padding-left: 16px;">Tanggal &amp; Catatan</th>
+                <th data-slot="table-head" style="width: 96px;">Penyetor</th>
+                <th data-slot="table-head" style="text-align: right; white-space: nowrap;">Nominal</th>
+                <th data-slot="table-head" style="text-align: right; padding-right: 14px; width: 68px;">Aksi</th>
+              </tr>
+            </thead>
+            {% for deposit in deposits %}
+            <tbody x-data="{ editing: false }">
+              <tr data-slot="table-row" x-show="!editing">
+                <td data-slot="table-cell" style="padding-left: 16px; padding-top: 10px; padding-bottom: 10px;">
+                  <div class="sv-ledger-date-cell">
+                    <span class="sv-ledger-date tabular-nums">{{ deposit.date|date:"d M Y" }}</span>
+                    <span class="sv-ledger-note" {% if deposit.notes %}title="{{ deposit.notes }}"{% endif %}>{{ deposit.notes|default:"—" }}</span>
+                  </div>
+                </td>
+                <td data-slot="table-cell" style="white-space: nowrap; padding-top: 10px; padding-bottom: 10px;">
+                  <span data-slot="badge" data-variant="{% if deposit.depositor == 'CPP' or deposit.depositor == 'Pria' %}warning{% elif deposit.depositor == 'CPW' or deposit.depositor == 'Wanita' %}success{% else %}secondary{% endif %}">
+                    {{ deposit.depositor }}
+                  </span>
+                </td>
+                <td data-slot="table-cell" style="text-align: right; white-space: nowrap; padding-top: 10px; padding-bottom: 10px;">
+                  <span class="dash-amount font-mono tabular-nums" style="font-size: 0.84rem;">Rp {{ deposit.amount|intcomma }}</span>
+                </td>
+                <td data-slot="table-cell" style="text-align: right; padding-right: 12px; white-space: nowrap; padding-top: 10px; padding-bottom: 10px;">
+                  <div style="display: inline-flex; gap: 2px;">
+                    <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--muted-foreground);" @click="editing = true" title="Edit Setoran" aria-label="Edit setoran">
+                      <i data-lucide="pencil"></i>
+                    </button>
+                    <form action="{% url 'finances:delete_savings_deposit' deposit.pk %}" method="post" style="display: inline;"
+                      data-confirm="Hapus setoran tabungan sebesar Rp {{ deposit.amount|intcomma }}?"
+                      data-confirm-title="Hapus Setoran Tabungan?"
+                      data-confirm-ok="Ya, Hapus"
+                      data-confirm-variant="destructive">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus Setoran" aria-label="Hapus setoran">
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <tr x-show="editing" x-cloak style="background: color-mix(in srgb, var(--muted) 55%, transparent);">
+                <td colspan="4" style="padding: 12px 16px; border-bottom: 1px solid var(--border);">
+                  <form action="{% url 'finances:update_savings_deposit' deposit.pk %}" method="post">
+                    {% csrf_token %}
+                    <div class="sv-ledger-edit-grid">
+                      <input type="date" name="date" class="wp-input" value="{{ deposit.date|date:'Y-m-d' }}" required>
+                      <select name="depositor" class="wp-input">
+                        <option value="Pria" {% if deposit.depositor == 'Pria' or deposit.depositor == 'CPP' %}selected{% endif %}>Pria</option>
+                        <option value="Wanita" {% if deposit.depositor == 'Wanita' or deposit.depositor == 'CPW' %}selected{% endif %}>Wanita</option>
+                        <option value="Bersama" {% if deposit.depositor == 'Bersama' %}selected{% endif %}>Bersama</option>
+                        <option value="Keluarga" {% if deposit.depositor == 'Keluarga' %}selected{% endif %}>Keluarga</option>
+                      </select>
+                      <input type="number" name="amount" class="wp-input font-mono tabular-nums" value="{{ deposit.amount|floatformat:0 }}" min="0" step="1" required>
+                      <input type="text" name="notes" class="wp-input" value="{{ deposit.notes }}" placeholder="Catatan...">
+                    </div>
+                    <div class="sv-ledger-edit-foot">
+                      <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editing = false">Batal</button>
+                      <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            </tbody>
+            {% empty %}
+            <tbody>
+              <tr>
+                <td colspan="4" style="padding: 0;">
+                  <div data-slot="empty" style="min-height: 320px; display: flex; flex-direction: column; justify-content: center;">
+                    <div data-slot="empty-icon"><i data-lucide="piggy-bank"></i></div>
+                    <div data-slot="empty-title">Belum ada riwayat setoran</div>
+                    <p data-slot="empty-description">Catat setoran satuan atau gunakan <strong>Input Rutin</strong> untuk memasukkan beberapa bulan sekaligus.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            {% endfor %}
+          </table>
+        </div>
+      </div>
     </div>
   </section>
   </div>
@@ -344,6 +1199,50 @@
 <script>
 (function() {
   const chartDataRaw = {{ chart_data_json|safe }};
+  let savingsChartInstance = null;
+
+  function parseCssColorToRgb(colorStr, fallbackRgb) {
+    if (!colorStr) return fallbackRgb;
+    const s = colorStr.trim();
+    if (s.startsWith('#')) {
+      let hex = s.slice(1);
+      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+      if (hex.length === 6) {
+        return {
+          r: parseInt(hex.slice(0, 2), 16),
+          g: parseInt(hex.slice(2, 4), 16),
+          b: parseInt(hex.slice(4, 6), 16)
+        };
+      }
+    }
+    const m = s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (m) return { r: +m[1], g: +m[2], b: +m[3] };
+    return fallbackRgb;
+  }
+
+  function rgba(rgb, a) {
+    return 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + a + ')';
+  }
+
+  function formatCompactRp(value) {
+    if (value >= 1000000000) return 'Rp ' + (value / 1000000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
+    if (value >= 1000000) return 'Rp ' + (value / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+    if (value >= 1000) return 'Rp ' + (value / 1000).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb';
+    return 'Rp ' + Math.round(value).toLocaleString('id-ID');
+  }
+
+  function formatCompactDateLabel(rawLabel, allLabels) {
+    if (!rawLabel || rawLabel === 'Mulai') return rawLabel;
+    // rawLabel format: "25 Jan 2025" -> shorten to "Jan '25" when many points exist
+    const parts = rawLabel.split(' ');
+    if (parts.length === 3 && allLabels.length > 7) {
+      return parts[1] + " '" + parts[2].slice(-2);
+    }
+    if (parts.length === 3) {
+      return parts[0] + ' ' + parts[1];
+    }
+    return rawLabel;
+  }
 
   function initSavingsChart() {
     const canvas = document.getElementById('savingsCumulativeChart');
@@ -369,154 +1268,280 @@
     }
 
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const textColor = isDark ? '#A1A1AA' : '#71717A';
-    const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(24, 24, 27, 0.06)';
-    const targetColor = isDark ? '#F87171' : '#DC2626';
-    const emeraldColor = isDark ? '#22A87B' : '#107A57';
-    const pointRingBg = isDark ? '#15191C' : '#FFFFFF';
+    const rootStyle = getComputedStyle(document.documentElement);
+    const primaryFallback = isDark ? { r: 34, g: 168, b: 123 } : { r: 16, g: 122, b: 87 };
+    const primaryRgb = parseCssColorToRgb(rootStyle.getPropertyValue('--primary'), primaryFallback);
+    const primaryHex = rgba(primaryRgb, 1);
 
-    function makeEmeraldGradient(context) {
-      const chart = context.chart;
-      const { ctx, chartArea } = chart;
-      if (!chartArea) {
-        return isDark ? 'rgba(34, 168, 123, 0.22)' : 'rgba(16, 122, 87, 0.20)';
-      }
-      const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-      if (isDark) {
-        grad.addColorStop(0, 'rgba(34, 168, 123, 0.36)');
-        grad.addColorStop(0.55, 'rgba(34, 168, 123, 0.11)');
-        grad.addColorStop(1, 'rgba(34, 168, 123, 0.0)');
-      } else {
-        grad.addColorStop(0, 'rgba(16, 122, 87, 0.30)');
-        grad.addColorStop(0.55, 'rgba(16, 122, 87, 0.09)');
-        grad.addColorStop(1, 'rgba(16, 122, 87, 0.0)');
-      }
-      return grad;
+    const textColor = isDark ? 'rgba(212, 212, 216, 0.72)' : 'rgba(82, 82, 91, 0.78)';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(15, 23, 42, 0.05)';
+    const pointCoreBg = isDark ? '#141918' : '#FFFFFF';
+    const targetColor = isDark ? 'rgba(248, 113, 113, 0.72)' : 'rgba(220, 38, 38, 0.62)';
+    const targetPillBg = isDark ? 'rgba(42, 18, 22, 0.88)' : 'rgba(254, 242, 242, 0.94)';
+    const targetPillBorder = isDark ? 'rgba(248, 113, 113, 0.34)' : 'rgba(220, 38, 38, 0.22)';
+    const targetPillText = isDark ? '#FCA5A5' : '#B91C1C';
+
+    const totalSeries = chartDataRaw.total_series || [];
+    const peakSaved = Math.max(0, ...totalSeries);
+    const targetAmt = chartDataRaw.target_amount || 0;
+    const referenceTop = Math.max(targetAmt, peakSaved) || 10000000;
+    // Pin target right near the very top (96% height) so the savings curve maximizes vertical space
+    const yMax = targetAmt >= peakSaved && targetAmt > 0
+      ? Math.round(targetAmt * 1.04)
+      : Math.round(referenceTop * 1.08);
+
+    function makeAreaGradient(rgb, topAlpha, seriesPeak) {
+      return function(context) {
+        const chart = context.chart;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea) return rgba(rgb, topAlpha * 0.7);
+        let topY = chartArea.top;
+        if (scales && scales.y && seriesPeak > 0) {
+          const px = scales.y.getPixelForValue(seriesPeak);
+          if (Number.isFinite(px)) {
+            topY = Math.max(chartArea.top, Math.min(chartArea.bottom - 14, px));
+          }
+        }
+        const grad = ctx.createLinearGradient(0, topY, 0, chartArea.bottom);
+        grad.addColorStop(0, rgba(rgb, topAlpha));
+        grad.addColorStop(0.48, rgba(rgb, topAlpha * 0.44));
+        grad.addColorStop(0.86, rgba(rgb, topAlpha * 0.08));
+        grad.addColorStop(1, rgba(rgb, 0));
+        return grad;
+      };
     }
 
-    const depositorColors = [
-      { border: '#3B82F6', bg: 'rgba(59, 130, 246, 0.10)' },
-      { border: '#14B8A6', bg: 'rgba(20, 184, 166, 0.10)' },
-      { border: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.10)' },
-      { border: '#D97706', bg: 'rgba(217, 119, 6, 0.10)' },
-      { border: '#EC4899', bg: 'rgba(236, 72, 153, 0.10)' },
-      { border: '#06B6D4', bg: 'rgba(6, 182, 212, 0.10)' }
+    const depositorPalette = [
+      { r: 59, g: 130, b: 246 },
+      { r: 139, g: 92, b: 246 },
+      { r: 217, g: 119, b: 6 },
+      { r: 236, g: 72, b: 153 },
+      { r: 6, g: 182, b: 212 }
     ];
 
-    const datasets = [];
+    const totalLen = totalSeries.length;
+    const lastIdx = Math.max(0, totalLen - 1);
+    const hasMultiDepositors = Array.isArray(chartDataRaw.depositors) && chartDataRaw.depositors.length > 1;
 
-    if (chartDataRaw.target_amount > 0) {
-      datasets.push({
-        label: 'Garis Target (Rp ' + chartDataRaw.target_amount.toLocaleString('id-ID') + ')',
-        data: chartDataRaw.target_series,
-        borderColor: targetColor,
-        borderWidth: 1.75,
-        borderDash: [6, 5],
-        pointRadius: 0,
-        pointHoverRadius: 0,
-        fill: false,
-        order: 10,
-        tension: 0
-      });
-    }
+    const datasets = [
+      {
+        label: 'Total Akumulasi',
+        data: totalSeries,
+        borderColor: primaryHex,
+        backgroundColor: makeAreaGradient(primaryRgb, isDark ? 0.48 : 0.40, peakSaved),
+        borderWidth: 2.6,
+        cubicInterpolationMode: 'monotone',
+        tension: 0.4,
+        fill: 'start',
+        pointRadius: function(ctx) {
+          return ctx.dataIndex === lastIdx ? 4.5 : 0;
+        },
+        pointHitRadius: 18,
+        pointHoverRadius: 6,
+        pointBackgroundColor: function(ctx) {
+          return ctx.dataIndex === lastIdx ? primaryHex : pointCoreBg;
+        },
+        pointBorderColor: function(ctx) {
+          return ctx.dataIndex === lastIdx ? pointCoreBg : primaryHex;
+        },
+        pointBorderWidth: 2.4,
+        pointHoverBackgroundColor: pointCoreBg,
+        pointHoverBorderColor: primaryHex,
+        pointHoverBorderWidth: 2.6,
+        isPrimarySeries: true,
+        order: 1
+      }
+    ];
 
-    datasets.push({
-      label: 'Total Akumulasi',
-      data: chartDataRaw.total_series,
-      borderColor: emeraldColor,
-      backgroundColor: makeEmeraldGradient,
-      borderWidth: 2.75,
-      pointRadius: 4,
-      pointHoverRadius: 6.5,
-      pointBackgroundColor: pointRingBg,
-      pointBorderColor: emeraldColor,
-      pointBorderWidth: 2.25,
-      pointHoverBackgroundColor: emeraldColor,
-      pointHoverBorderColor: pointRingBg,
-      pointHoverBorderWidth: 2.5,
-      tension: 0.38,
-      fill: 'origin',
-      order: 1
-    });
-
-    if (chartDataRaw.depositors && chartDataRaw.depositors.length > 0) {
+    if (hasMultiDepositors) {
       chartDataRaw.depositors.forEach((dep, idx) => {
-        const color = depositorColors[idx % depositorColors.length];
+        const rgb = depositorPalette[idx % depositorPalette.length];
         const seriesData = chartDataRaw.depositor_series[dep] || [];
+        const depPeak = Math.max(0, ...seriesData);
         datasets.push({
-          label: 'Setoran ' + dep,
+          label: dep,
           data: seriesData,
-          borderColor: color.border,
-          backgroundColor: color.bg,
-          borderWidth: 1.75,
-          borderDash: [3, 3],
-          pointRadius: 2.5,
-          pointHoverRadius: 5,
-          pointBackgroundColor: pointRingBg,
-          pointBorderColor: color.border,
-          pointBorderWidth: 2,
-          tension: 0.36,
-          fill: false,
+          borderColor: rgba(rgb, isDark ? 0.85 : 0.78),
+          backgroundColor: makeAreaGradient(rgb, isDark ? 0.18 : 0.14, depPeak),
+          borderWidth: 1.6,
+          cubicInterpolationMode: 'monotone',
+          tension: 0.38,
+          fill: 'start',
+          pointRadius: 0,
+          pointHitRadius: 14,
+          pointHoverRadius: 4.5,
+          pointHoverBackgroundColor: pointCoreBg,
+          pointHoverBorderColor: rgba(rgb, 1),
+          pointHoverBorderWidth: 2,
           order: 2 + idx
         });
       });
     }
 
-    let maxVal = Math.max(
-      chartDataRaw.target_amount || 0,
-      ...(chartDataRaw.total_series || [0])
-    );
-    const suggestedMax = maxVal > 0 ? maxVal * 1.15 : 10000000;
+    // Plugin 1: Soft glow under the primary line + subtle pulse halo on latest data point
+    const smoothAestheticPlugin = {
+      id: 'smoothAestheticPlugin',
+      beforeDatasetDraw(chart, args) {
+        const ds = chart.data.datasets[args.index];
+        if (!ds || !ds.isPrimarySeries) return;
+        const { ctx } = chart;
+        ctx.save();
+        ctx.shadowColor = rgba(primaryRgb, isDark ? 0.42 : 0.28);
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+      },
+      afterDatasetDraw(chart, args) {
+        const ds = chart.data.datasets[args.index];
+        if (!ds || !ds.isPrimarySeries) return;
+        const { ctx } = chart;
+        ctx.restore();
+        const meta = chart.getDatasetMeta(args.index);
+        const lastPt = meta && meta.data && meta.data[lastIdx];
+        if (lastPt && !lastPt.skip) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lastPt.x, lastPt.y, 9.5, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(primaryRgb, isDark ? 0.22 : 0.15);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    };
+
+    // Plugin 2: Clean dashed target line with right-aligned frosted pill label
+    const targetGuidePlugin = {
+      id: 'targetGuidePlugin',
+      afterDatasetsDraw(chart) {
+        const target = chartDataRaw.target_amount || 0;
+        if (target <= 0) return;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+        const yPos = scales.y.getPixelForValue(target);
+        if (yPos < chartArea.top - 4 || yPos > chartArea.bottom + 4) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.35;
+        ctx.strokeStyle = targetColor;
+        ctx.moveTo(chartArea.left, yPos);
+        ctx.lineTo(chartArea.right, yPos);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const pillText = 'Target ' + formatCompactRp(target);
+        ctx.font = "600 10.5px 'Plus Jakarta Sans', sans-serif";
+        const textW = ctx.measureText(pillText).width;
+        const padX = 8;
+        const pillW = textW + padX * 2;
+        const pillH = 20;
+        const px = chartArea.right - pillW - 4;
+        const py = Math.max(chartArea.top - 10, yPos - pillH / 2);
+        const r = 999;
+
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, pillH, r);
+        ctx.fillStyle = targetPillBg;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = targetPillBorder;
+        ctx.stroke();
+
+        ctx.fillStyle = targetPillText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pillText, px + pillW / 2, py + pillH / 2 + 0.5);
+        ctx.restore();
+      }
+    };
+
+    // Plugin 3: Crisp hairline vertical crosshair on hover
+    const hoverCrosshairPlugin = {
+      id: 'hoverCrosshairPlugin',
+      beforeDatasetsDraw(chart) {
+        const active = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
+        if (!active || !active.length) return;
+        const x = active[0].element.x;
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
 
     const ctx = canvas.getContext('2d');
-    new Chart(ctx, {
+    savingsChartInstance = new Chart(ctx, {
       type: 'line',
       data: {
         labels: chartDataRaw.labels,
         datasets: datasets
       },
+      plugins: [hoverCrosshairPlugin, smoothAestheticPlugin, targetGuidePlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: {
+          duration: 620,
+          easing: 'easeOutQuart'
+        },
+        layout: {
+          padding: { top: 14, right: 6, left: 0, bottom: 0 }
+        },
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
+            display: hasMultiDepositors,
             position: 'top',
             align: 'start',
             labels: {
               usePointStyle: true,
               pointStyle: 'circle',
-              boxWidth: 8,
-              boxHeight: 8,
-              padding: 16,
+              boxWidth: 7,
+              boxHeight: 7,
+              padding: 14,
               color: textColor,
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' }
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5, weight: '600' }
             }
           },
           tooltip: {
-            backgroundColor: isDark ? '#15191C' : '#0F1714',
+            backgroundColor: isDark ? 'rgba(20, 25, 24, 0.94)' : 'rgba(15, 23, 20, 0.92)',
             titleColor: '#F5F7F6',
             bodyColor: '#D6DFDB',
-            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
+            borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.08)',
             borderWidth: 1,
             cornerRadius: 12,
-            padding: 12,
+            padding: 11,
             boxPadding: 5,
             usePointStyle: true,
-            titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
-            bodyFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12 },
+            titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5, weight: '700' },
+            bodyFont: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 },
             callbacks: {
               label: function(context) {
-                let label = context.dataset.label || '';
-                if (label) label += ': ';
-                if (context.parsed.y !== null) {
-                  label += 'Rp ' + Math.round(context.parsed.y).toLocaleString('id-ID');
+                const ds = context.dataset;
+                const val = Math.round(context.parsed.y || 0);
+                let line = (ds.label || '') + ': Rp ' + val.toLocaleString('id-ID');
+                if (ds.isPrimarySeries && chartDataRaw.target_amount > 0) {
+                  const pct = ((val / chartDataRaw.target_amount) * 100).toFixed(1);
+                  line += ' (' + pct + '%)';
                 }
-                if (chartDataRaw.target_amount > 0 && context.dataset.borderDash === undefined) {
-                  const pct = ((context.parsed.y / chartDataRaw.target_amount) * 100).toFixed(1);
-                  label += ' (' + pct + '%)';
+                return line;
+              },
+              afterBody: function(items) {
+                const primaryItem = items.find(it => it.dataset && it.dataset.isPrimarySeries);
+                if (!primaryItem || primaryItem.dataIndex <= 0) return '';
+                const cur = primaryItem.parsed.y || 0;
+                const prev = (chartDataRaw.total_series || [])[primaryItem.dataIndex - 1] || 0;
+                const delta = Math.round(cur - prev);
+                if (delta > 0) {
+                  return '\n+Rp ' + delta.toLocaleString('id-ID') + ' di periode ini';
                 }
-                return label;
+                return '';
               }
             }
           }
@@ -525,21 +1550,43 @@
           x: {
             grid: { display: false, drawBorder: false },
             border: { display: false },
-            ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 } }
+            ticks: {
+              color: textColor,
+              maxTicksLimit: 6,
+              maxRotation: 0,
+              autoSkipPadding: 14,
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: '500' },
+              callback: function(value) {
+                const raw = this.getLabelForValue(value);
+                return formatCompactDateLabel(raw, chartDataRaw.labels || []);
+              }
+            }
           },
           y: {
             beginAtZero: true,
-            suggestedMax: suggestedMax,
-            border: { display: false, dash: [4, 4] },
-            grid: { color: gridColor, drawBorder: false },
+            min: 0,
+            max: yMax,
+            afterBuildTicks: function(scale) {
+              const topTick = referenceTop;
+              scale.ticks = [
+                { value: 0 },
+                { value: Math.round(topTick * 0.25) },
+                { value: Math.round(topTick * 0.5) },
+                { value: Math.round(topTick * 0.75) },
+                { value: topTick }
+              ];
+            },
+            border: { display: false },
+            grid: {
+              color: gridColor,
+              drawBorder: false
+            },
             ticks: {
               color: textColor,
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 },
+              padding: 8,
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: '500' },
               callback: function(value) {
-                if (value >= 1000000000) return 'Rp ' + (value / 1000000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
-                if (value >= 1000000) return 'Rp ' + (value / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
-                if (value >= 1000) return 'Rp ' + (value / 1000).toLocaleString('id-ID') + ' rb';
-                return 'Rp ' + value.toLocaleString('id-ID');
+                return formatCompactRp(value);
               }
             }
           }
@@ -554,6 +1601,13 @@
   }
   window.addEventListener('themeChanged', function() {
     setTimeout(initSavingsChart, 50);
+  });
+  window.addEventListener('savingsChartResize', function() {
+    if (savingsChartInstance) {
+      savingsChartInstance.resize();
+    } else {
+      initSavingsChart();
+    }
   });
 })();
 </script>

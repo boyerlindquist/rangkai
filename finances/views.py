@@ -1,10 +1,12 @@
 """
 Finance views: Budget Dashboard, HTMX endpoints for CRUD.
 """
+import calendar
 import math
 import datetime
 import json
 from collections import defaultdict
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
@@ -877,6 +879,13 @@ def savings_tracker_view(request):
         'depositor_totals': {dep: running_per_depositor[dep] for dep in depositors},
     }
 
+    today = datetime.date.today()
+    # Default bulk range: last 6 months up to current month (inclusive)
+    start_total_m = (today.year * 12 + (today.month - 1)) - 5
+    default_start_y, default_start_m0 = divmod(start_total_m, 12)
+    default_bulk_start = f'{default_start_y:04d}-{default_start_m0 + 1:02d}'
+    default_bulk_end = f'{today.year:04d}-{today.month:02d}'
+
     context = {
         'goal': goal,
         'deposits': deposits_desc,
@@ -887,6 +896,9 @@ def savings_tracker_view(request):
         'estimated_completion_date': estimated_completion_date,
         'chart_data_json': json.dumps(chart_data),
         'chart_data': chart_data,
+        'default_bulk_start': default_bulk_start,
+        'default_bulk_end': default_bulk_end,
+        'today_iso': today.isoformat(),
     }
     return render(request, 'finances/savings_tracker.html', context)
 
@@ -916,7 +928,7 @@ def update_savings_goal(request):
 def add_savings_deposit(request):
     """HTMX endpoint to add a new deposit."""
     wedding = request.wedding
-    goal = SavingsGoal.objects.get(wedding=wedding)
+    goal, _ = SavingsGoal.objects.get_or_create(wedding=wedding)
     if request.method == 'POST':
         form = SavingsDepositForm(request.POST)
         if form.is_valid():
@@ -926,6 +938,187 @@ def add_savings_deposit(request):
             from core.tutorial import emit_tutorial_event
             return emit_tutorial_event(request, redirect('finances:savings_tracker'), 'savings_saved')
     return redirect('finances:savings_tracker')
+
+
+_ID_MONTHS_SHORT = [
+    '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+]
+
+
+def _parse_ym(val):
+    """Parse 'YYYY-MM' into (year, month) tuple or return None."""
+    if not val or not isinstance(val, str):
+        return None
+    parts = val.strip().split('-')
+    if len(parts) != 2:
+        return None
+    try:
+        y, m = int(parts[0]), int(parts[1])
+        if 1990 <= y <= 2100 and 1 <= m <= 12:
+            return (y, m)
+    except (ValueError, TypeError):
+        return None
+    return None
+
+
+def _parse_rp_int(raw):
+    """Sanitize a Rupiah string or number into a non-negative integer."""
+    if raw is None:
+        return 0
+    cleaned = str(raw).strip().replace('.', '').replace(',', '').replace(' ', '')
+    try:
+        return max(0, int(float(cleaned)))
+    except (ValueError, TypeError):
+        return 0
+
+
+def _build_month_sequence(start_ym, end_ym):
+    """Return inclusive list of (year, month) tuples from start_ym to end_ym."""
+    sy, sm = start_ym
+    ey, em = end_ym
+    start_idx = sy * 12 + (sm - 1)
+    end_idx = ey * 12 + (em - 1)
+    if end_idx < start_idx:
+        return []
+    result = []
+    for idx in range(start_idx, end_idx + 1):
+        y, m0 = divmod(idx, 12)
+        result.append((y, m0 + 1))
+    return result
+
+
+@login_required
+@couple_only_required
+def add_savings_deposits_bulk(request):
+    """Bulk-create recurring historical monthly savings deposits from Month A to Month B."""
+    if request.method != 'POST':
+        return redirect('finances:savings_tracker')
+
+    wedding = request.wedding
+    goal, _ = SavingsGoal.objects.get_or_create(wedding=wedding)
+
+    mode = (request.POST.get('mode') or 'per_month').strip()
+    if mode not in ('per_month', 'split_total'):
+        mode = 'per_month'
+
+    depositor = (request.POST.get('depositor') or 'Bersama').strip()[:50] or 'Bersama'
+    base_notes = (request.POST.get('notes') or '').strip()
+    include_month_label = request.POST.get('include_month_label', '1') in ('1', 'true', 'on', 'yes')
+
+    try:
+        deposit_day = int(request.POST.get('deposit_day') or 25)
+    except (ValueError, TypeError):
+        deposit_day = 25
+    deposit_day = max(1, min(31, deposit_day))
+
+    max_months = 60
+    entries_to_create = []
+    custom_raw = (request.POST.get('custom_entries') or '').strip()
+
+    if custom_raw:
+        try:
+            parsed_custom = json.loads(custom_raw)
+        except (ValueError, TypeError):
+            parsed_custom = None
+        if not isinstance(parsed_custom, list) or len(parsed_custom) == 0:
+            messages.error(request, 'Daftar bulan tidak valid atau kosong.')
+            return redirect('finances:savings_tracker')
+        if len(parsed_custom) > max_months:
+            messages.error(request, f'Maksimal {max_months} bulan dalam sekali input rutin.')
+            return redirect('finances:savings_tracker')
+
+        for row in parsed_custom:
+            if not isinstance(row, dict) or not row.get('enabled', True):
+                continue
+            ym = _parse_ym(row.get('ym'))
+            amt = _parse_rp_int(row.get('amount'))
+            if not ym or amt <= 0:
+                continue
+            y, m = ym
+            last_day = calendar.monthrange(y, m)[1]
+            dt = datetime.date(y, m, min(deposit_day, last_day))
+            month_label = f'{_ID_MONTHS_SHORT[m]} {y}'
+            if base_notes:
+                note_text = f'{base_notes} · {month_label}' if include_month_label else base_notes
+            else:
+                note_text = f'Tabungan rutin {month_label}'
+            entries_to_create.append((dt, amt, note_text))
+    else:
+        start_ym = _parse_ym(request.POST.get('start_month'))
+        end_ym = _parse_ym(request.POST.get('end_month'))
+        amount_val = _parse_rp_int(request.POST.get('amount'))
+
+        if not start_ym or not end_ym:
+            messages.error(request, 'Pilih bulan awal dan bulan akhir yang valid.')
+            return redirect('finances:savings_tracker')
+
+        months = _build_month_sequence(start_ym, end_ym)
+        if not months:
+            messages.error(request, 'Bulan akhir tidak boleh lebih awal dari bulan awal.')
+            return redirect('finances:savings_tracker')
+        if len(months) > max_months:
+            messages.error(request, f'Rentang maksimal {max_months} bulan (5 tahun) dalam sekali input.')
+            return redirect('finances:savings_tracker')
+        if amount_val <= 0:
+            messages.error(request, 'Masukkan nominal setoran lebih dari Rp 0.')
+            return redirect('finances:savings_tracker')
+
+        count = len(months)
+        if mode == 'split_total':
+            base_amt = amount_val // count
+            remainder = amount_val - (base_amt * count)
+            per_month_amounts = [base_amt] * count
+            per_month_amounts[-1] += remainder
+        else:
+            per_month_amounts = [amount_val] * count
+
+        for idx, (y, m) in enumerate(months):
+            amt = per_month_amounts[idx]
+            if amt <= 0:
+                continue
+            last_day = calendar.monthrange(y, m)[1]
+            dt = datetime.date(y, m, min(deposit_day, last_day))
+            month_label = f'{_ID_MONTHS_SHORT[m]} {y}'
+            if base_notes:
+                note_text = f'{base_notes} · {month_label}' if include_month_label else base_notes
+            else:
+                note_text = f'Tabungan rutin {month_label}'
+            entries_to_create.append((dt, amt, note_text))
+
+    if not entries_to_create:
+        messages.error(request, 'Tidak ada bulan aktif dengan nominal lebih dari Rp 0 untuk disimpan.')
+        return redirect('finances:savings_tracker')
+
+    deposits = [
+        SavingsDeposit(
+            goal=goal,
+            amount=amt,
+            date=dt,
+            depositor=depositor,
+            notes=note_text,
+        )
+        for dt, amt, note_text in entries_to_create
+    ]
+
+    with transaction.atomic():
+        SavingsDeposit.objects.bulk_create(deposits)
+
+    entries_to_create.sort(key=lambda item: item[0])
+    first_dt = entries_to_create[0][0]
+    last_dt = entries_to_create[-1][0]
+    total_added = sum(item[1] for item in entries_to_create)
+    first_lbl = f'{_ID_MONTHS_SHORT[first_dt.month]} {first_dt.year}'
+    last_lbl = f'{_ID_MONTHS_SHORT[last_dt.month]} {last_dt.year}'
+    range_lbl = first_lbl if first_lbl == last_lbl else f'{first_lbl} – {last_lbl}'
+    total_fmt = f'{total_added:,}'.replace(',', '.')
+
+    messages.success(
+        request,
+        f'Berhasil mencatat {len(deposits)} setoran rutin ({range_lbl}) senilai total Rp {total_fmt}.',
+    )
+    from core.tutorial import emit_tutorial_event
+    return emit_tutorial_event(request, redirect('finances:savings_tracker'), 'savings_saved')
 
 
 @login_required

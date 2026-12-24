@@ -590,8 +590,8 @@ window.rangkaiCalendarApp = function () {
 };
 </script>
 
-<div class="bento-page cal-scope" x-data="rangkaiCalendarApp()">
-  <header class="bento-head">
+<div class="bento-page cal-scope" data-sm-page="calendar" x-data="rangkaiCalendarApp()">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Kalender</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -615,7 +615,7 @@ window.rangkaiCalendarApp = function () {
   </header>
 
   <!-- Active Phase Top Status Bar (Solid Theme Hero Widget) -->
-  <div class="dw-cal-hero">
+  <div class="dw-cal-hero" data-sm-reveal data-sm-stagger="55">
     <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
       <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
       <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
@@ -653,7 +653,7 @@ window.rangkaiCalendarApp = function () {
 
   <div class="cal-layout">
     <!-- LEFT: Interactive Month Calendar Grid -->
-    <section class="cal-card" aria-label="Kalender Fase Pernikahan">
+    <section class="cal-card" data-sm-reveal data-sm-stagger="110" aria-label="Kalender Fase Pernikahan">
       <div class="cal-toolbar">
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" data-slot="button" data-variant="outline" data-size="icon-sm" @click="prevMonth()" aria-label="Bulan sebelumnya">
@@ -741,7 +741,7 @@ window.rangkaiCalendarApp = function () {
     </section>
 
     <!-- RIGHT: Unified Single Card (Selected Date Inspector + Phase Map Legend, exact height match & scrollable) -->
-    <aside class="cal-side-slot" aria-label="Detail Tanggal dan Peta Fase">
+    <aside class="cal-side-slot" data-sm-reveal data-sm-stagger="165" aria-label="Detail Tanggal dan Peta Fase">
       <div class="cal-unified-panel">
         <div class="cal-panel-head" x-show="selectedInfo">
           <h2 x-text="selectedInfo ? selectedInfo.dateText : ''"></h2>

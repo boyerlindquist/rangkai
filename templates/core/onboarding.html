@@ -392,7 +392,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="onb-page" x-data="{
+<div class="onb-page" data-sm-page="onboarding" x-data="{
   mode: 'create',
   selectedPlan: 'wedding_owner'
 }">
@@ -415,7 +415,7 @@
   </header>
 
   <main class="onb-wrap">
-    <div class="onb-head">
+    <div class="onb-head" data-sm-reveal data-sm-stagger="0">
       <h1>Pilih Cara Mulai di Rangkai.click</h1>
       <p>Akun <strong>{{ request.user.username }}</strong> siap digunakan. Pilih <strong>salah satu</strong> jalur di bawah: buat workspace baru atau gabung ke workspace yang sudah ada.</p>
     </div>
@@ -448,7 +448,7 @@
     </div>
     {% endif %}
 
-    <section class="onb-shell" aria-label="Pilihan jalur aktivasi akun">
+    <section class="onb-shell" data-sm-reveal data-sm-stagger="65" aria-label="Pilihan jalur aktivasi akun">
       <!-- Exclusive 2-Option Selector -->
       <div class="onb-mode-bar" role="radiogroup" aria-label="Pilih salah satu cara mulai">
         <button

@@ -17,6 +17,7 @@
 
 {% block content %}
 <div class="bento-page"
+     data-sm-page="guests"
      x-data="{
        showSimulator: sessionStorage.getItem('wp_guest_sim') === 'true',
        mode: null,
@@ -44,7 +45,7 @@
   <div class="dash-stack">
 
     <!-- 1. Soft Tactile Bento Header -->
-    <header class="bento-head" id="guide-guests">
+    <header class="bento-head" id="guide-guests" data-sm-reveal data-sm-stagger="0">
       <div class="bento-head-left">
         <h1 class="bento-title">Tamu &amp; Katering</h1>
         <span class="bento-pill-meta tabular-nums">
@@ -87,26 +88,26 @@
 
     <!-- 2. 4-Column Expressive Bento KPI Strip (Live OOB Target) -->
     <div class="bento-kpi-grid" id="guest-kpi-strip">
-      <div class="bento-kpi">
+      <div class="bento-kpi" data-sm-reveal data-sm-stagger="48">
         <div class="bento-kpi-top">
           <span class="bento-kpi-label">Total Undangan</span>
           <span class="bento-kpi-icon is-muted"><i data-lucide="mail"></i></span>
         </div>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums">{{ stats.total|default:"0" }}</span>
-          <span class="dw-pill-ink tabular-nums">{{ stats.total_pax|default:"0" }} pax</span>
+          <span class="bento-kpi-val tabular-nums" data-sm-count="{{ stats.total|default:0 }}" data-sm-fmt="int" data-sm-delay="90" data-sm-dur="500">{{ stats.total|default:"0" }}</span>
+          <span class="dw-pill-ink tabular-nums" data-sm-count="{{ stats.total_pax|default:0 }}" data-sm-fmt="pax" data-sm-delay="110" data-sm-dur="500">{{ stats.total_pax|default:"0" }} pax</span>
         </div>
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {% if stats.total_pax %}100{% else %}0{% endif %}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{% if stats.total_pax %}100{% else %}0{% endif %}" style="width: {% if stats.total_pax %}100{% else %}0{% endif %}%;"></div>
         </div>
         <div class="bento-kpi-sub">total estimasi tamu undangan</div>
       </div>
 
-      <div class="dw-kpi-dark">
+      <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="96">
         <div class="dw-kpi-dark-left">
           <span class="bento-kpi-label">Konfirmasi Hadir</span>
           <div class="bento-kpi-num-row">
-            <span class="bento-kpi-val tabular-nums" style="white-space: nowrap;">{{ stats.attending_pax|default:"0" }} pax</span>
+            <span class="bento-kpi-val tabular-nums" style="white-space: nowrap;" data-sm-count="{{ stats.attending_pax|default:0 }}" data-sm-fmt="pax" data-sm-delay="130" data-sm-dur="520">{{ stats.attending_pax|default:"0" }} pax</span>
           </div>
           <div class="bento-kpi-sub">{{ stats.attending|default:"0" }} undangan hadir</div>
         </div>
@@ -118,24 +119,24 @@
         {% endif %}
       </div>
 
-      <div class="bento-kpi">
+      <div class="bento-kpi" data-sm-reveal data-sm-stagger="144">
         <div class="bento-kpi-top">
           <span class="bento-kpi-label">Tamu Check-In</span>
           <span class="bento-kpi-icon"><i data-lucide="check-circle"></i></span>
         </div>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums">{{ stats.checked_in|default:"0" }}</span>
+          <span class="bento-kpi-val tabular-nums" data-sm-count="{{ stats.checked_in|default:0 }}" data-sm-fmt="int" data-sm-delay="165" data-sm-dur="500">{{ stats.checked_in|default:"0" }}</span>
           <span class="dw-pill-ink tabular-nums">
             {% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}%{% else %}0%{% endif %}
           </span>
         </div>
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}" style="width: {% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}%;"></div>
         </div>
         <div class="bento-kpi-sub">tamu telah hadir di lokasi</div>
       </div>
 
-      <div class="bento-kpi dw-kpi-hero">
+      <div class="bento-kpi dw-kpi-hero" data-sm-reveal data-sm-stagger="192">
         <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
           <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
           <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
@@ -145,7 +146,7 @@
           <span class="dw-hero-badge">Katering</span>
         </div>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums">{{ catering.buffet_portions }}</span>
+          <span class="bento-kpi-val tabular-nums" data-sm-count="{{ catering.buffet_portions|default:0 }}" data-sm-fmt="int" data-sm-delay="210" data-sm-dur="540">{{ catering.buffet_portions }}</span>
           <span class="dw-hero-badge">porsi</span>
         </div>
         <div class="dw-hero-static-pill">
@@ -361,7 +362,7 @@
                   <th style="width: 36px;"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-sm-cascade="tr" data-sm-cascade-delay="210">
                 <template x-for="(row, index) in rows" :key="index">
                   <tr>
                     <td class="font-mono tabular-nums" style="text-align: center; color: var(--muted-foreground); font-size: 0.75rem;" x-text="index + 1"></td>
@@ -444,7 +445,10 @@
             <label style="display: block; font-size: 0.78rem; font-weight: 500; color: var(--foreground); margin-bottom: 6px;">Pilih File (.xlsx, .csv)</label>
             <input type="file" name="file" accept=".xlsx,.csv" required class="wp-input" style="padding: 6px 10px;">
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{% url 'guests:download_template' %}" data-slot="button" data-variant="outline" data-size="sm">
+              <i data-lucide="download"></i> Template Excel
+            </a>
             <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="mode = null">Batal</button>
             <button type="submit" data-slot="button" data-variant="default" data-size="sm">
               <i data-lucide="upload"></i> Mulai Import
@@ -455,7 +459,7 @@
     </div>
 
     <!-- 5. Main Guest Database Card -->
-    <section data-slot="card" class="cl-task-sheet" id="guide-guest-db">
+    <section data-slot="card" class="cl-task-sheet" id="guide-guest-db" data-sm-reveal data-sm-stagger="235">
       <div id="guest-table-section">
         <!-- Unified Search & Segmented Filter Toolbar -->
         <div class="cl-toolbar">
@@ -503,7 +507,7 @@
                 <th style="text-align: right; padding-right: 20px;">Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-sm-cascade="tr" data-sm-cascade-delay="210">
               {% for guest in guests %}
               {% include "guests/partials/guest_row.html" %}
               {% endfor %}

@@ -15,4 +15,5 @@ urlpatterns = [
     path('<int:pk>/update/', views.update_vendor, name='update'),
     path('<int:pk>/delete/', views.delete_vendor, name='delete'),
     path('<int:pk>/toggle-status/', views.update_vendor_status, name='toggle_status'),
+    path('<int:pk>/photo/', views.vendor_photo_view, name='photo'),
 ]

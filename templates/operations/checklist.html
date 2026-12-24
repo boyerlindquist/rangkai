@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}Daftar Tugas | Rangkai.click{% endblock %}
 {% block breadcrumb %}Daftar Tugas{% endblock %}
 
@@ -12,6 +12,7 @@
 
 {% block content %}
 <div class="bento-page"
+     data-sm-checklist="1"
      x-data="{
        showForm: false,
        showPhaseManager: false,
@@ -57,7 +58,10 @@
          this.editingPhaseKey = null;
          this.deletingPhaseKey = null;
          sessionStorage.setItem('wp_selected_phase', key);
-         this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+         this.$nextTick(() => {
+           if (window.lucide) lucide.createIcons();
+           window.dispatchEvent(new CustomEvent('rangkai:phaseSelected', { detail: { phase: key } }));
+         });
        },
        openAddTask(phaseKey) {
          if (phaseKey && this.phaseKeys.includes(phaseKey)) {
@@ -81,7 +85,7 @@
      }"
      @cl-status-updated.window="statusTick++">
   <!-- 1. Soft Tactile Bento Page Heading -->
-  <header class="bento-head">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Daftar Tugas</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -115,22 +119,22 @@
 
   <!-- 2. 3-Column Expressive Bento KPI Strip (Live OOB Target) -->
   <div id="checklist-metrics" class="bento-kpi-grid is-3">
-    <div class="dw-kpi-dark dw-mobile-span-2">
+    <div class="dw-kpi-dark dw-mobile-span-2" data-sm-reveal data-sm-stagger="48">
       <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Progres Keseluruhan</span>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val metric-value tabular-nums">{{ overall_progress }}%</span>
+          <span class="bento-kpi-val metric-value tabular-nums" data-sm-count="{{ overall_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="120" data-sm-dur="540">{{ overall_progress }}%</span>
         </div>
         <div class="bento-kpi-sub metric-sub tabular-nums">{{ done_tasks }} dari {{ total_tasks }} tugas tuntas</div>
       </div>
       {% include "partials/dw_radial_ring.html" with pct=overall_progress %}
     </div>
 
-    <div class="bento-kpi" style="justify-content:space-between;gap:10px;">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Fase Saat Ini</span>
         {% if days_remaining is not None %}
-        <span class="dw-pill-ink tabular-nums">H-{{ days_remaining }}</span>
+        <span class="dw-pill-ink tabular-nums" data-sm-count="{{ days_remaining }}" data-sm-fmt="h-minus" data-sm-delay="130" data-sm-dur="500">H-{{ days_remaining }}</span>
         {% endif %}
       </div>
       <div class="bento-kpi-num-row">
@@ -138,11 +142,11 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {{ overall_progress }}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{{ overall_progress|default:0 }}" style="width: {{ overall_progress }}%;"></div>
         </div>
         <div class="bento-kpi-sub tabular-nums">
           {% if days_remaining is not None %}
-            <strong>{{ days_remaining }} Hari</strong> menuju Hari-H
+            <strong data-sm-count="{{ days_remaining }}" data-sm-fmt="days-strong" data-sm-delay="145" data-sm-dur="520">{{ days_remaining }} Hari</strong> menuju Hari-H
           {% else %}
             Tanggal pernikahan belum diset
           {% endif %}
@@ -150,7 +154,7 @@
       </div>
     </div>
 
-    <div class="dw-kpi-hero">
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="144"{% if total_overdue_tasks > 0 %} data-sm-overdue-trigger="1" role="button" tabindex="0" title="Klik untuk melihat tugas yang belum selesai"{% endif %}>
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
         <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
@@ -162,7 +166,7 @@
         </span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val is-wrap" style="font-size: 1.24rem; line-height: 1.32;">
+        <span class="bento-kpi-val is-wrap" style="font-size: 1.24rem; line-height: 1.32;"{% if total_overdue_tasks > 0 %} data-sm-count="{{ total_overdue_tasks }}" data-sm-fmt="overdue" data-sm-delay="165" data-sm-dur="460"{% endif %}>
           {% if total_overdue_tasks > 0 %}{{ total_overdue_tasks }} Perlu Tindak Lanjut{% else %}Semua Terkendali{% endif %}
         </span>
       </div>
@@ -368,7 +372,7 @@
     <div id="task-list-section" class="cl-workspace" data-reorder-url="{% url 'operations-checklist:reorder_tasks' %}">
 
       <!-- LEFT: Clean Phase Navigation Card -->
-      <aside data-slot="card" class="cl-phase-nav" aria-label="Tahapan Timeline Pernikahan">
+      <aside data-slot="card" class="cl-phase-nav" data-sm-reveal data-sm-stagger="188" aria-label="Tahapan Timeline Pernikahan">
         <div class="cl-phase-nav-head">
           <span class="cl-phase-nav-title">Tahapan Timeline</span>
           <span data-slot="badge" data-variant="secondary" class="font-mono tabular-nums"
@@ -405,7 +409,7 @@
                   :aria-selected="(selectedPhase === '{{ phase_key }}').toString()"
                   :class="{ 'is-selected': selectedPhase === '{{ phase_key }}' }"
                   @click="selectPhase('{{ phase_key }}')">
-            <div id="phase-rail-card-{{ phase_key }}" style="display:flex;flex-direction:column;gap:5px;width:100%;">
+            <div id="phase-rail-card-{{ phase_key }}" data-sm-phase-pct="{{ phase_data.progress }}" style="display:flex;flex-direction:column;gap:5px;width:100%;">
               <div class="cl-phase-btn-top">
                 <div class="cl-phase-btn-left">
                   <span class="cl-phase-step-badge tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
@@ -464,7 +468,7 @@
       </aside>
 
       <!-- RIGHT: Clean Task List Sheet Card -->
-      <section data-slot="card" class="cl-task-sheet" aria-label="Daftar Tugas Fase Terpilih">
+      <section data-slot="card" class="cl-task-sheet" data-sm-reveal data-sm-stagger="228" aria-label="Daftar Tugas Fase Terpilih">
 
         <!-- Persistent Search & Filter Toolbar (Works cleanly across active phase & all phases) -->
         <div class="cl-toolbar">
@@ -503,7 +507,7 @@
           <!-- Phase Header -->
           <div class="cl-sheet-head">
             <div class="cl-sheet-head-top">
-              <div id="phase-detail-header-stats-{{ phase_key }}" style="min-width:0;flex:1;">
+              <div id="phase-detail-header-stats-{{ phase_key }}" data-sm-phase-pct="{{ phase_data.progress }}" style="min-width:0;flex:1;">
                 <div class="cl-sheet-title-row">
                   <h2 class="cl-sheet-title">{{ phase_data.label }}</h2>
                   <span data-slot="badge" data-variant="emerald" class="tabular-nums">Tahap {{ phase_data.step_num }}/{{ phase_count }}</span>
@@ -807,21 +811,25 @@
       }
 
       function nudgeMetricsOptimistically(deltaDone) {
-        if (!deltaDone) return;
+        if (!deltaDone) return null;
         var strip = document.getElementById('checklist-metrics');
-        if (!strip) return;
+        if (!strip) return null;
         var sub = strip.querySelector('.metric-sub');
         var val = strip.querySelector('.metric-value');
-        var bar = strip.querySelector('.cl-progress-fill');
-        if (!sub || !val) return;
+        var bar = strip.querySelector('.cl-progress-fill, .dw-hatch-fill');
+        if (!sub || !val) return null;
         var m = sub.textContent.match(/(\d+)\s+dari\s+(\d+)/);
-        if (!m) return;
+        if (!m) return null;
         var done = Math.max(0, Math.min(parseInt(m[2], 10), parseInt(m[1], 10) + deltaDone));
         var total = Math.max(1, parseInt(m[2], 10));
         var pct = Math.round((done / total) * 100);
         val.textContent = pct + '%';
         sub.textContent = done + ' dari ' + m[2] + ' tugas tuntas';
         if (bar) bar.style.width = pct + '%';
+        if (window.RangkaiChecklistMotion && typeof window.RangkaiChecklistMotion.syncMetricPct === 'function') {
+          window.RangkaiChecklistMotion.syncMetricPct(pct);
+        }
+        return pct;
       }
 
       window.optimisticSetTaskStatus = function (row, nextStatus, btnEl) {
@@ -839,8 +847,12 @@
         });
         var wasDone = prevStatus === 'done';
         var isNowDone = nextStatus === 'done';
+        var nextPct = null;
         if (wasDone !== isNowDone) {
-          nudgeMetricsOptimistically(isNowDone ? 1 : -1);
+          nextPct = nudgeMetricsOptimistically(isNowDone ? 1 : -1);
+        }
+        if (window.RangkaiChecklistMotion && typeof window.RangkaiChecklistMotion.onTaskToggled === 'function') {
+          window.RangkaiChecklistMotion.onTaskToggled(row, nextStatus, nextPct);
         }
         window.dispatchEvent(new Event('cl-status-updated'));
       };
@@ -1264,4 +1276,5 @@
     })();
   </script>
 </div>
+<script src="{% static 'js/checklist-showcase-motion.js' %}?v=1"></script>
 {% endblock %}

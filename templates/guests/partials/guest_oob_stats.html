@@ -9,7 +9,7 @@
       <span class="dw-pill-ink tabular-nums">{{ stats.total_pax|default:"0" }} pax</span>
     </div>
     <div class="dw-hatch-track">
-      <div class="dw-hatch-fill" style="width: {% if stats.total_pax %}100{% else %}0{% endif %}%;"></div>
+      <div class="dw-hatch-fill" data-sm-width="{% if stats.total_pax %}100{% else %}0{% endif %}" style="width: {% if stats.total_pax %}100{% else %}0{% endif %}%;"></div>
     </div>
     <div class="bento-kpi-sub">total estimasi tamu undangan</div>
   </div>
@@ -42,7 +42,7 @@
       </span>
     </div>
     <div class="dw-hatch-track">
-      <div class="dw-hatch-fill" style="width: {% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}%;"></div>
+      <div class="dw-hatch-fill" data-sm-width="{% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}" style="width: {% if stats.attending %}{% widthratio stats.checked_in stats.attending 100 %}{% else %}0{% endif %}%;"></div>
     </div>
     <div class="bento-kpi-sub">tamu telah hadir di lokasi</div>
   </div>

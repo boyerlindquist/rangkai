@@ -16,6 +16,10 @@
     return {
       status: cfg.status || 'shortlist',
       price: cfg.price !== undefined && cfg.price !== null ? String(cfg.price) : '',
+      photoPreview: cfg.photoPreview || '',
+      isDraggingPhoto: false,
+      removePhoto: false,
+      _photoObjectUrl: null,
       scores: {
         price: Number(cfg.scores?.price) || 3,
         quality: Number(cfg.scores?.quality) || 3,
@@ -34,6 +38,44 @@
         { key: 'facility', label: 'Fasilitas & Bonus' },
         { key: 'reputation', label: 'Reputasi & Respons' }
       ],
+      applyPhotoFile(file) {
+        if (!file || !file.type || !file.type.startsWith('image/')) return;
+        if (this._photoObjectUrl) {
+          URL.revokeObjectURL(this._photoObjectUrl);
+        }
+        this._photoObjectUrl = URL.createObjectURL(file);
+        this.photoPreview = this._photoObjectUrl;
+        this.removePhoto = false;
+      },
+      onPhotoPick(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        this.applyPhotoFile(file);
+      },
+      onPhotoDrop(e) {
+        this.isDraggingPhoto = false;
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (this.$refs.photoInput && typeof DataTransfer !== 'undefined') {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            this.$refs.photoInput.files = dt.files;
+          } catch (_) {}
+        }
+        this.applyPhotoFile(file);
+      },
+      clearPhoto() {
+        if (this._photoObjectUrl) {
+          URL.revokeObjectURL(this._photoObjectUrl);
+          this._photoObjectUrl = null;
+        }
+        this.photoPreview = '';
+        this.removePhoto = true;
+        if (this.$refs.photoInput) {
+          this.$refs.photoInput.value = '';
+        }
+      },
       scoreLabel(n) {
         return { 1: 'Kurang', 2: 'Cukup', 3: 'Baik', 4: 'Sangat Baik', 5: 'Istimewa' }[n] || 'Baik';
       },
@@ -68,10 +110,10 @@
   .vendor-cards-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 16px;
     align-items: stretch;
   }
-  @media (max-width: 1200px) {
+  @media (max-width: 1280px) {
     .vendor-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 900px) {
@@ -79,6 +121,517 @@
   }
   @media (max-width: 580px) {
     .vendor-cards-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Style A Vendor Card: Editorial Cover + Compact Ring Dock ── */
+  .vc-a {
+    position: relative;
+    height: 100%;
+    padding: 0 !important;
+    gap: 0 !important;
+    display: flex;
+    flex-direction: column;
+    overflow: visible !important;
+    border-radius: var(--radius-xl, 18px) !important;
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms ease;
+  }
+  .vc-a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.24);
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+  }
+  .vc-a.is-booked-card {
+    border-color: var(--primary-border);
+    box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  .vc-a.is-booked-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+  .vc-a.is-rejected-card {
+    border-color: var(--destructive-border);
+  }
+  .vc-a.is-rejected-card .vc-a-img {
+    filter: saturate(0.45) brightness(0.92);
+  }
+
+  /* Top Cover Media (~42% of card) */
+  .vc-a-media {
+    position: relative;
+    height: 154px;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .vc-a-media-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: calc(var(--radius-xl, 18px) - 1px) calc(var(--radius-xl, 18px) - 1px) 0 0;
+    background: var(--muted);
+  }
+  .vc-a-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+  }
+  .vc-a:hover .vc-a-img {
+    transform: scale(1.045);
+  }
+  .vc-a-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(9, 13, 22, 0.22) 0%,
+      rgba(9, 13, 22, 0) 42%,
+      rgba(9, 13, 22, 0.56) 100%
+    );
+  }
+
+  /* Empty Photo Editorial Placeholder */
+  .vc-a-nophoto {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0 16px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        color-mix(in srgb, var(--foreground) 3%, transparent) 10px,
+        color-mix(in srgb, var(--foreground) 3%, transparent) 11px
+      ),
+      linear-gradient(155deg, color-mix(in srgb, var(--primary) 6%, var(--muted)) 0%, var(--muted) 100%);
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .vc-a-nophoto:hover {
+    color: var(--primary);
+  }
+  .vc-a-nophoto.is-static {
+    cursor: default;
+  }
+  .vc-a-nophoto.is-static:hover {
+    color: var(--muted-foreground);
+  }
+  .vc-a-nophoto-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-xs);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease;
+  }
+  .vc-a-nophoto:not(.is-static):hover .vc-a-nophoto-icon {
+    transform: translateY(-2px);
+    border-color: var(--primary-border);
+  }
+  .vc-a-nophoto-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  /* Bottom-Left Price Chip inside Cover */
+  .vc-a-price-chip {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 2;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-size: 0.79rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .vc-a-media-clip.is-empty .vc-a-price-chip {
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    color: var(--foreground);
+    border-color: var(--border);
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* Top-Left Floating Dot-Free Status Dropdown (Outside clip wrapper!) */
+  .vc-a-status-wrap {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 6;
+  }
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill,
+  .vc-a-status-badge {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 10px !important;
+    border-radius: 9999px !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em !important;
+    gap: 5px !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+  }
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-done,
+  .vc-a-status-badge.status-done {
+    background: color-mix(in srgb, var(--primary) 94%, transparent) !important;
+    color: var(--primary-foreground) !important;
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, rgba(255, 255, 255, 0.3)) !important;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, rgba(0, 0, 0, 0.16)) !important;
+  }
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
+  .vc-a-status-badge.status-warning {
+    background: rgba(255, 251, 235, 0.9) !important;
+    color: #92400e !important;
+    border: 1px solid rgba(245, 158, 11, 0.36) !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+  }
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
+  .vc-a-status-badge.status-danger {
+    background: rgba(254, 242, 242, 0.9) !important;
+    color: #b91c1c !important;
+    border: 1px solid rgba(239, 68, 68, 0.34) !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+  }
+  [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
+  [data-theme="dark"] .vc-a-status-badge.status-warning {
+    background: rgba(45, 31, 10, 0.86) !important;
+    color: #fbbf24 !important;
+    border-color: rgba(251, 191, 36, 0.36) !important;
+  }
+  [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
+  [data-theme="dark"] .vc-a-status-badge.status-danger {
+    background: rgba(58, 16, 20, 0.86) !important;
+    color: #fca5a5 !important;
+    border-color: rgba(248, 113, 113, 0.36) !important;
+  }
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-done .wp-dropdown-chevron {
+    color: var(--primary-foreground) !important;
+    opacity: 0.9;
+  }
+
+  /* Middle Info Block (~25% of card) */
+  .vc-a-info {
+    padding: 13px 15px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+  }
+  .vc-a-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    color: var(--foreground);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .vc-a-contact {
+    margin: 0;
+    font-size: 0.77rem;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vc-a-contact-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vc-a-wa {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .vc-a-wa:hover {
+    text-decoration: underline;
+  }
+  .vc-a-note {
+    margin: 2px 0 0;
+    font-size: 0.76rem;
+    line-height: 1.38;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-height: 17px;
+  }
+  .vc-a-muted-dash {
+    opacity: 0.42;
+  }
+
+  /* Bottom ~1/3 Compact Score Dock (2x2 Mini Bars + Radial Score Ring) */
+  .vc-a-score {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 42%, var(--card));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .vc-a-crit-grid {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 10px;
+  }
+  .vc-a-crit {
+    min-width: 0;
+  }
+  .vc-a-crit-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 3px;
+    font-size: 0.69rem;
+    line-height: 1.2;
+  }
+  .vc-a-crit-label {
+    color: var(--muted-foreground);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vc-a-crit-val {
+    font-weight: 700;
+    color: var(--foreground);
+    flex-shrink: 0;
+  }
+  .vc-a-crit .dw-hatch-track {
+    height: 4px;
+    margin-top: 0;
+  }
+
+  /* Compact 52px Radial Score Ring */
+  .vc-a-ring-wrap {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .vc-a-ring-svg {
+    width: 52px;
+    height: 52px;
+    transform: rotate(-90deg);
+    display: block;
+  }
+  .vc-a-ring-track {
+    fill: none;
+    stroke: color-mix(in srgb, var(--border) 88%, var(--foreground) 12%);
+    stroke-width: 4.5;
+  }
+  .vc-a-ring-fill {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-dasharray: 131.95;
+    transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .vc-a-ring-val {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--primary);
+  }
+  .vc-a-ring-sub {
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    margin-top: 2px;
+  }
+
+  /* Slim Footer */
+  .vc-a-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px 6px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 0 0 calc(var(--radius-xl, 18px) - 1px) calc(var(--radius-xl, 18px) - 1px);
+  }
+  .vc-a-proposal-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    margin-left: -4px;
+    border-radius: var(--radius-sm, 6px);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .vc-a-proposal-link:hover {
+    background: var(--muted);
+    color: var(--primary);
+  }
+  .vc-a-foot-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* ── Photo Uploader inside Vendor Slide-Over Sheet ── */
+  .vs-photo-drop {
+    position: relative;
+    border-radius: var(--radius-lg, 12px);
+    border: 1.5px dashed var(--border);
+    background: var(--background);
+    overflow: hidden;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .vs-photo-drop:hover,
+  .vs-photo-drop.is-dragging {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 6%, var(--background));
+  }
+  .vs-photo-drop.has-photo {
+    border-style: solid;
+    border-color: var(--border);
+  }
+  .vs-photo-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .vs-photo-empty {
+    width: 100%;
+    padding: 18px 16px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .vs-photo-empty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+  }
+  .vs-photo-empty-title {
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .vs-photo-empty-sub {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+  }
+  .vs-photo-preview-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 196px;
+    background: var(--muted);
+  }
+  .vs-photo-preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vs-photo-preview-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .vs-photo-pill {
+    padding: 5px 11px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  .vs-photo-pill:hover {
+    background: rgba(15, 23, 42, 0.94);
+    transform: translateY(-1px);
+  }
+  .vs-photo-pill.is-danger {
+    background: rgba(185, 28, 28, 0.84);
+  }
+  .vs-photo-pill.is-danger:hover {
+    background: rgba(185, 28, 28, 0.98);
   }
 
   /* ── Right Slide-Over Vendor Sheet (Operate Mode) ── */
@@ -890,6 +1443,7 @@
 </style>
 
 <div class="bento-page"
+     data-sm-page="vendors"
      x-data="{
        sheetOpen: false,
        sheetMode: 'add',
@@ -934,6 +1488,11 @@
          if (window.history && window.history.replaceState) {
            window.history.replaceState(null, '', url);
          }
+         this.$nextTick(() => {
+           if (window.RangkaiShowcaseCore) {
+             window.RangkaiShowcaseCore.cascade(document.getElementById('vendor-list-section'));
+           }
+         });
        },
        hasVisibleCategory() {
          if (!this.activeCategory) return this.groupKeys.length > 0;
@@ -968,7 +1527,7 @@
   <div class="dash-stack">
 
     <!-- Soft Tactile Bento Header -->
-    <header class="bento-head" id="guide-vendors">
+    <header class="bento-head" id="guide-vendors" data-sm-reveal data-sm-stagger="0">
       <div class="bento-head-left">
         <h1 class="bento-title">Direktori &amp; Evaluasi Vendor</h1>
         <span class="bento-pill-meta tabular-nums">
@@ -1011,7 +1570,7 @@
 
     <!-- Expressive Vendor Summary KPI Strip -->
     <section class="bento-kpi-grid is-3" aria-label="Ringkasan seleksi vendor">
-      <div class="dw-kpi-dark dw-mobile-span-2">
+      <div class="dw-kpi-dark dw-mobile-span-2" data-sm-reveal data-sm-stagger="48">
         <div class="dw-kpi-dark-left">
           <span class="bento-kpi-label">Vendor Terpilih (Booked)</span>
           <div class="bento-kpi-num-row">
@@ -1022,21 +1581,21 @@
         {% include "partials/dw_radial_ring.html" with pct=vendor_summary.booked_pct %}
       </div>
 
-      <div class="bento-kpi">
+      <div class="bento-kpi" data-sm-reveal data-sm-stagger="96">
         <div class="bento-kpi-top">
           <span class="bento-kpi-label">Total Estimasi Booked</span>
           <span class="bento-kpi-icon"><i data-lucide="wallet"></i></span>
         </div>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.18rem, 1.9vw, 1.56rem);">Rp {{ vendor_summary.booked_total_price|intcomma }}</span>
+          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.18rem, 1.9vw, 1.56rem);" data-sm-count="{{ vendor_summary.booked_total_price|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="130" data-sm-dur="560">Rp {{ vendor_summary.booked_total_price|intcomma }}</span>
         </div>
         <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" style="width: {{ vendor_summary.booked_pct }}%;"></div>
+          <div class="dw-hatch-fill" data-sm-width="{{ vendor_summary.booked_pct|default:0 }}" style="width: {{ vendor_summary.booked_pct }}%;"></div>
         </div>
         <div class="bento-kpi-sub">akumulasi nilai vendor terpilih</div>
       </div>
 
-      <div class="bento-kpi dw-kpi-hero">
+      <div class="bento-kpi dw-kpi-hero" data-sm-reveal data-sm-stagger="144">
         <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
           <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
           <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
@@ -1046,7 +1605,7 @@
           <span class="dw-hero-badge">Evaluasi</span>
         </div>
         <div class="bento-kpi-num-row">
-          <span class="bento-kpi-val tabular-nums">{{ vendor_summary.shortlist_count }}</span>
+          <span class="bento-kpi-val tabular-nums" data-sm-count="{{ vendor_summary.shortlist_count|default:0 }}" data-sm-fmt="int" data-sm-delay="160" data-sm-dur="480">{{ vendor_summary.shortlist_count }}</span>
           <span class="dw-hero-badge">Vendor</span>
         </div>
         {% if not is_crew %}
@@ -1064,7 +1623,7 @@
     </section>
 
     <!-- Unified Soft Tactile Bento Vendor Workspace Card -->
-    <section id="vendor-list-section" class="bento-card is-flush">
+    <section id="vendor-list-section" class="bento-card is-flush" data-sm-reveal data-sm-stagger="195">
       <!-- 1. Unified Toolbar: Instant Client-Side Category Tabs (0ms, No Page Reload) | Search -->
       <div class="bento-toolbar" id="guide-vendor-cards">
         <div class="bento-tabs" role="tablist" aria-label="Filter kategori vendor" style="flex-wrap: wrap;">
@@ -1351,7 +1910,7 @@
             <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ grp.vendors|length }} vendor</span>
           </div>
         </div>
-        <div class="vendor-cards-grid">
+        <div class="vendor-cards-grid" data-sm-cascade=".vendor-card-item" data-sm-cascade-delay="160">
           {% for vendor in grp.vendors %}
           {% include "vendors/partials/vendor_card.html" %}
           {% endfor %}

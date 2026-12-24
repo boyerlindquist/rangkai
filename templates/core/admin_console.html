@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page" x-data="{
+<div class="bento-page" data-sm-page="admin-console" x-data="{
   tab: '{{ initial_tab|default:"workspaces" }}',
   actFilter: 'all',
   codeFilter: 'unused',
@@ -60,7 +60,7 @@
     );
   }
 }">
-  <header class="bento-head">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Platform Admin Console</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -79,24 +79,24 @@
 
   <!-- Platform Bento KPIs -->
   <section class="bento-kpi-grid" aria-label="Ringkasan platform">
-    <div class="bento-kpi">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="48">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Total Workspace</span>
         <span class="bento-kpi-icon"><i data-lucide="heart-handshake"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ total_weddings }}</span>
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ total_weddings|default:0 }}" data-sm-fmt="int" data-sm-delay="90" data-sm-dur="480">{{ total_weddings }}</span>
       </div>
       <div class="bento-kpi-sub">workspace pernikahan aktif</div>
     </div>
 
-    <div class="bento-kpi">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Total Akun</span>
         <span class="bento-kpi-icon is-muted"><i data-lucide="users"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ total_users }}</span>
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ total_users|default:0 }}" data-sm-fmt="int" data-sm-delay="125" data-sm-dur="480">{{ total_users }}</span>
         {% if pending_users_count %}
         <span class="bento-delta is-warn tabular-nums">{{ pending_users_count }} pending</span>
         {% endif %}
@@ -104,24 +104,24 @@
       <div class="bento-kpi-sub">pengguna terdaftar di sistem</div>
     </div>
 
-    <div class="bento-kpi">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="144">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Akun WO Manager</span>
         <span class="bento-kpi-icon is-warn"><i data-lucide="briefcase"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ total_wo }}</span>
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ total_wo|default:0 }}" data-sm-fmt="int" data-sm-delay="160" data-sm-dur="480">{{ total_wo }}</span>
       </div>
       <div class="bento-kpi-sub">partner wedding organizer</div>
     </div>
 
-    <div class="bento-kpi">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="192">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Total Order Lunas</span>
         <span class="bento-kpi-icon"><i data-lucide="wallet"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val is-primary tabular-nums">Rp {{ total_revenue|floatformat:0|intcomma }}</span>
+        <span class="bento-kpi-val is-primary tabular-nums" data-sm-count="{{ total_revenue|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="195" data-sm-dur="540">Rp {{ total_revenue|floatformat:0|intcomma }}</span>
       </div>
       <div class="bento-kpi-sub tabular-nums">{{ orders|length }} transaksi &middot; {{ unused_codes_count }} kode siap</div>
     </div>

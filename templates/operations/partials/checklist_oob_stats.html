@@ -1,9 +1,4 @@
-<!-- Out-of-band live updates for Checklist navbar badge, KPI cards & phase progress -->
-<span id="checklist-nav-badge" data-slot="badge" data-variant="success" class="tabular-nums" hx-swap-oob="true">
-  <i data-lucide="check-circle-2"></i>
-  {{ overall_progress }}% Tuntas ({{ done_tasks }}/{{ total_tasks }})
-</span>
-
+<!-- Out-of-band live updates for Checklist KPI cards & phase progress -->
 <div id="checklist-metrics" class="bento-kpi-grid is-3" hx-swap-oob="true">
   <div class="dw-kpi-dark dw-mobile-span-2">
     <div class="dw-kpi-dark-left">
@@ -28,7 +23,7 @@
     </div>
     <div style="display:flex;flex-direction:column;gap:6px;">
       <div class="dw-hatch-track">
-        <div class="dw-hatch-fill" style="width: {{ overall_progress }}%;"></div>
+        <div class="dw-hatch-fill" data-sm-width="{{ overall_progress|default:0 }}" style="width: {{ overall_progress }}%;"></div>
       </div>
       <div class="bento-kpi-sub tabular-nums">
         {% if days_remaining is not None %}
@@ -40,7 +35,7 @@
     </div>
   </div>
 
-  <div class="dw-kpi-hero">
+  <div class="dw-kpi-hero"{% if total_overdue_tasks > 0 %} data-sm-overdue-trigger="1" role="button" tabindex="0" title="Klik untuk melihat tugas yang belum selesai"{% endif %}>
     <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
       <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
       <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
@@ -64,7 +59,7 @@
 </div>
 
 {% for phase_key, phase_data in grouped_tasks.items %}
-<div id="phase-rail-card-{{ phase_key }}" style="display:flex;flex-direction:column;gap:5px;width:100%;" hx-swap-oob="true">
+<div id="phase-rail-card-{{ phase_key }}" data-sm-phase-pct="{{ phase_data.progress }}" style="display:flex;flex-direction:column;gap:5px;width:100%;" hx-swap-oob="true">
   <div class="cl-phase-btn-top">
     <div class="cl-phase-btn-left">
       <span class="cl-phase-step-badge tabular-nums {% if phase_data.progress == 100 and phase_data.total > 0 %}is-done{% endif %}">
@@ -95,7 +90,7 @@
   </div>
 </div>
 
-<div id="phase-detail-header-stats-{{ phase_key }}" style="min-width:0;flex:1;" hx-swap-oob="true">
+<div id="phase-detail-header-stats-{{ phase_key }}" data-sm-phase-pct="{{ phase_data.progress }}" style="min-width:0;flex:1;" hx-swap-oob="true">
   <div class="cl-sheet-title-row">
     <h2 class="cl-sheet-title">{{ phase_data.label }}</h2>
     <span data-slot="badge" data-variant="emerald" class="tabular-nums">Tahap {{ phase_data.step_num }}/{{ phase_count }}</span>

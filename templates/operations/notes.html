@@ -1185,9 +1185,9 @@ window.rangkaiNotesApp = function () {
 };
 </script>
 
-<div class="bento-page notes-shell" x-data="rangkaiNotesApp()" x-init="init()">
+<div class="bento-page notes-shell" data-sm-page="notes" x-data="rangkaiNotesApp()" x-init="init()">
   <!-- Page Header -->
-  <div class="bento-head">
+  <div class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div>
       <h1 class="bento-title">Catatan &amp; Notulensi</h1>
       <p style="margin: 4px 0 0; font-size: 0.84rem; color: var(--muted-foreground); max-width: 68ch;">
@@ -1219,7 +1219,7 @@ window.rangkaiNotesApp = function () {
   </div>
 
   <!-- Split-Pane Workspace -->
-  <div class="notes-frame" :class="{ 'is-mobile-detail': mobileDetail }">
+  <div class="notes-frame" data-sm-reveal data-sm-stagger="65" :class="{ 'is-mobile-detail': mobileDetail }">
     <!-- LEFT PANE: Search, Filter & Note List -->
     <aside class="notes-list-pane" aria-label="Daftar catatan">
       <div class="notes-list-controls">
@@ -1235,7 +1235,7 @@ window.rangkaiNotesApp = function () {
         </div>
       </div>
 
-      <div class="notes-list-scroll">
+      <div class="notes-list-scroll" data-sm-cascade=".notes-item" data-sm-cascade-delay="120">
         <template x-for="n in filteredNotes" :key="n.id">
           <button type="button" class="notes-item" :class="{ 'is-active': selectedId === n.id }" @click="selectNote(n.id)">
             <div class="notes-item-top">

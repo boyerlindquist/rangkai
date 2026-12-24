@@ -281,6 +281,619 @@
   }
 
   /* =========================================================
+     SHOWCASE MOTION — SPOT A (HERO 4-BEAT SLIDE STAGE)
+     ========================================================= */
+  .sm-hero-root {
+    margin: 30px auto 0;
+    max-width: 1120px;
+    width: 100%;
+    text-align: left;
+  }
+
+  .sm-hero-stage {
+    position: relative;
+    width: 100%;
+    display: grid;
+    align-items: stretch;
+    justify-items: center;
+    overflow: hidden;
+    padding: 10px 0 22px;
+    touch-action: pan-y;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  }
+
+  .sm-scene {
+    grid-area: 1 / 1;
+    width: min(820px, 78%);
+    border-radius: var(--radius-xl, 22px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-bento);
+    padding: 22px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    gap: 18px;
+    align-items: stretch;
+    will-change: transform, opacity;
+    transition:
+      transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 440ms ease,
+      filter 440ms ease,
+      box-shadow 440ms ease;
+  }
+
+  .sm-scene.is-no-transition {
+    transition: none !important;
+  }
+
+  .sm-scene.is-active {
+    z-index: 3;
+    opacity: 1;
+    filter: none;
+    transform: translate3d(0, 0, 0) scale(1);
+    pointer-events: auto;
+  }
+
+  .sm-scene:not(.is-active) > * {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .sm-scene.is-prev {
+    z-index: 2;
+    opacity: 0.46;
+    filter: saturate(0.75);
+    transform: translate3d(calc(-100% - 22px), 0, 0) scale(0.955);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .sm-scene.is-next {
+    z-index: 2;
+    opacity: 0.46;
+    filter: saturate(0.75);
+    transform: translate3d(calc(100% + 22px), 0, 0) scale(0.955);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .sm-scene.is-prev:hover,
+  .sm-scene.is-next:hover {
+    opacity: 0.72;
+    filter: saturate(0.92);
+  }
+
+  .sm-scene.is-far-left {
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(calc(-200% - 44px), 0, 0) scale(0.91);
+  }
+
+  .sm-scene.is-far-right {
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(calc(200% + 44px), 0, 0) scale(0.91);
+  }
+
+  /* Minimalist centered cflow-style dot legend below Hero stage */
+  .sm-hero-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 2px;
+  }
+
+  .sm-hero-dot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .sm-hero-dot:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .sm-hero-dot-track {
+    position: relative;
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--foreground) 18%, transparent);
+    overflow: hidden;
+    transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+  }
+
+  .sm-hero-dot:hover .sm-hero-dot-track {
+    background: color-mix(in srgb, var(--primary) 42%, var(--border));
+  }
+
+  .sm-hero-dot.is-active .sm-hero-dot-track {
+    width: 26px;
+    background: color-mix(in srgb, var(--primary) 22%, var(--border));
+  }
+
+  .sm-hero-dot-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--primary);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .sm-hero-dot.is-active .sm-hero-dot-fill {
+    opacity: 1;
+  }
+
+  .sm-pane {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sm-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+
+  .sm-chip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sm-mini-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+    transition: all 220ms ease;
+  }
+
+  .sm-mini-chip.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .sm-vendor-row {
+    position: relative;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 220ms ease, background-color 220ms ease;
+  }
+
+  .sm-vendor-row.is-selected {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+    background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  }
+
+  .sm-vendor-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--foreground);
+    line-height: 1.25;
+  }
+
+  .sm-vendor-meta {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+    margin-top: 2px;
+  }
+
+  .sm-sl-btn {
+    position: relative;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.73rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: all 180ms ease;
+  }
+
+  .sm-sl-btn.is-added {
+    background: color-mix(in srgb, var(--primary) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+    color: var(--primary);
+  }
+
+  .sm-ptr-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sm-ptr {
+    position: absolute;
+    right: -8px;
+    bottom: -16px;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0;
+    filter: drop-shadow(0 4px 8px rgba(11, 46, 34, 0.28));
+  }
+
+  .sm-ptr-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    margin-top: -15px;
+    border-radius: 999px;
+    border: 2px solid var(--primary);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .sm-booked-strip {
+    height: 0;
+    opacity: 0;
+    overflow: hidden;
+    padding: 0 13px;
+    margin: -16px -18px 6px;
+    background: linear-gradient(148deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 78%, #0a1410) 100%);
+    color: #FFFFFF;
+    font-size: 0.73rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: height 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease;
+  }
+
+  .sm-booked-strip.is-open {
+    height: 30px;
+    opacity: 1;
+  }
+
+  .sm-status-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--warning-soft);
+    color: var(--warning);
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  .sm-status-pill.is-booked {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  .sm-crit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sm-crit-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    margin-bottom: 4px;
+    color: var(--muted-foreground);
+  }
+
+  .sm-crit-top strong {
+    color: var(--foreground);
+    font-family: var(--font-mono);
+  }
+
+  .sm-hatch-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--primary) 16%, transparent) 0px,
+      color-mix(in srgb, var(--primary) 16%, transparent) 3px,
+      color-mix(in srgb, var(--primary) 4%, transparent) 3px,
+      color-mix(in srgb, var(--primary) 4%, transparent) 6px
+    );
+  }
+
+  .sm-hatch-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 76%, #ffffff) 100%);
+    width: 0%;
+  }
+
+  .sm-score-big {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sm-flow-band {
+    transform-origin: left center;
+  }
+
+  .sm-rd-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 0.77rem;
+  }
+
+  .sm-rd-time {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .sm-side-callout {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .sm-side-callout h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+    line-height: 1.3;
+  }
+
+  .sm-side-callout p {
+    margin: 6px 0 0;
+    font-size: 0.81rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+
+  .sm-side-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 0.76rem;
+    color: var(--muted-foreground);
+  }
+
+  .sm-side-stat strong {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    color: var(--primary);
+  }
+
+  /* =========================================================
+     SHOWCASE MOTION — SPOT B (#FITUR REAL-SCREEN SHOWCASE)
+     ========================================================= */
+  .sm-fitur-rail-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+
+  .sm-fitur-tabs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .sm-fitur-tab {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .sm-fitur-tab:hover {
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  }
+
+  .sm-fitur-tab:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .sm-fitur-tab.is-active {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-weight: 650;
+  }
+
+  .sm-fitur-tab-bar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 2px;
+    height: 1.5px;
+    border-radius: 99px;
+    background: var(--primary);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .sm-fitur-tab.is-active .sm-fitur-tab-bar {
+    transform: scaleX(var(--sm-fitur-progress, 1));
+    opacity: 0.65;
+  }
+
+  /* Controlled subtle real-screen camera settle on active slide (zero clipping, crisp edges) */
+  @keyframes smCameraSettle {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.038); }
+  }
+
+  #sm-fitur-showcase .lp-cflow-card {
+    transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease, filter 420ms ease, box-shadow 420ms ease;
+  }
+
+  #sm-fitur-showcase .lp-cflow-card.is-prev,
+  #sm-fitur-showcase .lp-cflow-card.is-next {
+    opacity: 0.44;
+    filter: saturate(0.68) brightness(0.95);
+  }
+
+  #sm-fitur-showcase .lp-cflow-card.is-active img {
+    transform-origin: var(--focal-x, 50%) var(--focal-y, 40%);
+    animation: smCameraSettle 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .sm-cflow-callout {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.2);
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--foreground);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 320ms ease 140ms, transform 380ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
+  }
+
+  .lp-cflow-card.is-active .sm-cflow-callout {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .sm-cflow-callout-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--primary);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    .lp-nav {
+      background: var(--card) !important;
+    }
+    .sm-hero-stage {
+      -webkit-mask-image: none;
+      mask-image: none;
+      padding: 6px 0 14px;
+    }
+    .sm-scene {
+      width: 100%;
+      grid-template-columns: 1fr;
+      padding: 14px;
+      gap: 12px;
+    }
+    .sm-scene.is-prev {
+      transform: translate3d(calc(-100% - 14px), 0, 0) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sm-scene.is-next {
+      transform: translate3d(calc(100% + 14px), 0, 0) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sm-fitur-tabs {
+      gap: 3px;
+    }
+    .sm-fitur-tab {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+    .sm-cflow-callout {
+      left: 10px;
+      bottom: 10px;
+      padding: 5px 10px;
+      font-size: 0.7rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #sm-fitur-showcase .lp-cflow-card.is-active img {
+      animation: none !important;
+      transform: none !important;
+    }
+    .sm-scene {
+      transition: opacity 120ms ease !important;
+    }
+  }
+
+  /* =========================================================
      BORDERLESS EDITORIAL FILMSTRIP + PLAIN TEXT TICKER
      ========================================================= */
   @keyframes lpMarqueeRight {
@@ -2935,6 +3548,24 @@
   fmtRp(n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   },
+  shotShortLabels: [
+    'Ringkasan',
+    'Data Vendor',
+    'Anggaran',
+    'Kalender',
+    'Catatan',
+    'Tamu',
+    'Evaluasi'
+  ],
+  shotCallouts: [
+    'Hitung mundur & 4 KPI utama dalam 1 layar',
+    'Peta Positron interaktif + Chat WA 1-Klik',
+    'Diagram Sankey 3-tingkat aliran dana aktual',
+    'Rentang fase H-minus + tanggal merah nasional',
+    'Notulensi rapat dengan izin privasi WO & Crew',
+    'Kuota 4-arah + simulator prasmanan & gubukan',
+    'Skor evaluasi berbobot otomatis + kunci Booked'
+  ],
   shotTitles: [
     'Ringkasan Persiapan',
     'Data {{ dir_showcase.total_vendors_display }}+ Vendor & Peta',
@@ -3088,130 +3719,183 @@
         </div>
       </div>
 
-      <!-- Borderless Editorial Filmstrip (Left -> Right, pauses on hover) + Plain Ticker -->
-      <div class="lp-filmstrip-section" aria-hidden="true">
-        <div class="lp-filmstrip">
-          <div class="lp-filmstrip-track">
-            {% for _ in "12" %}
-            <!-- 1. Aliran Dana (full-width balanced Sankey, zero dead right whitespace) -->
-            <div class="lp-film-cell lp-w-sankey">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="git-branch"></i> Aliran Dana</span>
+      <!-- Spot A: Showcase-Motion Choreographed 4-Beat Slide Stage -->
+      <div id="sm-hero-root" class="sm-hero-root" aria-label="Pratinjau interaktif workspace Rangkai.click">
+        <div class="sm-hero-stage">
+          <!-- Beat 0: Data 5.500+ Vendor -> Filter Kota -> Klik + Shortlist -->
+          <div class="sm-scene is-active" data-sm-scene="0" aria-hidden="false">
+            <div class="sm-pane">
+              <div class="sm-pane-head">
+                <span>Direktori {{ dir_showcase.total_vendors_display }}+ Vendor</span>
+                <span class="font-mono" style="color:var(--primary);font-size:0.74rem;">Shortlist (<span id="sm-b0-count">1</span>)</span>
               </div>
-              <svg viewBox="0 0 288 102" width="100%" height="102" style="display:block;">
-                <rect x="2" y="16" width="8" height="70" rx="2" fill="var(--primary)" />
-                <path d="M 10 16 C 84 16, 108 5, 184 5 L 184 31 C 108 31, 84 42, 10 42 Z" fill="var(--primary)" fill-opacity="0.34" />
-                <path d="M 10 42 C 84 42, 108 38, 184 38 L 184 55 C 108 55, 84 59, 10 59 Z" fill="var(--primary)" fill-opacity="0.24" />
-                <path d="M 10 59 C 84 59, 108 62, 184 62 L 184 76 C 108 76, 84 73, 10 73 Z" fill="var(--primary)" fill-opacity="0.17" />
-                <path d="M 10 73 C 84 73, 108 84, 184 84 L 184 97 C 108 97, 84 86, 10 86 Z" fill="var(--primary)" fill-opacity="0.11" />
-                <rect x="184" y="5" width="6" height="26" rx="2" fill="var(--primary)" />
-                <text x="197" y="22" fill="var(--foreground)" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">Catering 38%</text>
-                <rect x="184" y="38" width="6" height="17" rx="2" fill="var(--primary)" fill-opacity="0.78" />
-                <text x="197" y="50" fill="var(--foreground)" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">Venue 24%</text>
-                <rect x="184" y="62" width="6" height="14" rx="2" fill="var(--primary)" fill-opacity="0.58" />
-                <text x="197" y="73" fill="var(--foreground)" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">Dekor 18%</text>
-                <rect x="184" y="84" width="6" height="13" rx="2" fill="var(--primary)" fill-opacity="0.40" />
-                <text x="197" y="94" fill="var(--foreground)" font-size="11.5" font-weight="600" font-family="Inter, sans-serif">Sisa 20%</text>
+              <div class="sm-chip-row">
+                <span id="sm-b0-city-all" class="sm-mini-chip is-active">Semua Kota</span>
+                <span id="sm-b0-city-jkt" class="sm-mini-chip">Jakarta</span>
+                <span class="sm-mini-chip">Venue &amp; Gedung</span>
+              </div>
+              <div id="sm-b0-row-1" class="sm-vendor-row">
+                <div>
+                  <div class="sm-vendor-name">Harmoni Garden Venue</div>
+                  <div class="sm-vendor-meta">Jakarta Selatan &middot; ★ 4,8 &middot; Pin Maps &amp; WA 1-Klik</div>
+                </div>
+                <div class="sm-ptr-anchor">
+                  <span id="sm-b0-ring" class="sm-ptr-ring" aria-hidden="true"></span>
+                  <span id="sm-b0-btn-1" class="sm-sl-btn">+ Shortlist</span>
+                  <svg id="sm-b0-ptr" class="sm-ptr" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M7 4.2L29.6 15.8C31.1 16.6 30.8 18.8 29.1 19.2L20.4 21.1L16.7 29.5C16 31.1 13.7 30.9 13.3 29.2L7 4.2Z" fill="#107A57" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="sm-vendor-row">
+                <div>
+                  <div class="sm-vendor-name">Senja Pavilion Hall</div>
+                  <div class="sm-vendor-meta">Jakarta Pusat &middot; ★ 4,7 &middot; Ballroom &amp; Catering</div>
+                </div>
+                <span class="sm-sl-btn is-added">✓ Di Shortlist</span>
+              </div>
+            </div>
+            <div class="sm-pane sm-side-callout">
+              <div>
+                <h3>Pilih dari {{ dir_showcase.total_vendors_display }}+ vendor terkurasi</h3>
+                <p>Filter kota &amp; kategori, cek titik lokasi di peta interaktif, lalu simpan kandidat favorit langsung ke shortlist dalam satu klik.</p>
+              </div>
+              <div class="sm-side-stat">
+                <span>Cakupan Direktori</span>
+                <strong>{{ dir_showcase.city_count }} Kota &middot; 8 Kategori</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Beat 1: Evaluasi Skor Berbobot (Visual Continuity from Harmoni Garden Venue) -->
+          <div class="sm-scene is-next" data-sm-scene="1" aria-hidden="true">
+            <div class="sm-pane">
+              <div id="sm-b1-booked-strip" class="sm-booked-strip">
+                <span>✓ Vendor Terpilih &middot; Booked</span>
+                <span class="font-mono">Skor 96</span>
+              </div>
+              <div class="sm-pane-head">
+                <span>Harmoni Garden Venue</span>
+                <span id="sm-b1-status" class="sm-status-pill">● Shortlist</span>
+              </div>
+              <div class="sm-crit-list">
+                <div>
+                  <div class="sm-crit-top"><span>Kualitas &amp; Portofolio (30%)</span><strong>5/5</strong></div>
+                  <div class="sm-hatch-track"><div id="sm-b1-bar-0" class="sm-hatch-fill"></div></div>
+                </div>
+                <div>
+                  <div class="sm-crit-top"><span>Fasilitas &amp; Bonus (25%)</span><strong>5/5</strong></div>
+                  <div class="sm-hatch-track"><div id="sm-b1-bar-1" class="sm-hatch-fill"></div></div>
+                </div>
+                <div>
+                  <div class="sm-crit-top"><span>Reputasi &amp; Respons (25%)</span><strong>5/5</strong></div>
+                  <div class="sm-hatch-track"><div id="sm-b1-bar-2" class="sm-hatch-fill"></div></div>
+                </div>
+                <div>
+                  <div class="sm-crit-top"><span>Kesesuaian Konsep (20%)</span><strong>4/5</strong></div>
+                  <div class="sm-hatch-track"><div id="sm-b1-bar-3" class="sm-hatch-fill"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sm-pane sm-side-callout">
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);">Skor Evaluasi Berbobot</div>
+                <div style="display:flex;align-items:baseline;gap:8px;margin:6px 0 8px;">
+                  <span id="sm-b1-score" class="sm-score-big">96</span>
+                  <span style="font-size:0.8rem;color:var(--muted-foreground);font-weight:600;">/ 100</span>
+                </div>
+                <div class="sm-hatch-track" style="height:9px;margin-bottom:12px;"><div id="sm-b1-total-bar" class="sm-hatch-fill" style="width:96%;"></div></div>
+                <h3>Bandingkan kandidat pakai data</h3>
+                <p>Ubah status dari Shortlist menjadi Booked begitu skor terbaik terkunci.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Beat 2: Aliran Dana Visual (Sankey) & Tabungan Privat -->
+          <div class="sm-scene is-far-right" data-sm-scene="2" aria-hidden="true">
+            <div class="sm-pane">
+              <div class="sm-pane-head">
+                <span>Aliran Dana Visual (Sankey)</span>
+                <span class="sm-mini-chip is-active">Gaya Seimbang</span>
+              </div>
+              <svg viewBox="0 0 340 126" width="100%" height="132" style="display:block;margin:auto 0;">
+                <rect x="2" y="18" width="9" height="90" rx="3" fill="var(--primary)" />
+                <path data-sm-flow class="sm-flow-band" d="M 11 18 C 96 18, 130 6, 214 6 L 214 38 C 130 38, 96 50, 11 50 Z" fill="var(--primary)" fill-opacity="0.34" />
+                <path data-sm-flow class="sm-flow-band" d="M 11 50 C 96 50, 130 46, 214 46 L 214 68 C 130 68, 96 72, 11 72 Z" fill="var(--primary)" fill-opacity="0.24" />
+                <path data-sm-flow class="sm-flow-band" d="M 11 72 C 96 72, 130 76, 214 76 L 214 95 C 130 95, 96 91, 11 91 Z" fill="var(--primary)" fill-opacity="0.18" />
+                <path data-sm-flow class="sm-flow-band" d="M 11 91 C 96 91, 130 103, 214 103 L 214 119 C 130 119, 96 108, 11 108 Z" fill="var(--primary)" fill-opacity="0.12" />
+                <rect x="214" y="6" width="6" height="32" rx="2" fill="var(--primary)" />
+                <text x="228" y="26" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Catering 38%</text>
+                <rect x="214" y="46" width="6" height="22" rx="2" fill="var(--primary)" fill-opacity="0.78" />
+                <text x="228" y="61" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Venue 24%</text>
+                <rect x="214" y="76" width="6" height="19" rx="2" fill="var(--primary)" fill-opacity="0.58" />
+                <text x="228" y="89" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Dekor 18%</text>
+                <rect x="214" y="103" width="6" height="16" rx="2" fill="var(--primary)" fill-opacity="0.40" />
+                <text x="228" y="115" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Sisa 20%</text>
               </svg>
             </div>
-
-            <!-- 2. Kalender Fase -->
-            <div class="lp-film-cell lp-w-cal">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="calendar-days"></i> Kalender Fase</span>
+            <div class="sm-pane sm-side-callout">
+              <div>
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--primary);">Tabungan Privat Pasangan</div>
+                <div id="sm-b2-sav-val" class="sm-score-big" style="margin:6px 0 10px;font-size:1.65rem;">Rp 98,5 jt</div>
+                <div class="sm-hatch-track" style="height:9px;margin-bottom:12px;"><div id="sm-b2-sav-bar" class="sm-hatch-fill" style="width:66%;"></div></div>
+                <h3>Dana terkendali tanpa spreadsheet</h3>
+                <p>Lacak DP, termin jatuh tempo, dan tabungan privat yang terkunci otomatis dari akses tim WO.</p>
               </div>
-              <div class="lp-mini-cal-grid">
-                <span class="lp-mini-cal-head">Sn</span><span class="lp-mini-cal-head">Sl</span><span class="lp-mini-cal-head">Rb</span><span class="lp-mini-cal-head">Km</span><span class="lp-mini-cal-head">Jm</span><span class="lp-mini-cal-head is-red">Sb</span><span class="lp-mini-cal-head is-red">Mg</span>
-                <span class="lp-mini-cal-day is-p2">12</span><span class="lp-mini-cal-day is-p2">13</span><span class="lp-mini-cal-day is-today">14</span><span class="lp-mini-cal-day is-p2">15</span><span class="lp-mini-cal-day is-p2">16</span><span class="lp-mini-cal-day is-p2 is-red">17</span><span class="lp-mini-cal-day is-p2 is-red">18</span>
-                <span class="lp-mini-cal-day is-p3">19</span><span class="lp-mini-cal-day is-p3">20</span><span class="lp-mini-cal-day is-p3">21</span><span class="lp-mini-cal-day is-p3">22</span><span class="lp-mini-cal-day is-p3">23</span><span class="lp-mini-cal-day is-p3 is-red">24</span><span class="lp-mini-cal-day is-p3 is-red">25</span>
+              <div class="sm-side-stat">
+                <span>Target Tabungan</span>
+                <strong>Rp 150 jt &middot; Privat</strong>
               </div>
             </div>
+          </div>
 
-            <!-- 3. Timeline & Tugas -->
-            <div class="lp-film-cell lp-w-tasks">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="list-checks"></i> Timeline &amp; Tugas</span>
-              </div>
-              <div class="lp-hair-list">
-                <div class="lp-hair-row">
-                  <span class="lp-ct-task-left"><span class="lp-ct-check is-done"><i data-lucide="check"></i></span><span class="lp-ct-task-name is-done">Konfirmasi Layout Gedung</span></span>
-                  <span class="lp-ct-task-date">10 Mei</span>
-                </div>
-                <div class="lp-hair-row">
-                  <span class="lp-ct-task-left"><span class="lp-ct-check"></span><span class="lp-ct-task-name">Test Food &amp; Final Porsi</span></span>
-                  <span class="lp-ct-task-date">14 Mei</span>
-                </div>
-                <div class="lp-hair-row">
-                  <span class="lp-ct-task-left"><span class="lp-ct-check"></span><span class="lp-ct-task-name">Fitting Busana Akad</span></span>
-                  <span class="lp-ct-task-date">24 Mei</span>
+          <!-- Beat 3: Tamu, Katering & Rundown Hari-H -->
+          <div class="sm-scene is-prev" data-sm-scene="3" aria-hidden="true">
+            <div class="sm-pane">
+              <div class="sm-pane-head">
+                <span>Rundown &amp; Logistik Hari-H</span>
+                <div class="sm-chip-row">
+                  <span id="sm-b3-chip-all" class="sm-mini-chip">Semua</span>
+                  <span id="sm-b3-chip-yes" class="sm-mini-chip is-active">RSVP Hadir 82%</span>
                 </div>
               </div>
-            </div>
-
-            <!-- 4. Tabungan Privat -->
-            <div class="lp-film-cell lp-w-savings">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="piggy-bank"></i> Tabungan Privat</span>
-              </div>
-              <div class="lp-mini-kpi-col">
-                <strong style="margin-bottom:8px;">Rp 98.500.000</strong>
-                <div data-slot="progress"><div data-slot="progress-indicator" style="width: 66%;"></div></div>
-              </div>
-              <div class="lp-mini-subnote"><span>Target Rp 150 jt</span><strong>Terkunci WO</strong></div>
-            </div>
-
-            <!-- 5. Tamu & Katering -->
-            <div class="lp-film-cell lp-w-catering">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="utensils"></i> Tamu &amp; Katering</span>
-              </div>
-              <div class="lp-mini-kpi-pair">
-                <div class="lp-mini-kpi-col"><strong>525</strong><span>Prasmanan</span></div>
-                <div class="lp-mini-kpi-col"><strong>320</strong><span>Gubukan</span></div>
-              </div>
-              <div class="lp-mini-subnote"><span>Import Excel</span><strong>RSVP 82%</strong></div>
-            </div>
-
-            <!-- 6. Data Vendor 10 Kota -->
-            <div class="lp-film-cell lp-w-dir">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="database"></i> Data {{ dir_showcase.total_vendors_display }}+ Vendor</span>
-              </div>
-              <div class="lp-mini-kpi-pair">
-                <div class="lp-mini-kpi-col"><strong>{{ dir_showcase.total_wa_display }}+</strong><span>Kontak WA 1-Klik</span></div>
-                <div class="lp-mini-kpi-col"><strong>{{ dir_showcase.city_count }} Kota</strong><span>Peta Interaktif</span></div>
-              </div>
-              <div class="lp-mini-subnote"><span>8 Kategori Lengkap</span><strong>Simpan 1-Klik</strong></div>
-            </div>
-
-            <!-- 7. Shortlist Vendor -->
-            <div class="lp-film-cell lp-w-vendor">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="store"></i> Shortlist Vendor</span>
-              </div>
-              <div class="lp-hair-list">
-                <div class="lp-hair-row"><span class="lp-mini-rd-name">Catering Nusantara</span><span class="lp-mini-vendor-tag is-picked">Terpilih</span></div>
-                <div class="lp-hair-row"><span class="lp-mini-rd-name">Gedung Graha Senja</span><span class="lp-mini-vendor-tag">Survei</span></div>
-                <div class="lp-hair-row"><span class="lp-mini-rd-name">Lensa Kala Studio</span><span class="lp-mini-vendor-tag">Shortlist</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px;">
+                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">08:00</span><strong style="color:var(--foreground);">Akad Nikah &amp; Sungkeman</strong></div>
+                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">11:00</span><strong style="color:var(--foreground);">Kirab Pengantin &amp; Resepsi Sesi 1</strong></div>
+                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">13:30</span><strong style="color:var(--foreground);">Foto Keluarga &amp; Closing Crew</strong></div>
               </div>
             </div>
-
-            <!-- 7. Rundown Hari-H -->
-            <div class="lp-film-cell lp-w-rundown">
-              <div class="lp-ct-head">
-                <span class="lp-ct-title"><i data-lucide="clipboard-list"></i> Rundown Hari-H</span>
-              </div>
-              <div class="lp-hair-list">
-                <div class="lp-hair-row is-rd"><span class="lp-mini-rd-time">08:00</span><span class="lp-mini-rd-name">Akad Nikah &amp; Sungkeman</span></div>
-                <div class="lp-hair-row is-rd"><span class="lp-mini-rd-time">11:00</span><span class="lp-mini-rd-name">Kirab &amp; Resepsi Sesi 1</span></div>
-                <div class="lp-hair-row is-rd"><span class="lp-mini-rd-time">13:30</span><span class="lp-mini-rd-name">Foto Keluarga &amp; Closing</span></div>
+            <div class="sm-pane sm-side-callout">
+              <div>
+                <div class="lp-mini-kpi-pair" style="margin-bottom:10px;">
+                  <div class="lp-mini-kpi-col"><strong id="sm-b3-buffet" style="color:var(--primary);font-size:1.45rem;">525</strong><span>Porsi Prasmanan</span></div>
+                  <div class="lp-mini-kpi-col"><strong id="sm-b3-stall" style="font-size:1.45rem;">320</strong><span>Porsi Gubukan</span></div>
+                </div>
+                <h3>Siap eksekusi bersama tim WO</h3>
+                <p>Hitung porsi katering otomatis dari RSVP tamu &amp; bagikan rundown real-time ke Crew tanpa bocorkan data finansial.</p>
               </div>
             </div>
-            {% endfor %}
           </div>
         </div>
 
-        <!-- Plain Editorial Ticker (Right -> Left, zero boxes) -->
+        <div class="sm-hero-dots" role="tablist" aria-label="Pilih alur fitur">
+          <button type="button" class="sm-hero-dot is-active" role="tab" aria-selected="true" data-sm-tab="0" aria-label="Data Vendor" title="Data Vendor">
+            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="1" aria-label="Evaluasi Skor" title="Evaluasi Skor">
+            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="2" aria-label="Aliran Dana" title="Aliran Dana">
+            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="3" aria-label="Tamu &amp; Rundown" title="Tamu &amp; Rundown">
+            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Plain Editorial Ticker (Right -> Left, zero boxes) -->
+      <div class="lp-filmstrip-section" style="margin-top: 18px;" aria-hidden="true">
         <div class="lp-ticker-plain">
           <div class="lp-ticker-track">
             {% for _ in "12" %}
@@ -3266,15 +3950,32 @@
   <!-- Section 2: Semua Fitur Rangkai -->
   <section class="lp-section" id="fitur">
     <div class="lp-wrap">
-      <!-- 3D Perspective Product Screenshot Carousel -->
-      <div class="lp-shot-showcase">
-        <div class="lp-section-head" style="margin-bottom: 20px;">
+      <!-- Spot B: Showcase-Motion Choreographed Real-Screen App Showcase -->
+      <div id="sm-fitur-showcase" class="lp-shot-showcase" tabindex="0" aria-label="Galeri interaktif tampilan workspace Rangkai">
+        <div class="lp-section-head" style="margin-bottom: 18px;">
           <h2>Lihat langsung tampilan workspace Rangkai</h2>
-          <p>Geser dengan panah kiri atau kanan untuk mengintip antarmuka asli yang langsung kamu pakai setelah aktivasi.</p>
+          <p>Pilih modul di bawah atau geser dengan panah untuk mengeksplorasi antarmuka asli yang langsung kamu pakai setelah aktivasi.</p>
+        </div>
+
+        <div class="sm-fitur-rail-wrap">
+          <div class="sm-fitur-tabs" role="tablist" aria-label="Pilih modul tampilan">
+            <template x-for="(lbl, idx) in shotShortLabels" :key="idx">
+              <button type="button"
+                      class="sm-fitur-tab"
+                      role="tab"
+                      data-sm-fitur-manual
+                      :class="{ 'is-active': shotIdx === idx }"
+                      :aria-selected="(shotIdx === idx).toString()"
+                      @click="shotIdx = idx">
+                <span x-text="lbl"></span>
+                <span class="sm-fitur-tab-bar" aria-hidden="true"></span>
+              </button>
+            </template>
+          </div>
         </div>
 
         <div class="lp-cflow-wrap">
-          <button type="button" class="lp-cflow-arrow is-left" @click="prevShot()" aria-label="Tampilan sebelumnya">
+          <button type="button" class="lp-cflow-arrow is-left" data-sm-fitur-manual @click="prevShot()" aria-label="Tampilan sebelumnya">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 12H5"></path>
               <path d="m12 19-7-7 7-7"></path>
@@ -3282,37 +3983,44 @@
           </button>
 
           <div class="lp-cflow-stage" @touchstart.passive="onShotTouchStart($event)" @touchend.passive="onShotTouchEnd($event)">
-            <div class="lp-cflow-card" :class="slideClass(0)" @click="shotIdx = 0">
+            <div class="lp-cflow-card" style="--focal-x: 42%; --focal-y: 28%;" :class="slideClass(0)" data-sm-fitur-manual @click="shotIdx = 0">
               <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[0]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(1)" @click="shotIdx = 1">
+            <div class="lp-cflow-card" style="--focal-x: 68%; --focal-y: 52%;" :class="slideClass(1)" data-sm-fitur-manual @click="shotIdx = 1">
               <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[1]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(2)" @click="shotIdx = 2">
+            <div class="lp-cflow-card" style="--focal-x: 52%; --focal-y: 44%;" :class="slideClass(2)" data-sm-fitur-manual @click="shotIdx = 2">
               <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[2]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(3)" @click="shotIdx = 3">
+            <div class="lp-cflow-card" style="--focal-x: 50%; --focal-y: 45%;" :class="slideClass(3)" data-sm-fitur-manual @click="shotIdx = 3">
               <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[3]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(4)" @click="shotIdx = 4">
+            <div class="lp-cflow-card" style="--focal-x: 45%; --focal-y: 38%;" :class="slideClass(4)" data-sm-fitur-manual @click="shotIdx = 4">
               <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[4]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(5)" @click="shotIdx = 5">
+            <div class="lp-cflow-card" style="--focal-x: 48%; --focal-y: 40%;" :class="slideClass(5)" data-sm-fitur-manual @click="shotIdx = 5">
               <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[5]"></span></div>
             </div>
-            <div class="lp-cflow-card" :class="slideClass(6)" @click="shotIdx = 6">
+            <div class="lp-cflow-card" style="--focal-x: 34%; --focal-y: 62%;" :class="slideClass(6)" data-sm-fitur-manual @click="shotIdx = 6">
               <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=4" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
               <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=4" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
+              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[6]"></span></div>
             </div>
           </div>
 
-          <button type="button" class="lp-cflow-arrow is-right" @click="nextShot()" aria-label="Tampilan berikutnya">
+          <button type="button" class="lp-cflow-arrow is-right" data-sm-fitur-manual @click="nextShot()" aria-label="Tampilan berikutnya">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14"></path>
               <path d="m12 5 7 7-7 7"></path>
@@ -3326,13 +4034,13 @@
             <span x-text="shotCaptions[shotIdx]">Pantau hitung mundur, fase aktif, sisa ruang anggaran, dan fokus tugas dalam 1 layar.</span>
           </div>
           <div class="lp-cflow-dots" aria-label="Indikator slide">
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 0 }" @click="shotIdx = 0" aria-label="Slide 1"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 1 }" @click="shotIdx = 1" aria-label="Slide 2"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 2 }" @click="shotIdx = 2" aria-label="Slide 3"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 3 }" @click="shotIdx = 3" aria-label="Slide 4"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 4 }" @click="shotIdx = 4" aria-label="Slide 5"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 5 }" @click="shotIdx = 5" aria-label="Slide 6"></button>
-            <button type="button" class="lp-cflow-dot" :class="{ 'is-active': shotIdx === 6 }" @click="shotIdx = 6" aria-label="Slide 7"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 0 }" @click="shotIdx = 0" aria-label="Slide 1"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 1 }" @click="shotIdx = 1" aria-label="Slide 2"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 2 }" @click="shotIdx = 2" aria-label="Slide 3"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 3 }" @click="shotIdx = 3" aria-label="Slide 4"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 4 }" @click="shotIdx = 4" aria-label="Slide 5"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 5 }" @click="shotIdx = 5" aria-label="Slide 6"></button>
+            <button type="button" class="lp-cflow-dot" data-sm-fitur-manual :class="{ 'is-active': shotIdx === 6 }" @click="shotIdx = 6" aria-label="Slide 7"></button>
           </div>
         </div>
       </div>
@@ -4172,4 +4880,8 @@
     </div>
   </footer>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/landing-showcase-motion.js' %}?v=2"></script>
 {% endblock %}

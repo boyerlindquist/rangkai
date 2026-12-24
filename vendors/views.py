@@ -1,6 +1,8 @@
 """
 Vendor views: Vendor Comparator & Scoring Matrix, HTMX endpoints.
 """
+import base64
+from django.http import Http404, HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -157,7 +159,7 @@ def update_vendor_weights(request):
 def add_vendor(request):
     """HTMX endpoint: Add vendor candidate with inline drawer validation feedback."""
     if request.method == 'POST':
-        form = VendorCandidateForm(request.POST)
+        form = VendorCandidateForm(request.POST, request.FILES)
         if form.is_valid():
             vendor = form.save(commit=False)
             vendor.wedding = request.wedding
@@ -166,6 +168,9 @@ def add_vendor(request):
             vendor.weight_quality = cfg.weight_quality
             vendor.weight_facility = cfg.weight_facility
             vendor.weight_reputation = cfg.weight_reputation
+            photo_data = form.cleaned_data.get('photo_file')
+            if photo_data:
+                vendor.photo_data = photo_data
             vendor.save()
             messages.success(request, f'Kandidat vendor "{vendor.name}" berhasil ditambahkan.')
             from core.tutorial import emit_tutorial_event
@@ -207,9 +212,15 @@ def update_vendor(request, pk):
         'reputation': vendor.weight_reputation,
     }
     if request.method == 'POST':
-        form = VendorCandidateForm(request.POST, instance=vendor)
+        form = VendorCandidateForm(request.POST, request.FILES, instance=vendor)
         if form.is_valid():
-            form.save()
+            updated = form.save(commit=False)
+            photo_data = form.cleaned_data.get('photo_file')
+            if form.cleaned_data.get('remove_photo'):
+                updated.photo_data = ''
+            elif photo_data:
+                updated.photo_data = photo_data
+            updated.save()
             messages.success(request, f'Perubahan vendor "{vendor.name}" berhasil disimpan.')
             return redirect('vendors:compare')
         response = render(request, 'vendors/partials/vendor_form.html', {
@@ -257,3 +268,24 @@ def update_vendor_status(request, pk):
     if request.htmx:
         return render(request, 'vendors/partials/vendor_card.html', {'vendor': vendor})
     return redirect('vendors:compare')
+
+
+@login_required
+@owner_required
+def vendor_photo_view(request, pk):
+    """Serve tenant-isolated vendor candidate photo bytes with private immutable cache."""
+    vendor = VendorCandidate.objects.filter(pk=pk, wedding=request.wedding).only('photo_data').first()
+    if not vendor or not vendor.has_photo:
+        raise Http404('Foto vendor tidak ditemukan.')
+    try:
+        header, b64_data = vendor.photo_data.split(',', 1)
+        mime = header.split(';')[0].split(':')[1] if ':' in header else 'image/webp'
+        if mime not in ('image/webp', 'image/jpeg', 'image/png'):
+            mime = 'image/webp'
+        raw_bytes = base64.b64decode(b64_data)
+    except Exception:
+        raise Http404('Foto vendor tidak valid.')
+    resp = HttpResponse(raw_bytes, content_type=mime)
+    resp['Cache-Control'] = 'private, max-age=604800, immutable'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp

@@ -195,7 +195,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="pay-page" x-data="{
+<div class="pay-page" data-sm-page="checkout-pay" x-data="{
   status: '{{ order.status|escapejs }}',
   statusDisplay: '{{ order.get_status_display|escapejs }}',
   checking: false,
@@ -276,7 +276,7 @@
   </header>
 
   <main class="pay-wrap">
-    <div class="pay-head">
+    <div class="pay-head" data-sm-reveal data-sm-stagger="0">
       <div>
         <h1>Selesaikan Pembayaran QRIS</h1>
         <p>Pindai kode QRIS di bawah menggunakan aplikasi mobile banking atau e-wallet Anda.</p>
@@ -313,7 +313,7 @@
       </div>
     </template>
 
-    <div class="pay-grid">
+    <div class="pay-grid" data-sm-reveal data-sm-stagger="60">
       <!-- Left: Embedded QRIS Frame inside Rangkai -->
       <section class="pay-card">
         <template x-if="status === 'pending'">

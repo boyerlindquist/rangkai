@@ -11,11 +11,11 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page">
+<div class="bento-page" data-sm-page="settings">
   <div class="dash-stack">
 
     <!-- Soft Tactile Bento Header -->
-    <header class="bento-head">
+    <header class="bento-head" data-sm-reveal data-sm-stagger="0">
       <div class="bento-head-left">
         <h1 class="bento-title">Pengaturan Workspace</h1>
         <span class="bento-pill-meta tabular-nums">
@@ -26,7 +26,7 @@
 
     <div class="bento-grid bento-grid-2" style="align-items: start; gap: 18px;">
       <!-- Data Pernikahan -->
-      <section data-slot="card" class="cl-drawer-card">
+      <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="55">
         <div class="cl-drawer-head">
           <h3>
             <i data-lucide="gem" style="width: 15px; height: 15px; color: var(--primary);"></i>
@@ -76,7 +76,7 @@
       <div style="display: flex; flex-direction: column; gap: 18px;">
         {% if wedding.has_wo_manager and can_access_savings %}
         <!-- Kontrol Privasi Pengantin terhadap WO Manager -->
-        <section data-slot="card" class="cl-drawer-card">
+        <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="95">
           <div class="cl-drawer-head">
             <h3>
               <i data-lucide="shield-check" style="width: 15px; height: 15px; color: var(--primary);"></i>
@@ -104,7 +104,7 @@
         {% endif %}
 
         <!-- Undangan Berbasis Peran -->
-        <section data-slot="card" class="cl-drawer-card" x-data="{
+        <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="125" x-data="{
           copiedCode: '',
           copyLink(code) {
             const url = window.location.origin + '/join/?code=' + code;
@@ -173,7 +173,7 @@
         </section>
 
         <!-- Anggota Workspace -->
-        <section data-slot="card" class="cl-drawer-card">
+        <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="165">
           <div class="cl-drawer-head">
             <h3>
               <i data-lucide="users" style="width: 15px; height: 15px; color: var(--primary);"></i>
@@ -252,7 +252,7 @@
         </section>
 
         <!-- Tur Praktik Interaktif -->
-        <section data-slot="card" class="cl-drawer-card">
+        <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="205">
           <div class="cl-drawer-head">
             <h3>
               <i data-lucide="compass" style="width: 15px; height: 15px; color: var(--primary);"></i>

@@ -176,7 +176,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="sp-page" x-data="{
+<div class="sp-page" data-sm-page="checkout-select" x-data="{
   plan: '{{ selected_plan|escapejs }}',
   isSubmitting: false
 }">
@@ -197,7 +197,7 @@
   </header>
 
   <main class="sp-wrap">
-    <div class="sp-head">
+    <div class="sp-head" data-sm-reveal data-sm-stagger="0">
       <h1>Aktifkan Paket Akun Anda</h1>
       <p>
         Akun <strong>{{ unpaid_user.username }}</strong> ({{ unpaid_user.email }}) sudah terdaftar tetapi belum aktif.
@@ -248,7 +248,7 @@
         {% if active_pending_order %}Atau pilih paket lain &amp; buat tagihan QRIS baru:{% else %}1. Pilih Paket{% endif %}
       </div>
 
-      <div class="sp-plan-grid">
+      <div class="sp-plan-grid" data-sm-reveal data-sm-stagger="60">
         <button type="button" class="sp-plan-card" :class="{ 'is-active': plan === 'wedding_owner' }" @click="plan = 'wedding_owner'">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <strong style="font-size:0.98rem;">Paket Wedding Owner</strong>

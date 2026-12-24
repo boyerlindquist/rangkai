@@ -16,6 +16,7 @@
 
 {% block content %}
 <div class="bento-page"
+     data-sm-page="detail-checklists"
      x-data="{
        activeTab: sessionStorage.getItem('wp_detail_tab') || 'docs',
        showDocForm: false,
@@ -27,11 +28,16 @@
          this.showDocForm = false;
          this.showSesForm = false;
          this.q = '';
+         this.$nextTick(() => {
+           if (window.RangkaiShowcaseCore) {
+             window.RangkaiShowcaseCore.cascade(document.getElementById('detail-checklists-card'));
+           }
+         });
        }
      }">
 
   <!-- Page Header -->
-  <header class="bento-head" id="guide-checklists">
+  <header class="bento-head" id="guide-checklists" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Berkas &amp; Seserahan</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -63,7 +69,7 @@
 
   <!-- KPI Row (4 Expressive Bento Cards) -->
   <section class="bento-kpi-grid" aria-label="Ringkasan berkas dan seserahan">
-    <div class="dw-kpi-dark" style="cursor: pointer;" @click="setTab('docs')">
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="48" style="cursor: pointer;" @click="setTab('docs')">
       <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Kelengkapan Berkas</span>
         <div class="bento-kpi-num-row">
@@ -79,7 +85,7 @@
       {% endif %}
     </div>
 
-    <div class="bento-kpi" style="cursor: pointer;" @click="setTab('ses')">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="cursor: pointer;" @click="setTab('ses')">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kesiapan Seserahan</span>
         <span class="bento-kpi-icon is-warn"><i data-lucide="gift"></i></span>
@@ -91,12 +97,12 @@
         </span>
       </div>
       <div class="dw-hatch-track">
-        <div class="dw-hatch-fill" style="width: {% if seserahan|length %}{% widthratio ses_done_count seserahan|length 100 %}{% else %}0{% endif %}%;"></div>
+        <div class="dw-hatch-fill" data-sm-width="{% if seserahan|length %}{% widthratio ses_done_count seserahan|length 100 %}{% else %}0{% endif %}" style="width: {% if seserahan|length %}{% widthratio ses_done_count seserahan|length 100 %}{% else %}0{% endif %}%;"></div>
       </div>
       <div class="bento-kpi-sub">barang hantaran sudah siap</div>
     </div>
 
-    <div class="bento-kpi dw-kpi-hero">
+    <div class="bento-kpi dw-kpi-hero" data-sm-reveal data-sm-stagger="144">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="92" cy="96" r="56" stroke="currentColor" stroke-width="14"/>
         <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
@@ -106,7 +112,7 @@
         <span class="dw-hero-badge">Anggaran</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);">Rp {{ ses_total_est|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);" data-sm-count="{{ ses_total_est|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="160" data-sm-dur="540">Rp {{ ses_total_est|intcomma }}</span>
       </div>
       <div class="dw-hero-static-pill">
         <span>Total anggaran seserahan</span>
@@ -114,16 +120,16 @@
       </div>
     </div>
 
-    <div class="bento-kpi">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="192">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Realisasi Seserahan</span>
         <span class="bento-kpi-icon"><i data-lucide="shopping-bag"></i></span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);">Rp {{ ses_total_actual|intcomma }}</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.12rem, 1.8vw, 1.48rem);" data-sm-count="{{ ses_total_actual|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="205" data-sm-dur="540">Rp {{ ses_total_actual|intcomma }}</span>
       </div>
       <div class="dw-hatch-track">
-        <div class="dw-hatch-fill" style="width: {% if ses_total_est %}{% widthratio ses_total_actual ses_total_est 100 %}{% else %}0{% endif %}%;"></div>
+        <div class="dw-hatch-fill" data-sm-width="{% if ses_total_est %}{% widthratio ses_total_actual ses_total_est 100 %}{% else %}0{% endif %}" style="width: {% if ses_total_est %}{% widthratio ses_total_actual ses_total_est 100 %}{% else %}0{% endif %}%;"></div>
       </div>
       <div class="bento-kpi-sub tabular-nums">
         Selisih:
@@ -239,7 +245,7 @@
     </div>
 
     <!-- Main Workspace Bento Sheet Card -->
-    <section class="bento-card is-flush">
+    <section id="detail-checklists-card" class="bento-card is-flush" data-sm-reveal data-sm-stagger="235" data-sm-cascade="tbody tr" data-sm-cascade-delay="180">
       <div class="bento-toolbar">
         <div class="bento-tabs" role="tablist" aria-label="Pilih daftar kelengkapan">
           <button type="button"

@@ -21,6 +21,7 @@ urlpatterns = [
     path('savings/', views.savings_tracker_view, name='savings_tracker'),
     path('savings/update-goal/', views.update_savings_goal, name='update_savings_goal'),
     path('savings/add-deposit/', views.add_savings_deposit, name='add_savings_deposit'),
+    path('savings/add-deposits-bulk/', views.add_savings_deposits_bulk, name='add_savings_deposits_bulk'),
     path('savings/deposit/<int:pk>/update/', views.update_savings_deposit, name='update_savings_deposit'),
     path('savings/deposit/<int:pk>/delete/', views.delete_savings_deposit, name='delete_savings_deposit'),
 ]

@@ -1439,6 +1439,7 @@
 </script>
 
 <div class="bento-page dex-page"
+     data-sm-page="directory"
      x-data="directoryExplorer({
        shortlistedIds: {{ shortlisted_ids_list|safe }},
        shortlistCount: {{ workspace_shortlist_count }},
@@ -1454,7 +1455,7 @@
   <div id="dex-csrf-wrap" style="display:none;">{% csrf_token %}</div>
 
   <!-- Header -->
-  <header class="bento-head">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">{% if wo_brand %}Katalog Referensi Vendor{% else %}Direktori Vendor{% endif %}</h1>
       <span class="bento-pill-meta tabular-nums">
@@ -1464,7 +1465,7 @@
   </header>
 
   <!-- Unified Google-Style Search & Filter Card -->
-  <section class="dex-filter-card" aria-label="Pencarian dan filter direktori vendor">
+  <section class="dex-filter-card" data-sm-reveal data-sm-stagger="55" aria-label="Pencarian dan filter direktori vendor">
     <form id="dex-filter-form"
           hx-get="{% url 'vendors:directory_explore' %}"
           hx-target="#dir-results-shell"
@@ -1556,7 +1557,7 @@
   </section>
 
   <!-- HTMX-Swappable Split-Pane Results Shell -->
-  <div id="dir-results-shell" @htmx:after-swap="syncFromPayload()">
+  <div id="dir-results-shell" data-sm-reveal data-sm-stagger="110" data-sm-cascade=".dex-row" data-sm-cascade-delay="140" @htmx:after-swap="syncFromPayload(); if(window.RangkaiShowcaseCore) window.RangkaiShowcaseCore.cascade($el);">
     {% include "vendors/partials/directory_explore_results.html" %}
   </div>
 

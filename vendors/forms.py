@@ -1,12 +1,73 @@
 """
-Vendor forms: VendorCandidate CRUD.
+Vendor forms: VendorCandidate CRUD + sanitized photo upload.
 """
+import base64
+import io
 from django import forms
+from PIL import Image, ImageOps, UnidentifiedImageError
 from vendors.models import VendorCandidate
+
+MAX_VENDOR_PHOTO_BYTES = 5 * 1024 * 1024  # 5 MB raw upload cap
+
+
+def process_vendor_photo_upload(uploaded_file):
+    """Validate, auto-orient, resize (max 960x640), and compress a vendor photo into a Data URI."""
+    if not uploaded_file:
+        return ''
+    if uploaded_file.size > MAX_VENDOR_PHOTO_BYTES:
+        raise forms.ValidationError('Ukuran foto vendor maksimal 5 MB.')
+
+    try:
+        uploaded_file.seek(0)
+        img = Image.open(uploaded_file)
+        img.verify()
+        uploaded_file.seek(0)
+        img = Image.open(uploaded_file)
+        img = ImageOps.exif_transpose(img)
+    except (UnidentifiedImageError, Exception):
+        raise forms.ValidationError('File harus berupa gambar PNG, JPG, atau WebP yang valid.')
+
+    if img.format not in ('PNG', 'JPEG', 'WEBP', 'GIF', None):
+        raise forms.ValidationError('Format foto yang didukung: PNG, JPG, atau WebP.')
+
+    if img.mode in ('RGBA', 'LA', 'P'):
+        bg = Image.new('RGB', img.size, (255, 255, 255))
+        converted = img.convert('RGBA')
+        bg.paste(converted, mask=converted.split()[-1])
+        img = bg
+    else:
+        img = img.convert('RGB')
+
+    img.thumbnail((960, 640), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    try:
+        img.save(buf, format='WEBP', quality=82, method=4)
+        mime = 'image/webp'
+    except Exception:
+        buf = io.BytesIO()
+        img.save(buf, format='JPEG', quality=82, optimize=True)
+        mime = 'image/jpeg'
+
+    b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+    return f'data:{mime};base64,{b64}'
 
 
 class VendorCandidateForm(forms.ModelForm):
     """Form for creating/editing vendor candidates."""
+    photo_file = forms.FileField(
+        label='Foto Vendor (PNG / JPG / WebP, maks. 5 MB)',
+        required=False,
+        widget=forms.ClearableFileInput(attrs={
+            'accept': 'image/png,image/jpeg,image/webp',
+            'class': 'wp-input',
+        }),
+    )
+    remove_photo = forms.BooleanField(
+        label='Hapus foto saat ini',
+        required=False,
+    )
+
     class Meta:
         model = VendorCandidate
         fields = [
@@ -86,3 +147,9 @@ class VendorCandidateForm(forms.ModelForm):
     def clean_weight_reputation(self):
         val = self.cleaned_data.get('weight_reputation')
         return 20 if val is None else val
+
+    def clean_photo_file(self):
+        f = self.cleaned_data.get('photo_file')
+        if not f:
+            return ''
+        return process_vendor_photo_upload(f)

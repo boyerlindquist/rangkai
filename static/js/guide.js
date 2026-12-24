@@ -271,6 +271,7 @@
       localStorage.setItem('tour_step', nextGlobalIndex.toString());
       window.location.href = tourSteps[nextGlobalIndex].route;
     }
-  });
+  }
+    }).catch(function () {});
   });
 })();

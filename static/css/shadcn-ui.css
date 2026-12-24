@@ -9732,5 +9732,965 @@ input.rangkai-consent-input:focus-visible {
   text-decoration: underline;
 }
 
+/* ==========================================================================
+   RINGKASAN SHOWCASE MOTION CHOREOGRAPHY (.sm-dash-*)
+   Lightweight, interactive, Light/Dark & 12-accent theme-aware, zero CLS
+   ========================================================================== */
+
+/* 1. Staggered Bento Reveal (only activates when JS adds .sm-dash-animate) */
+.sm-dash-animate [data-sm-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.sm-dash-animate [data-sm-reveal].is-sm-in {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+/* Subtle watermark settle on Hitung Mundur hero card */
+.sm-dash-animate .dw-kpi-hero .dw-kpi-hero-watermark {
+  transform: rotate(-10deg) scale(0.94);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+
+.sm-dash-animate .dw-kpi-hero.is-sm-in .dw-kpi-hero-watermark {
+  transform: rotate(0deg) scale(1);
+}
+
+/* 2. Tactile Press Feedback (90-140ms) across Ringkasan Interactive Targets */
+.bento-page[data-sm-dashboard="1"] .dw-hero-pill-link,
+.bento-page[data-sm-dashboard="1"] .dw-collab-btn,
+.bento-page[data-sm-dashboard="1"] .bento-actions [data-slot="button"] {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-hero-pill-link:active,
+.bento-page[data-sm-dashboard="1"] .dw-collab-btn:active,
+.bento-page[data-sm-dashboard="1"] .bento-actions [data-slot="button"]:active {
+  transform: scale(0.975);
+}
+
+/* 3. Interactive Sankey Curtain Sweep & Linked Cross-Highlight */
+.dw-sankey-svg .dw-sk-link {
+  transition: fill-opacity 220ms ease, opacity 220ms ease;
+  cursor: pointer;
+}
+
+.dw-sankey-svg .dw-sk-node {
+  transition: opacity 220ms ease;
+  cursor: pointer;
+}
+
+.dw-sankey-svg.sm-sankey-entering .dw-sk-link {
+  clip-path: inset(0 100% 0 0);
+  transition:
+    clip-path 560ms cubic-bezier(0.32, 0.72, 0, 1),
+    fill-opacity 220ms ease,
+    opacity 220ms ease;
+}
+
+.dw-sankey-svg.sm-sankey-entering.sm-sankey-revealed .dw-sk-link {
+  clip-path: inset(0 0% 0 0);
+}
+
+.dw-sankey-svg.has-sm-focus .dw-sk-link.is-sm-dim {
+  opacity: 0.14;
+}
+
+.dw-sankey-svg.has-sm-focus .dw-sk-link.is-sm-hot {
+  fill-opacity: 0.52;
+  opacity: 1;
+}
+
+[data-theme="dark"] .dw-sankey-svg.has-sm-focus .dw-sk-link.is-sm-hot {
+  fill-opacity: 0.66;
+}
+
+.dw-sankey-svg.has-sm-focus .dw-sk-node.is-sm-dim {
+  opacity: 0.32;
+}
+
+.dw-sankey-svg.has-sm-focus .dw-sk-node.is-sm-hot {
+  opacity: 1;
+}
+
+/* 4. Interactive Pos Pengeluaran Terbesar Column Bars <-> Sankey Filter */
+.dw-col-item[data-cat] {
+  cursor: pointer;
+  border-radius: 14px;
+  padding: 6px;
+  margin: -6px;
+  outline: none;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.dw-col-item[data-cat]:hover,
+.dw-col-item[data-cat].is-sm-focused {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+.dw-col-item[data-cat]:active {
+  transform: scale(0.975);
+  transition-duration: 100ms;
+}
+
+.dw-col-item[data-cat].is-sm-locked {
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.dw-col-item[data-cat]:focus-visible {
+  box-shadow: 0 0 0 2.5px var(--ring-soft, rgba(16, 122, 87, 0.25));
+}
+
+.dw-col-item[data-cat].is-sm-dimmed {
+  opacity: 0.42;
+}
+
+.sm-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 10px;
+  border-radius: 9999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  border: 1px solid var(--primary-border);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sm-focus-chip[hidden] {
+  display: none !important;
+}
+
+.sm-focus-chip-reset {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 0.9rem;
+  line-height: 1;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.sm-focus-chip-reset:hover {
+  opacity: 1;
+}
+
+/* 5. Interactive 5-Phase Strip <-> Fokus Persiapan Task Focus */
+.dw-phase-chip[data-phase-key] {
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.dw-phase-chip[data-phase-key]:hover {
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+  transform: translateY(-1px);
+}
+
+.dw-phase-chip[data-phase-key]:active {
+  transform: scale(0.975);
+}
+
+.dw-phase-chip[data-phase-key].is-sm-selected {
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.dw-phase-chip[data-phase-key]:focus-visible {
+  box-shadow: 0 0 0 2.5px var(--ring-soft, rgba(16, 122, 87, 0.25));
+}
+
+.bento-page[data-sm-dashboard="1"] #guide-active-tasks .bento-row {
+  transition:
+    opacity 200ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease;
+}
+
+.bento-page[data-sm-dashboard="1"] #guide-active-tasks .bento-row.is-sm-hidden {
+  display: none;
+}
+
+.bento-page[data-sm-dashboard="1"] #guide-active-tasks .bento-row.is-sm-highlighted {
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+  border-radius: 12px;
+}
+
+.sm-phase-filter-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--muted);
+  font-size: 0.79rem;
+  color: var(--muted-foreground);
+  margin-top: 8px;
+}
+
+.sm-phase-filter-empty[hidden] {
+  display: none;
+}
+
+/* Tactile checkbox pop on optimistic completion */
+@keyframes smCheckPop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.bento-page[data-sm-dashboard="1"] [data-slot="checkbox"][data-state="checked"] {
+  animation: smCheckPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 6. Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .sm-dash-animate [data-sm-reveal],
+  .sm-dash-animate .dw-kpi-hero .dw-kpi-hero-watermark,
+  .dw-sankey-svg.sm-sankey-entering .dw-sk-link {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   DAFTAR TUGAS SHOWCASE MOTION CHOREOGRAPHY (.sm-cl-*)
+   Lightweight, HTMX OOB-safe, Light/Dark & 12-accent theme-aware, zero CLS
+   ========================================================================== */
+
+/* 1. Staggered Bento Reveal (only activates when JS adds .sm-cl-animate) */
+.sm-cl-animate [data-sm-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.sm-cl-animate [data-sm-reveal].is-sm-in {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+.sm-cl-animate .dw-kpi-hero .dw-kpi-hero-watermark {
+  transform: rotate(-10deg) scale(0.94);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+
+.sm-cl-animate .dw-kpi-hero.is-sm-in .dw-kpi-hero-watermark {
+  transform: rotate(0deg) scale(1);
+}
+
+/* 2. Smooth Live Radial Arc & Hatched Bar Transitions */
+.bento-page[data-sm-checklist="1"] .dw-dark-ring-wrap .dw-ring-arc {
+  transition: stroke-dashoffset 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bento-page[data-sm-checklist="1"] .dw-hatch-fill {
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3. Tactile Press Feedback across Daftar Tugas Controls */
+.bento-page[data-sm-checklist="1"] .bento-actions [data-slot="button"],
+.bento-page[data-sm-checklist="1"] .cl-tab-btn,
+.bento-page[data-sm-checklist="1"] .cl-phase-btn {
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.bento-page[data-sm-checklist="1"] .bento-actions [data-slot="button"]:active,
+.bento-page[data-sm-checklist="1"] .cl-tab-btn:active {
+  transform: scale(0.97);
+}
+
+.bento-page[data-sm-checklist="1"] .cl-phase-btn:active {
+  transform: scale(0.985);
+}
+
+.bento-page[data-sm-checklist="1"] [data-sm-overdue-trigger="1"] {
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.bento-page[data-sm-checklist="1"] [data-sm-overdue-trigger="1"]:hover {
+  transform: translateY(-2px);
+}
+
+.bento-page[data-sm-checklist="1"] [data-sm-overdue-trigger="1"]:active {
+  transform: scale(0.985);
+}
+
+/* 4. Choreographed Task Cascade on Initial Load & Phase Switch (drag-safe) */
+@keyframes smTaskIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bento-page[data-sm-checklist="1"] .task-item.sm-task-in {
+  animation: smTaskIn 240ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-row-delay, 0ms) both;
+}
+
+/* 5. Tactile Task Completion Pulse & Phase-Complete Celebration */
+@keyframes smRowCompleteFlash {
+  0% {
+    background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.bento-page[data-sm-checklist="1"] .cl-task-sheet .task-item.is-sm-just-done {
+  animation: smRowCompleteFlash 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smCheckRingBurst {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 46%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+.bento-page[data-sm-checklist="1"] .task-checkbox.is-sm-ring-burst {
+  animation: smCheckRingBurst 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes smPhaseCompletePop {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.bento-page[data-sm-checklist="1"] .cl-phase-step-badge.is-sm-phase-complete {
+  animation: smPhaseCompletePop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 6. Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .sm-cl-animate [data-sm-reveal],
+  .sm-cl-animate .dw-kpi-hero .dw-kpi-hero-watermark,
+  .bento-page[data-sm-checklist="1"] .task-item.sm-task-in,
+  .bento-page[data-sm-checklist="1"] .cl-task-sheet .task-item.is-sm-just-done,
+  .bento-page[data-sm-checklist="1"] .task-checkbox.is-sm-ring-burst,
+  .bento-page[data-sm-checklist="1"] .cl-phase-step-badge.is-sm-phase-complete {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   UNIVERSAL SHOWCASE MOTION CORE (.sm-page-animate & [data-sm-page])
+   Shared across Anggaran, Tabungan, Tamu, Vendor, Kalender, Catatan, Berkas,
+   Logistik, Pengaturan, Portal WO, Panduan, Admin & Direktori Publik
+   ========================================================================== */
+
+.sm-page-animate [data-sm-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.sm-page-animate [data-sm-reveal].is-sm-in {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+.sm-page-animate .dw-kpi-hero .dw-kpi-hero-watermark {
+  transform: rotate(-10deg) scale(0.94);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+
+.sm-page-animate .dw-kpi-hero.is-sm-in .dw-kpi-hero-watermark {
+  transform: rotate(0deg) scale(1);
+}
+
+/* Smooth live radial ring & hatch bar transitions on OOB swaps */
+[data-sm-page] .dw-dark-ring-wrap .dw-ring-arc {
+  transition: stroke-dashoffset 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sm-page] .dw-hatch-fill,
+[data-sm-page] [data-slot="progress-indicator"] {
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile press feedback (90-120ms) across interactive controls */
+[data-sm-page] .bento-actions [data-slot="button"],
+[data-sm-page] .cl-tab-btn,
+[data-sm-page] .cat-card,
+[data-sm-page] .dw-hero-pill-link {
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+[data-sm-page] .bento-actions [data-slot="button"]:active,
+[data-sm-page] .cl-tab-btn:active,
+[data-sm-page] .dw-hero-pill-link:active {
+  transform: scale(0.975);
+}
+
+[data-sm-page] .cat-card:active {
+  transform: scale(0.988);
+}
+
+/* Bidirectional Sankey <-> Left Category Rail cross-highlight on Anggaran */
+.bento-budget-rail .bg-cat-item.is-sm-sankey-hover {
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 36%, transparent);
+}
+
+/* Tactile Pill + Gradient-to-Transparent Sankey Styling (Halaman Anggaran & Ringkasan) */
+.bsk-sankey-svg .bsk-link {
+  cursor: pointer;
+  fill-opacity: 1;
+  opacity: 0.34;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .bsk-sankey-svg .bsk-link {
+  fill-opacity: 1;
+  opacity: 0.44;
+}
+
+.bsk-sankey-svg.has-sm-focus .bsk-link.is-sm-dim {
+  fill-opacity: 1;
+  opacity: 0.12;
+}
+
+.bsk-sankey-svg.has-sm-focus .bsk-link.is-sm-hot {
+  fill-opacity: 1;
+  opacity: 0.96;
+}
+
+[data-theme="dark"] .bsk-sankey-svg.has-sm-focus .bsk-link.is-sm-hot {
+  fill-opacity: 1;
+  opacity: 0.98;
+}
+
+.bsk-sankey-svg .bsk-node {
+  cursor: pointer;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bsk-sankey-svg.has-sm-focus .bsk-node.is-sm-dim {
+  opacity: 0.38;
+}
+
+.bsk-sankey-svg.has-sm-focus .bsk-node.is-sm-hot {
+  opacity: 1;
+}
+
+.bsk-sankey-svg .bsk-bar-hatch {
+  transition: opacity 200ms ease;
+}
+
+.bsk-sankey-svg .bsk-node:hover .bsk-bar-hatch,
+.bsk-sankey-svg .bsk-node.is-sm-hot .bsk-bar-hatch {
+  opacity: 0.08;
+}
+
+.bsk-sankey-svg .bsk-bar-halo {
+  opacity: 0.85;
+  transition: opacity 180ms ease, stroke-width 180ms ease;
+}
+
+.bsk-sankey-svg .bsk-node:hover .bsk-bar-halo,
+.bsk-sankey-svg .bsk-node.is-sm-hot .bsk-bar-halo {
+  opacity: 1;
+  stroke-width: 3px;
+}
+
+.bsk-sankey-svg .bsk-label-bg {
+  fill: rgba(255, 255, 255, 0.94);
+  stroke: rgba(15, 23, 42, 0.06);
+  stroke-width: 1;
+  transition: fill 180ms ease, stroke 180ms ease;
+}
+
+[data-theme="dark"] .bsk-sankey-svg .bsk-label-bg {
+  fill: rgba(24, 24, 29, 0.92);
+  stroke: rgba(255, 255, 255, 0.09);
+}
+
+.bsk-sankey-svg .bsk-node:hover .bsk-label-bg,
+.bsk-sankey-svg .bsk-node.is-sm-hot .bsk-label-bg {
+  fill: #ffffff;
+  stroke: color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+[data-theme="dark"] .bsk-sankey-svg .bsk-node:hover .bsk-label-bg,
+[data-theme="dark"] .bsk-sankey-svg .bsk-node.is-sm-hot .bsk-label-bg {
+  fill: #1f2428;
+  stroke: color-mix(in srgb, var(--primary) 48%, transparent);
+}
+
+/* Staggered item cascade (capped to 12 visible items by JS) */
+@keyframes smCascadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-sm-page] .sm-item-in {
+  animation: smCascadeIn 250ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-row-delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-page-animate [data-sm-reveal],
+  .sm-page-animate .dw-kpi-hero .dw-kpi-hero-watermark,
+  [data-sm-page] .sm-item-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   COLLAPSIBLE FOLDER SIDEBAR & TREE CONNECTOR + RAIL FLYOUT POPOVER
+   ========================================================================== */
+.ui-sidebar-folders-group [data-slot="sidebar-menu"] {
+  gap: 2px;
+}
+
+.ui-sidebar-utils-group {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-border) 72%, transparent);
+}
+
+.ui-folder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-folder-trigger {
+  position: relative;
+  justify-content: flex-start;
+  color: var(--sidebar-foreground);
+}
+
+/* Open folders stay visually calm & borderless so active sub-item remains the #1 focal point */
+.ui-folder-trigger.is-open {
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.ui-folder-trigger.is-open svg {
+  color: var(--foreground);
+}
+
+.ui-folder-trigger.is-open:hover {
+  background: var(--sidebar-accent);
+}
+
+.ui-folder-trigger.has-active-child svg:first-child {
+  color: var(--primary);
+}
+
+.ui-folder-trigger.has-active-child:not(.is-open) {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.ui-folder-trigger.has-active-child:not(.is-open) svg {
+  color: var(--primary);
+}
+
+.ui-folder-trigger.is-flyout-open {
+  background: var(--sidebar-accent) !important;
+  color: var(--foreground);
+}
+
+.ui-folder-trigger.has-active-child svg:first-child {
+  color: var(--primary) !important;
+}
+
+[data-theme="dark"] .ui-folder-trigger.has-active-child:not(.is-open) {
+  color: #fafafa;
+}
+
+[data-theme="dark"] .ui-folder-trigger.has-active-child:not(.is-open) svg {
+  color: var(--primary);
+}
+
+.ui-folder-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0;
+  opacity: 0.48;
+  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.ui-folder-trigger:hover .ui-folder-chevron,
+.ui-folder-trigger.is-open .ui-folder-chevron {
+  opacity: 0.85;
+}
+
+.ui-folder-trigger.is-open .ui-folder-chevron {
+  transform: rotate(180deg);
+}
+
+/* Smooth CSS grid-row accordion */
+.ui-folder-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.ui-folder-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ui-folder-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Tree connector container + zero-overlap crisp curved L-hooks aligned dead-center under folder icon */
+.ui-folder-tree {
+  --ui-tree-line: #d6dbe0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px 34px;
+}
+
+[data-theme="dark"] .ui-folder-tree {
+  --ui-tree-line: #282e33;
+}
+
+.ui-folder-tree.is-popover {
+  padding: 6px 6px 6px 28px;
+}
+
+.ui-folder-node {
+  position: relative;
+}
+
+/* Curved L-branch from top of node down to vertical center (17px), dead-center under 16px folder icon (x=19.5px) */
+.ui-folder-node::before {
+  content: "";
+  position: absolute;
+  left: -14.5px;
+  top: 0;
+  width: 11px;
+  height: 17px;
+  box-sizing: border-box;
+  border-left: 1.25px solid var(--ui-tree-line);
+  border-bottom: 1.25px solid var(--ui-tree-line);
+  border-bottom-left-radius: 8px;
+  pointer-events: none;
+}
+
+.ui-folder-tree.is-popover .ui-folder-node::before {
+  left: -13px;
+  width: 10px;
+}
+
+/* First child rises cleanly 2px without touching the parent icon */
+.ui-folder-node:first-child::before {
+  top: -2px;
+  height: 19px;
+}
+
+.ui-folder-tree.is-popover .ui-folder-node:first-child::before {
+  top: 0;
+  height: 17px;
+}
+
+/* Straight vertical trunk continuation ONLY below curve tangent (9px -> bottom gap), zero overlap */
+.ui-folder-node:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -14.5px;
+  top: 9px;
+  bottom: -2px;
+  width: 1.25px;
+  background: var(--ui-tree-line);
+  pointer-events: none;
+}
+
+.ui-folder-tree.is-popover .ui-folder-node:not(:last-child)::after {
+  left: -13px;
+}
+
+/* Override legacy main.css (.sidebar-nav a / a.active border-left & padding bleed) with explicit specificity */
+.sidebar-nav a.ui-folder-sublink,
+.ui-rail-popover-card a.ui-folder-sublink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px 0 10px !important;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sidebar-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ui-folder-subtext {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-folder-subarrow {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: translateX(-3px);
+  color: currentColor;
+  transition: opacity 150ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-nav a.ui-folder-sublink:hover,
+.ui-rail-popover-card a.ui-folder-sublink:hover,
+[data-theme="dark"] .sidebar-nav a.ui-folder-sublink:hover,
+[data-theme="dark"] .ui-rail-popover-card a.ui-folder-sublink:hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  border-left: 0 !important;
+}
+
+.sidebar-nav a.ui-folder-sublink:hover .ui-folder-subarrow,
+.ui-rail-popover-card a.ui-folder-sublink:hover .ui-folder-subarrow {
+  opacity: 0.55;
+  transform: translateX(0);
+}
+
+.sidebar-nav a.ui-folder-sublink.active,
+.ui-rail-popover-card a.ui-folder-sublink.active {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.045);
+  color: var(--primary);
+  font-weight: 600;
+  border-left: 0 !important;
+}
+
+.sidebar-nav a.ui-folder-sublink.active .ui-folder-subarrow,
+.ui-rail-popover-card a.ui-folder-sublink.active .ui-folder-subarrow {
+  opacity: 0.9;
+  transform: translateX(0);
+  color: var(--primary);
+}
+
+[data-theme="dark"] .sidebar-nav a.ui-folder-sublink.active,
+[data-theme="dark"] .ui-rail-popover-card a.ui-folder-sublink.active {
+  background: color-mix(in srgb, var(--primary) 16%, #14191c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: #fafafa;
+  border-left: 0 !important;
+}
+
+[data-theme="dark"] .sidebar-nav a.ui-folder-sublink.active .ui-folder-subarrow,
+[data-theme="dark"] .ui-rail-popover-card a.ui-folder-sublink.active .ui-folder-subarrow {
+  color: var(--primary);
+}
+
+/* When glide pill is active inside sidebar-nav, keep sublink active clean without double-background */
+.ui-folder,
+.ui-folder-trigger,
+.ui-folder-tree,
+.ui-folder-sublink {
+  z-index: 1;
+}
+
+.sidebar-active-glide.is-animated {
+  transition:
+    transform 360ms cubic-bezier(0.32, 1.24, 0.64, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.sidebar-active-glide.is-sublink {
+  border-radius: 9px;
+}
+
+.sidebar-active-glide.is-sublink::before,
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-active-glide::before {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+.sidebar-nav.has-glide a.ui-folder-sublink.active,
+[data-theme="dark"] .sidebar-nav.has-glide a.ui-folder-sublink.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sidebar-nav.has-glide .ui-folder-trigger.has-active-child:not(.is-open) {
+  background: transparent !important;
+}
+
+/* Collapsed Rail Mode: Floating Dark Label Pill + Tree Flyout Card (Rendered outside #sidebar) */
+[data-slot="sidebar"][data-state="collapsed"] .ui-folder-chevron {
+  display: none !important;
+}
+
+.ui-rail-tooltip {
+  position: fixed;
+  z-index: 90;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #fafafa;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .ui-rail-tooltip {
+  background: #fafafa;
+  color: #18181b;
+}
+
+.ui-rail-popover-wrap {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* Invisible hover bridge to the left so moving diagonally from icon to popover never drops it */
+.ui-rail-popover-wrap::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -8px;
+  bottom: -8px;
+  width: 24px;
+}
+
+.ui-rail-pill-title {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #fafafa;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .ui-rail-pill-title {
+  background: #fafafa;
+  color: #18181b;
+}
+
+.ui-rail-popover-card {
+  min-width: 196px;
+  background: var(--popover, var(--card));
+  color: var(--popover-foreground, var(--foreground));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  padding: 4px;
+}
+
+[data-theme="dark"] .ui-rail-popover-card {
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.68);
+}
+
+.ui-rail-popover-card a.ui-folder-sublink {
+  padding-right: 12px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-folder-collapse,
+  .ui-folder-chevron,
+  .ui-folder-subarrow {
+    transition: none !important;
+  }
+}
+
+
 
 

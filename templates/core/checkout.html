@@ -304,7 +304,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="co-page" x-data="{
+<div class="co-page" data-sm-page="checkout" x-data="{
   plan: '{{ selected_plan|escapejs }}',
   paymentMethod: 'qris',
   sumopodEnabled: {% if sumopod_enabled %}true{% else %}false{% endif %},
@@ -389,7 +389,7 @@
   </header>
 
   <main class="co-wrap">
-    <div class="co-head">
+    <div class="co-head" data-sm-reveal data-sm-stagger="0">
       <h1>Aktivasi Paket Rangkai.click</h1>
       <p>Pilih paket dan lengkapi detail workspace untuk akun <strong>{{ request.user.username }}</strong>, lalu selesaikan pembayaran QRIS.</p>
     </div>
@@ -426,7 +426,7 @@
       {% csrf_token %}
       <input type="hidden" name="plan_type" :value="plan" />
 
-      <div class="co-grid">
+      <div class="co-grid" data-sm-reveal data-sm-stagger="60">
         <!-- Left Column: Account + Plan Details + Payment Method -->
         <div class="co-card">
           <h2 class="co-section-title">1. Pilih Paket</h2>

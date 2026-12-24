@@ -281,6 +281,7 @@ class VendorCandidate(models.Model):
     weight_reputation = models.PositiveIntegerField(default=15)
 
     notes = models.TextField('Catatan', blank=True)
+    photo_data = models.TextField('Foto Vendor (Data URI)', blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -298,6 +299,17 @@ class VendorCandidate(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.get_category_display()})"
+
+    @property
+    def has_photo(self):
+        return bool(self.photo_data and self.photo_data.startswith('data:image/'))
+
+    @property
+    def photo_url(self):
+        if not self.has_photo or not self.pk:
+            return ''
+        ts = int(self.updated_at.timestamp()) if self.updated_at else 0
+        return f'/vendors/{self.pk}/photo/?v={ts}'
 
     @property
     def weighted_total_score(self):

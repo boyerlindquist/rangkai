@@ -11,9 +11,9 @@
 {% endblock %}
 
 {% block content %}
-<div class="bento-page guide-page" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}', videoModalOpen: false }">
+<div class="bento-page guide-page" data-sm-page="guide" x-data="{ roleTab: '{% if is_wo_manager or is_wo_account %}wo_manager{% elif is_crew %}crew{% else %}owner{% endif %}', videoModalOpen: false }">
   <!-- Page Header -->
-  <header class="bento-head">
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Panduan Lengkap Rangkai.click</h1>
       <span class="bento-pill-meta">Panduan Peran &amp; Modul</span>
@@ -30,7 +30,7 @@
   </header>
 
   <!-- Quick Jump Bar -->
-  <nav class="guide-jump" aria-label="Navigasi cepat panduan">
+  <nav class="guide-jump" data-sm-reveal data-sm-stagger="48" aria-label="Navigasi cepat panduan">
     <a href="#panduan-peran">Peran &amp; Hak Akses</a>
     <a href="#section-overview">1. Ringkasan</a>
     <a href="#section-checklist">2. Timeline &amp; Tugas</a>
@@ -44,7 +44,7 @@
   </nav>
 
   <!-- PANDUAN KHUSUS PERAN (PENGANTIN vs WO MANAGER vs CREW + MATRIKS 4 PERAN) -->
-  <section id="panduan-peran" data-slot="card" data-flush="true">
+  <section id="panduan-peran" data-slot="card" data-flush="true" data-sm-reveal data-sm-stagger="96">
     <div data-slot="card-header" class="has-border" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
       <div>
         <div data-slot="card-title">Panduan Berdasarkan Peran &amp; Matriks Hak Akses</div>
@@ -273,7 +273,7 @@
   </section>
 
   <!-- 1. RINGKASAN (DASHBOARD) -->
-  <section id="section-overview" data-slot="card">
+  <section id="section-overview" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="layout-dashboard"></i></span>
@@ -305,7 +305,7 @@
   </section>
 
   <!-- 2. TIMELINE & TUGAS -->
-  <section id="section-checklist" data-slot="card">
+  <section id="section-checklist" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="check-square"></i></span>
@@ -337,7 +337,7 @@
   </section>
 
   <!-- 3. ANGGARAN & KAS -->
-  <section id="section-finance" data-slot="card">
+  <section id="section-finance" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="wallet"></i></span>
@@ -371,7 +371,7 @@
   </section>
 
   <!-- 4. TABUNGAN BERSAMA -->
-  <section id="section-savings" data-slot="card">
+  <section id="section-savings" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="piggy-bank"></i></span>
@@ -405,7 +405,7 @@
   </section>
 
   <!-- 5. DIREKTORI VENDOR -->
-  <section id="section-vendors" data-slot="card">
+  <section id="section-vendors" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="store"></i></span>
@@ -439,7 +439,7 @@
   </section>
 
   <!-- 6. TAMU & KATERING -->
-  <section id="section-guests" data-slot="card">
+  <section id="section-guests" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="users"></i></span>
@@ -471,7 +471,7 @@
   </section>
 
   <!-- 7. BERKAS & SESERAHAN -->
-  <section id="section-docs" data-slot="card">
+  <section id="section-docs" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="file-check-2"></i></span>
@@ -499,7 +499,7 @@
   </section>
 
   <!-- 8. LOGISTIK HARI-H -->
-  <section id="section-ops" data-slot="card">
+  <section id="section-ops" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="settings-2"></i></span>
@@ -531,7 +531,7 @@
   </section>
 
   <!-- 9. PENGATURAN, UNDANGAN & PRIVASI -->
-  <section id="section-settings" data-slot="card">
+  <section id="section-settings" data-slot="card" data-sm-reveal>
     <div data-slot="card-header" class="has-border">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span class="guide-mod-icon"><i data-lucide="settings"></i></span>
