@@ -9,6 +9,8 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .notes-top {
@@ -78,6 +80,8 @@
     border-right: 1px solid var(--border);
     background: color-mix(in srgb, var(--background) 45%, var(--card));
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .notes-list-controls {
@@ -86,6 +90,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
   }
 
   .notes-search-wrap {
@@ -157,14 +162,19 @@
   .notes-list-scroll {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 8px;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
   }
 
   .notes-item {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     text-align: left;
     appearance: none;
     border: 1px solid transparent;
@@ -193,9 +203,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+    width: 100%;
   }
 
   .notes-item-title {
+    flex: 1;
+    min-width: 0;
     font-size: 0.86rem;
     font-weight: 650;
     color: var(--foreground);
@@ -221,6 +235,8 @@
   .notes-item-icons .is-eye { color: var(--primary); }
 
   .notes-item-snippet {
+    width: 100%;
+    min-width: 0;
     font-size: 0.78rem;
     color: var(--muted-foreground);
     white-space: nowrap;
@@ -236,6 +252,8 @@
     gap: 8px;
     font-size: 0.75rem;
     color: var(--muted-foreground);
+    min-width: 0;
+    width: 100%;
   }
 
   .notes-item-cat {
@@ -628,7 +646,7 @@
 
   @media (max-width: 900px) {
     .notes-frame {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       min-height: calc(100dvh - 220px);
       max-height: none;
     }
