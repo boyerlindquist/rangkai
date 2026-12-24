@@ -26,14 +26,14 @@
   <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}?v=22">
 
   <!-- Progressive Web App (Installable Lightweight Mobile App) -->
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#107A57" media="(prefers-color-scheme: light)">
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <meta name="theme-color" content="#F5F7F6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0F1413" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Rangkai">
-  <link rel="apple-touch-icon" href="{% static 'img/pwa/apple-touch-icon.png' %}?v=1">
+  <link rel="apple-touch-icon" href="{% static 'img/pwa/apple-touch-icon.png' %}?v=3">
 
   <!-- Theme Initialization & PWA Launch Splash Guard (Prevents flicker) -->
   <script>
@@ -1121,7 +1121,7 @@
         {% if user.is_authenticated and wedding %}
         <div id="rangkai-pwa-banner" class="rangkai-pwa-banner" role="region" aria-label="Install Aplikasi Rangkai">
           <div class="rangkai-pwa-banner-left">
-            <img src="{% static 'img/pwa/icon-192.png' %}?v=1" alt="Rangkai" width="30" height="30"
+            <img src="{% static 'img/pwa/icon-192.png' %}?v=3" alt="Rangkai" width="30" height="30"
               class="rangkai-pwa-banner-icon">
             <div class="rangkai-pwa-banner-copy">
               <strong>Pasang Rangkai di HP</strong>

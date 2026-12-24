@@ -256,8 +256,40 @@
         </div>
 
         {% if sankey_data_json and sankey_data_json != '[]' %}
+        <style>
+          .dash-sankey-mobile-hint {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.74rem;
+            color: var(--muted-foreground);
+            padding: 2px 2px 8px;
+            margin-bottom: 4px;
+            border-bottom: 1px dashed var(--border);
+          }
+          .dash-sankey-scroll {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+          }
+          @media (max-width: 720px) {
+            .dash-sankey-mobile-hint {
+              display: flex;
+            }
+          }
+        </style>
         <div style="width: 100%; padding-top: 6px; position: relative;">
-          <div id="sankey_chart" style="width: 100%; min-height: 260px;"></div>
+          <div class="dash-sankey-mobile-hint">
+            <i data-lucide="chevrons-right" style="width: 14px; height: 14px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Geser horizontal &rarr; untuk melihat seluruh alur anggaran</span>
+          </div>
+          <div id="dash-sankey-scroll" class="dash-sankey-scroll">
+            <div id="sankey_chart" style="width: 100%; min-height: 260px;"></div>
+          </div>
           <div id="dash-sankey-tip" class="dw-sankey-tip" role="tooltip" aria-hidden="true"></div>
         </div>
         {% else %}
@@ -712,8 +744,6 @@
       const container = document.getElementById('sankey_chart');
       if (!container || !rawLinks || rawLinks.length === 0) return;
 
-      const W = Math.max(340, Math.floor(container.clientWidth || container.parentElement.clientWidth || 680));
-      const compact = W < 540;
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       const primaryHex = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || (isDark ? '#22A87B' : '#107A57');
       const textMain = isDark ? '#F2F5F4' : '#11181C';
@@ -750,6 +780,14 @@
 
       const totalBudgetVal = layer1.reduce((acc, c) => acc + c.amount, 0) || 1;
       const hasCol2 = Object.keys(layer2ByCat).length > 0;
+
+      // Enforce clean minimum width so mobile scrolls horizontally instead of colliding labels
+      const scrollWrap = document.getElementById('dash-sankey-scroll') || container.parentElement;
+      const availW = Math.floor((scrollWrap && scrollWrap.clientWidth) || container.clientWidth || 680);
+      const minW = hasCol2 ? 660 : 480;
+      const W = Math.max(minW, availW);
+      const compact = false;
+      container.style.width = W + 'px';
 
       // Build Col 2 items strictly in Col 1 category order so channels never cross
       const col2Items = [];
@@ -942,7 +980,7 @@
         return `M ${sx} ${sy.toFixed(1)} C ${mx.toFixed(1)} ${sy.toFixed(1)}, ${mx.toFixed(1)} ${ty.toFixed(1)}, ${tx} ${ty.toFixed(1)} L ${tx} ${(ty + th).toFixed(1)} C ${mx.toFixed(1)} ${(ty + th).toFixed(1)}, ${mx.toFixed(1)} ${(sy + sh).toFixed(1)}, ${sx} ${(sy + sh).toFixed(1)} Z`;
       }
 
-      let svg = `<svg class="dw-sankey-svg bsk-sankey-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;">`;
+      let svg = `<svg class="dw-sankey-svg bsk-sankey-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;">`;
 
       // SVG Defs: Diagonal Hatch Pattern, Soft Shadows, and Left->Right Gradient-to-Transparent Ribbons
       svg += `<defs>` +

@@ -21,24 +21,24 @@ def pwa_manifest(request):
         'display': 'standalone',
         'orientation': 'portrait-primary',
         'background_color': '#F5F7F6',
-        'theme_color': '#107A57',
+        'theme_color': '#F5F7F6',
         'lang': 'id',
         'categories': ['lifestyle', 'productivity'],
         'icons': [
             {
-                'src': static('img/pwa/icon-192.png'),
+                'src': static('img/pwa/icon-192.png') + '?v=3',
                 'sizes': '192x192',
                 'type': 'image/png',
                 'purpose': 'any',
             },
             {
-                'src': static('img/pwa/icon-512.png'),
+                'src': static('img/pwa/icon-512.png') + '?v=3',
                 'sizes': '512x512',
                 'type': 'image/png',
                 'purpose': 'any',
             },
             {
-                'src': static('img/pwa/icon-maskable-512.png'),
+                'src': static('img/pwa/icon-maskable-512.png') + '?v=3',
                 'sizes': '512x512',
                 'type': 'image/png',
                 'purpose': 'maskable',
@@ -49,19 +49,19 @@ def pwa_manifest(request):
                 'name': 'Direktori Vendor',
                 'short_name': 'Direktori',
                 'url': '/vendors/directory/',
-                'icons': [{'src': static('img/pwa/icon-192.png'), 'sizes': '192x192', 'type': 'image/png'}],
+                'icons': [{'src': static('img/pwa/icon-192.png') + '?v=3', 'sizes': '192x192', 'type': 'image/png'}],
             },
             {
                 'name': 'Anggaran & Kas',
                 'short_name': 'Anggaran',
                 'url': '/budgets/',
-                'icons': [{'src': static('img/pwa/icon-192.png'), 'sizes': '192x192', 'type': 'image/png'}],
+                'icons': [{'src': static('img/pwa/icon-192.png') + '?v=3', 'sizes': '192x192', 'type': 'image/png'}],
             },
             {
                 'name': 'Daftar Tugas',
                 'short_name': 'Tugas',
                 'url': '/checklist/',
-                'icons': [{'src': static('img/pwa/icon-192.png'), 'sizes': '192x192', 'type': 'image/png'}],
+                'icons': [{'src': static('img/pwa/icon-192.png') + '?v=3', 'sizes': '192x192', 'type': 'image/png'}],
             },
         ],
     }
@@ -69,7 +69,7 @@ def pwa_manifest(request):
         json.dumps(manifest, ensure_ascii=False, indent=2),
         content_type='application/manifest+json; charset=utf-8',
     )
-    resp['Cache-Control'] = 'public, max-age=3600'
+    resp['Cache-Control'] = 'no-cache, must-revalidate'
     return resp
 
 
@@ -77,12 +77,12 @@ def pwa_service_worker(request):
     precache_urls = [
         '/offline/',
         static('img/logo.svg'),
-        static('img/pwa/icon-192.png'),
+        static('img/pwa/icon-192.png') + '?v=3',
     ]
     precache_json = json.dumps(precache_urls)
 
     sw_code = f"""/* Rangkai.click Lightweight PWA Service Worker (Multi-Tenant Safe) */
-const CACHE_VERSION = 'rangkai-static-v2';
+const CACHE_VERSION = 'rangkai-static-v3';
 const OFFLINE_URL = '/offline/';
 const PRECACHE_URLS = {precache_json};
 
