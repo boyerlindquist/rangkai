@@ -226,7 +226,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=123">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=125">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
@@ -933,11 +933,13 @@
             </button>
 
             <button type="button" id="rangkai-pwa-install-btn" data-slot="sidebar-menu-button"
-              style="display: none; color: var(--primary); font-weight: 600;"
-              onclick="window.RangkaiPWA && window.RangkaiPWA.install()" title="Install Rangkai di HP"
-              aria-label="Install Aplikasi Rangkai">
-              <i data-lucide="smartphone"></i>
-              <span class="ui-nav-label" style="flex: 1; text-align: left;">Install Aplikasi</span>
+              class="ui-pwa-install-btn"
+              style="display: none;"
+              @mouseenter="openRailTooltip('Install untuk Mobile', $el)" @mouseleave="closeRailTooltip()"
+              onclick="window.RangkaiPWA && window.RangkaiPWA.install()" title="Install untuk Mobile"
+              aria-label="Install untuk Mobile">
+              <i data-lucide="download" class="ui-pwa-install-svg" aria-hidden="true"></i>
+              <span class="ui-nav-label ui-pwa-install-label">Install untuk Mobile</span>
             </button>
           </div>
         </div>

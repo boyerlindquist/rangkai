@@ -411,6 +411,12 @@ def _build_checklist_context(wedding, assignee_filter='', include_guide=True, in
                 'total_count': len(annotated_items),
             })
 
+    current_phase_data = grouped_tasks.get(current_phase_key) if current_phase_key else None
+    current_phase_progress = current_phase_data['progress'] if current_phase_data else overall_progress
+    current_phase_range = current_phase_data['range_display'] if current_phase_data else ''
+    current_phase_done = current_phase_data['done'] if current_phase_data else 0
+    current_phase_total = current_phase_data['total'] if current_phase_data else 0
+
     return {
         'grouped_tasks': grouped_tasks,
         'phases': phases,
@@ -425,6 +431,10 @@ def _build_checklist_context(wedding, assignee_filter='', include_guide=True, in
         'days_remaining': days_remaining,
         'current_phase_key': current_phase_key,
         'current_phase_label': dict(phases).get(current_phase_key) if current_phase_key else None,
+        'current_phase_progress': current_phase_progress,
+        'current_phase_range': current_phase_range,
+        'current_phase_done': current_phase_done,
+        'current_phase_total': current_phase_total,
         'total_overdue_tasks': total_overdue_tasks,
         'all_overdue_tasks': all_overdue_tasks,
         'guide_catalog': guide_catalog,
@@ -1192,6 +1202,15 @@ def operations_hub(request):
     assets = list(AssetCustodian.objects.filter(wedding=wedding))
     critical_assets = [a for a in assets if a.asset_category == 'critical']
     equipment_assets = [a for a in assets if a.asset_category == 'equipment']
+    assets_total = len(assets)
+    assets_ready_count = sum(1 for a in assets if a.status != 'pending')
+    assets_ready_pct = round((assets_ready_count / assets_total) * 100) if assets_total else 0
+
+    rundown_time_span = ''
+    if rundown:
+        first_start = min(e.start_time for e in rundown)
+        last_end = max(e.end_time for e in rundown)
+        rundown_time_span = f"{first_start.strftime('%H:%M')} - {last_end.strftime('%H:%M')}"
 
     # Fabric entries (evaluate once)
     fabric_entries = list(FabricEntry.objects.filter(wedding=wedding))
@@ -1199,9 +1218,13 @@ def operations_hub(request):
 
     context = {
         'rundown': rundown,
+        'rundown_time_span': rundown_time_span,
         'sanity_warnings': sanity_warnings,
         'critical_assets': critical_assets,
         'equipment_assets': equipment_assets,
+        'assets_total': assets_total,
+        'assets_ready_count': assets_ready_count,
+        'assets_ready_pct': assets_ready_pct,
         'fabric_entries': fabric_entries,
         'fabric_totals': fabric_totals,
         'rundown_form': RundownEventForm(),

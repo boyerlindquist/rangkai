@@ -10407,7 +10407,7 @@ input.rangkai-consent-input:focus-visible {
   min-height: 0;
 }
 
-/* Tree connector container + zero-overlap crisp curved L-hooks aligned dead-center under folder icon */
+/* Tree connector container: ONE continuous integer-pixel trunk + seamless curved elbows (zero seams/overlap) */
 .ui-folder-tree {
   --ui-tree-line: #d6dbe0;
   position: relative;
@@ -10421,59 +10421,49 @@ input.rangkai-consent-input:focus-visible {
   --ui-tree-line: #282e33;
 }
 
+.ui-folder-tree::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 30px;
+  width: 1px;
+  background: var(--ui-tree-line);
+  pointer-events: none;
+}
+
 .ui-folder-tree.is-popover {
   padding: 6px 6px 6px 28px;
+}
+
+.ui-folder-tree.is-popover::before {
+  left: 15px;
+  top: 4px;
+  bottom: 30px;
 }
 
 .ui-folder-node {
   position: relative;
 }
 
-/* Curved L-branch from top of node down to vertical center (17px), dead-center under 16px folder icon (x=19.5px) */
+/* Smooth curved L-elbow joining cleanly onto the single continuous trunk at exact integer x=19px */
 .ui-folder-node::before {
   content: "";
   position: absolute;
-  left: -14.5px;
-  top: 0;
+  left: -15px;
+  top: 10px;
   width: 11px;
-  height: 17px;
+  height: 8px;
   box-sizing: border-box;
-  border-left: 1.25px solid var(--ui-tree-line);
-  border-bottom: 1.25px solid var(--ui-tree-line);
-  border-bottom-left-radius: 8px;
+  border-left: 1px solid var(--ui-tree-line);
+  border-bottom: 1px solid var(--ui-tree-line);
+  border-bottom-left-radius: 7px;
   pointer-events: none;
 }
 
 .ui-folder-tree.is-popover .ui-folder-node::before {
   left: -13px;
   width: 10px;
-}
-
-/* First child rises cleanly 2px without touching the parent icon */
-.ui-folder-node:first-child::before {
-  top: -2px;
-  height: 19px;
-}
-
-.ui-folder-tree.is-popover .ui-folder-node:first-child::before {
-  top: 0;
-  height: 17px;
-}
-
-/* Straight vertical trunk continuation ONLY below curve tangent (9px -> bottom gap), zero overlap */
-.ui-folder-node:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: -14.5px;
-  top: 9px;
-  bottom: -2px;
-  width: 1.25px;
-  background: var(--ui-tree-line);
-  pointer-events: none;
-}
-
-.ui-folder-tree.is-popover .ui-folder-node:not(:last-child)::after {
-  left: -13px;
 }
 
 /* Override legacy main.css (.sidebar-nav a / a.active border-left & padding bleed) with explicit specificity */
@@ -10690,6 +10680,297 @@ input.rangkai-consent-input:focus-visible {
     transition: none !important;
   }
 }
+
+/* Ringkasan P2/P3: Mobile compact phase pill (no ellipsis), >=12px hero badge, & KPI 4 10-step savings blocks */
+.bento-page[data-sm-dashboard="1"] .dw-kpi-hero .dw-hero-badge {
+  font-size: 0.75rem;
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-blocks {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3.5px;
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-block {
+  height: 9px;
+  border-radius: 4px;
+  background: var(--secondary);
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-block.is-on {
+  background: var(--primary);
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-split-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-sav-detail-link {
+  color: var(--primary);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .bento-page[data-sm-dashboard="1"] .dw-sav-subrow {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+  .bento-page[data-sm-dashboard="1"] .dw-sav-split-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 6px;
+    row-gap: 1px;
+  }
+  .bento-page[data-sm-dashboard="1"] .dw-sav-sep {
+    display: none;
+  }
+  .bento-page[data-sm-dashboard="1"] .dw-sav-pair {
+    white-space: nowrap;
+  }
+}
+
+.bento-page[data-sm-dashboard="1"] .dw-phase-label-compact {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .bento-page[data-sm-dashboard="1"] .dw-phase-label-full {
+    display: none;
+  }
+  .bento-page[data-sm-dashboard="1"] .dw-phase-label-compact {
+    display: inline;
+  }
+}
+
+/* Dynamic N-Phase Enlarged Curved Pill-Arc Gauge & Informative Phase Detail Card (Opsi C4) */
+.dw-phase-gauge-wrap {
+  width: 100%;
+  max-width: 308px;
+  height: auto;
+  aspect-ratio: 300 / 162;
+}
+
+.dw-phase-gauge-wrap .bento-gauge-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.dw-phase-gauge-wrap .bento-gauge-center {
+  pointer-events: none;
+}
+
+.dw-phase-gauge-pct {
+  font-size: 2.3rem !important;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.dw-phase-arc-group {
+  cursor: pointer;
+  outline: none;
+}
+
+.dw-phase-arc-halo {
+  stroke-opacity: 0;
+  transition: stroke-opacity 200ms ease;
+}
+
+.dw-phase-arc-group:hover .dw-phase-arc-halo,
+.dw-phase-arc-group:focus-visible .dw-phase-arc-halo,
+.dw-phase-arc-group.is-selected .dw-phase-arc-halo {
+  stroke-opacity: 0.19;
+}
+
+.dw-phase-arc-track {
+  transition: opacity 180ms ease;
+}
+
+.dw-phase-arc-group:hover .dw-phase-arc-track {
+  opacity: 0.85;
+}
+
+.dw-phase-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 2px 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dw-phase-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dw-phase-detail-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dw-phase-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--secondary);
+  border: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.dw-phase-status-pill.is-live {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dw-phase-range {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.dw-phase-detail-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.dw-phase-detail-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.dw-phase-detail-stats strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.dw-phase-stat-sep {
+  opacity: 0.5;
+}
+
+.dw-phase-total-lbl {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+
+.dw-phase-detail-next {
+  padding-top: 4px;
+  border: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-phase-detail-next strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+/* Solid Theme Sidebar Install untuk Mobile Button (No Outline, White Download Icon) */
+.sidebar-nav button.ui-pwa-install-btn {
+  margin-top: 6px;
+  height: 38px !important;
+  min-height: 38px;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  background: var(--primary-gradient, var(--primary)) !important;
+  border: 0 !important;
+  outline: none !important;
+  color: #ffffff !important;
+  box-shadow: var(--primary-shadow, 0 4px 12px -4px color-mix(in srgb, var(--primary) 45%, transparent)) !important;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.81rem;
+  font-weight: 650;
+  transition: filter 150ms ease, box-shadow 150ms ease, transform 110ms ease;
+}
+
+.sidebar-nav button.ui-pwa-install-btn:hover {
+  filter: brightness(1.05);
+  box-shadow: var(--primary-shadow-hover, 0 6px 16px -4px color-mix(in srgb, var(--primary) 52%, transparent)) !important;
+}
+
+.sidebar-nav button.ui-pwa-install-btn:active {
+  transform: scale(0.98);
+}
+
+.sidebar-nav button.ui-pwa-install-btn svg,
+.sidebar-nav button.ui-pwa-install-btn .ui-pwa-install-svg {
+  width: 15px !important;
+  height: 15px !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  flex-shrink: 0;
+}
+
+.ui-pwa-install-label {
+  color: #ffffff !important;
+  font-weight: 650;
+  text-align: left;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed icon rail support */
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-nav button.ui-pwa-install-btn,
+[data-sidebar-rail="true"] .sidebar-nav button.ui-pwa-install-btn,
+.is-rail .sidebar-nav button.ui-pwa-install-btn {
+  padding: 0 !important;
+  min-height: 36px;
+  height: 36px !important;
+  width: 36px;
+  justify-content: center;
+  margin-inline: auto;
+  border-radius: 10px !important;
+}
+
+
+
+
 
 
 

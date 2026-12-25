@@ -1686,6 +1686,7 @@ def wo_portal_view(request):
     projects = []
     archived_projects = []
     nearest_days = None
+    nearest_wedding = None
     for w in weddings_list:
         total_tasks, done_tasks = task_counts_map.get(w.pk, (0, 0))
         progress = round((done_tasks / total_tasks) * 100) if total_tasks else 0
@@ -1698,6 +1699,7 @@ def wo_portal_view(request):
         days = w.days_remaining
         if w.status == 'active' and days is not None and not w.days_since_wedding and (nearest_days is None or days < nearest_days):
             nearest_days = days
+            nearest_wedding = w
 
         item = {
             'wedding': w,
@@ -1722,6 +1724,7 @@ def wo_portal_view(request):
         'archived_projects': archived_projects,
         'active_count': len(projects),
         'nearest_days': nearest_days,
+        'nearest_wedding': nearest_wedding,
         'create_form': WOProjectCreateForm(),
         'branding_form': WOBrandingForm(instance=profile),
         'brand_accent_swatches': WO_ACCENT_SWATCHES,
@@ -2740,12 +2743,13 @@ def dashboard_view(request):
     if days_before_today is not None:
         current_phase = next((p for p in phase_objs if p.contains_days_before(days_before_today)), None)
 
-    # Phase breakdown for heatmap pill matrix & phase progress strip
+    # Phase breakdown for dynamic N-phase Readiness Gauge + Fokus Persiapan 5-phase strip
     tasks_by_phase = {}
     for t in all_wedding_tasks:
         tasks_by_phase.setdefault(t.phase, []).append(t)
     phase_meta_by_key = {}
     phase_matrix = []
+    gauge_phases = []
     for idx_p, ph in enumerate(phase_objs):
         phase_meta_by_key[ph.key] = {
             'rank': idx_p,
@@ -2753,11 +2757,32 @@ def dashboard_view(request):
             'label': ph.label,
             'obj': ph,
         }
+        p_tasks = tasks_by_phase.get(ph.key, [])
+        p_tot = len(p_tasks)
+        p_done = sum(1 for t in p_tasks if t.status == 'done')
+        p_in_prog = sum(1 for t in p_tasks if t.status == 'in_progress')
+        p_rem = max(0, p_tot - p_done)
+        p_pct = round((p_done / p_tot) * 100) if p_tot else 0
+        is_curr_ph = bool(current_phase and current_phase.pk == ph.pk)
+        next_t = next((t for t in p_tasks if t.status == 'in_progress'), None) or next((t for t in p_tasks if t.status != 'done'), None)
+        clean_title = ph.label.split(':', 1)[1].strip() if ':' in ph.label else ph.label
+        gauge_phases.append({
+            'num': idx_p + 1,
+            'code': f"F{idx_p + 1}",
+            'key': ph.key,
+            'short_label': f"Fase {idx_p + 1}",
+            'label': ph.label,
+            'clean_title': clean_title,
+            'range_display': getattr(ph, 'range_display', '') or '',
+            'done': p_done,
+            'in_progress': p_in_prog,
+            'remaining': p_rem,
+            'total': p_tot,
+            'pct': p_pct,
+            'is_current': is_curr_ph,
+            'next_task': next_t.title if next_t else '',
+        })
         if idx_p < 5:
-            p_tasks = tasks_by_phase.get(ph.key, [])
-            p_tot = len(p_tasks)
-            p_done = sum(1 for t in p_tasks if t.status == 'done')
-            p_pct = round((p_done / p_tot) * 100) if p_tot else 0
             filled_cells = round((p_pct / 100) * 10)
             cells = [i < filled_cells for i in range(10)]
             phase_matrix.append({
@@ -2768,9 +2793,16 @@ def dashboard_view(request):
                 'done': p_done,
                 'total': p_tot,
                 'pct': p_pct,
-                'is_current': bool(current_phase and current_phase.pk == ph.pk),
+                'is_current': is_curr_ph,
                 'cells': cells,
             })
+
+    active_gauge_phase = (
+        next((gp for gp in gauge_phases if gp['is_current']), None)
+        or next((gp for gp in gauge_phases if gp['remaining'] > 0), None)
+        or (gauge_phases[0] if gauge_phases else None)
+    )
+    gauge_phases_json = json.dumps(gauge_phases)
 
     done_count = sum(1 for t in all_wedding_tasks if t.status == 'done')
     in_progress_count = sum(1 for t in all_wedding_tasks if t.status == 'in_progress')
@@ -2855,9 +2887,76 @@ def dashboard_view(request):
         for m in WeddingMembership.objects.filter(wedding=wedding).select_related('user')[:4]
     ]
 
+    # Compact phase label for narrow mobile KPI hero pill (prevents truncation on 390px)
+    current_phase_short = ''
+    if current_phase:
+        pm_cur = phase_meta_by_key.get(current_phase.key)
+        short_prefix = pm_cur['short'] if pm_cur else 'Fase'
+        lbl_parts = current_phase.label.split(':', 1)
+        if len(lbl_parts) == 2:
+            short_topic = lbl_parts[1].split('&')[0].split('/')[0].strip()
+            first_word = short_topic.split()[0] if short_topic else ''
+            current_phase_short = f"{short_prefix} · {first_word}" if first_word else short_prefix
+        else:
+            current_phase_short = current_phase.label[:15]
+
+    # Joint Savings summary for KPI 4 (10-Step Milestone Blocks + Contributor Split)
+    from finances.models import SavingsGoal, SavingsDeposit
+    savings_goal = SavingsGoal.objects.filter(wedding=wedding).first()
+    savings_saved = int(savings_goal.total_saved) if savings_goal else 0
+    savings_target = int(savings_goal.target_amount) if (savings_goal and savings_goal.target_amount > 0) else 0
+    if savings_target == 0 and savings_saved > 0 and wedding.total_budget and wedding.total_budget > 0:
+        savings_target = int(wedding.total_budget)
+    savings_pct = min(100, round((savings_saved / savings_target) * 100)) if savings_target > 0 else 0
+    savings_remaining = max(0, savings_target - savings_saved) if savings_target > 0 else 0
+    has_savings_kpi = bool(savings_target > 0 or savings_saved > 0)
+
+    def _fmt_short_rp(val):
+        val = float(val or 0)
+        if val >= 1_000_000_000:
+            return f"{val / 1_000_000_000:.1f} M".replace('.0 M', ' M').replace('.', ',')
+        if val >= 1_000_000:
+            return f"{val / 1_000_000:.1f} jt".replace('.0 jt', ' jt').replace('.', ',')
+        if val >= 1_000:
+            return f"{round(val / 1_000)} rb"
+        return str(int(val))
+
+    filled_exact = savings_pct / 10.0
+    full_blocks = int(filled_exact)
+    has_partial_block = (filled_exact - full_blocks) >= 0.25 and full_blocks < 10
+    savings_blocks = []
+    for idx_b in range(10):
+        if idx_b < full_blocks:
+            op = round(0.62 + (idx_b / max(1, full_blocks)) * 0.38, 2)
+            savings_blocks.append({'is_on': True, 'opacity': op})
+        elif idx_b == full_blocks and has_partial_block:
+            savings_blocks.append({'is_on': True, 'opacity': 0.35})
+        else:
+            savings_blocks.append({'is_on': False, 'opacity': 1})
+
+    savings_split = []
+    if savings_goal:
+        dep_totals = {}
+        for dep_row in SavingsDeposit.objects.filter(goal=savings_goal).values('depositor').annotate(total=Sum('amount')):
+            dep_name = (dep_row['depositor'] or 'Bersama').strip() or 'Bersama'
+            dep_totals[dep_name] = dep_totals.get(dep_name, 0) + int(dep_row['total'] or 0)
+        # Prefer Pria & Wanita order when both exist; otherwise top 2 depositors
+        if 'Pria' in dep_totals and 'Wanita' in dep_totals:
+            ordered_deps = [('Pria', dep_totals['Pria']), ('Wanita', dep_totals['Wanita'])]
+        else:
+            ordered_deps = sorted(dep_totals.items(), key=lambda kv: kv[1], reverse=True)[:2]
+        if len(ordered_deps) >= 2 or (len(ordered_deps) == 1 and ordered_deps[0][0] in ('Pria', 'Wanita')):
+            for d_name, d_amt in ordered_deps:
+                short_dep = d_name if len(d_name) <= 10 else (d_name[:9] + '.')
+                savings_split.append({'label': short_dep, 'short_val': _fmt_short_rp(d_amt)})
+
+    overdue_tasks_count = sum(1 for _, t in scored_focus if getattr(t, 'focus_is_overdue', False))
+    critical_tasks_count = sum(1 for _, t in scored_focus if getattr(t, 'is_critical', False))
+
     context = {
         'days_remaining': days_remaining,
         'current_phase': current_phase,
+        'current_phase_short': current_phase_short,
         'budget_remaining': budget_remaining,
         'total_actual': total_actual,
         'total_paid': total_paid,
@@ -2869,11 +2968,23 @@ def dashboard_view(request):
         'guest_stats': guest_stats,
         'rsvp_pct': rsvp_pct,
         'phase_matrix': phase_matrix,
+        'gauge_phases': gauge_phases,
+        'gauge_phases_json': gauge_phases_json,
+        'active_gauge_phase': active_gauge_phase,
         'task_stats': task_stats,
         'task_progress': task_progress,
         'overdue_items': overdue_items,
         'active_tasks': active_tasks,
         'member_initials': member_initials,
+        'savings_saved': savings_saved,
+        'savings_target': savings_target,
+        'savings_pct': savings_pct,
+        'savings_remaining': savings_remaining,
+        'has_savings_kpi': has_savings_kpi,
+        'savings_blocks': savings_blocks,
+        'savings_split': savings_split,
+        'overdue_tasks_count': overdue_tasks_count,
+        'critical_tasks_count': critical_tasks_count,
     }
     return render(request, 'core/dashboard.html', context)
 

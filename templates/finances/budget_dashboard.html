@@ -429,29 +429,26 @@ window.sankeyStudio = function() {
 
   <!-- 1. Row 1: 4 Expressive Tactile Bento KPI Widgets (Solid -> Hatched -> Solid -> Hatched) -->
   <section class="bento-kpi-grid" id="guide-budget-summary" aria-label="Ringkasan anggaran dan arus kas">
-    <!-- KPI 1: Dana Terkumpul (Solid Theme Hero Card + Floating Kelola Pill) -->
-    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="45">
-      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-        <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
-        <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
-      </svg>
-      <div class="bento-kpi-top" style="position:relative;z-index:2;">
+    <!-- KPI 1: Dana Terkumpul (Solid Theme Radial-Ring Card) -->
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="45">
+      <div class="dw-kpi-dark-left">
         <span class="bento-kpi-label">Dana Terkumpul</span>
-        <span class="dw-hero-badge tabular-nums" data-sm-count="{{ saved_vs_need_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="95" data-sm-dur="480">{{ saved_vs_need_pct }}%</span>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.02rem, 1.38vw, 1.28rem); white-space: nowrap;" data-sm-count="{{ total_saved|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="85" data-sm-dur="560">Rp {{ total_saved|intcomma }}</span>
+        </div>
+        <a href="{% url 'finances:savings_tracker' %}"
+           hx-get="{% url 'finances:savings_tracker' %}"
+           hx-target=".main-content"
+           hx-select=".main-content"
+           hx-swap="outerHTML show:top"
+           hx-push-url="true"
+           class="bento-kpi-sub tabular-nums"
+           style="display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-weight:600;">
+          <span>Rate Rp {{ monthly_saving_rate|intcomma }}/bln</span>
+          <i data-lucide="arrow-up-right" style="width:13px;height:13px;flex-shrink:0;"></i>
+        </a>
       </div>
-      <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
-        <span class="bento-kpi-val tabular-nums" style="font-size:1.48rem;" data-sm-count="{{ total_saved|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="85" data-sm-dur="560">Rp {{ total_saved|intcomma }}</span>
-      </div>
-      <a href="{% url 'finances:savings_tracker' %}"
-         hx-get="{% url 'finances:savings_tracker' %}"
-         hx-target=".main-content"
-         hx-select=".main-content"
-         hx-swap="outerHTML show:top"
-         hx-push-url="true"
-         class="dw-hero-pill-link">
-        <span class="tabular-nums">Rate Rp {{ monthly_saving_rate|intcomma }}/bln</span>
-        <i data-lucide="arrow-up-right" style="width:14px;height:14px;flex-shrink:0;color:var(--primary);"></i>
-      </a>
+      {% include "partials/dw_radial_ring.html" with pct=saved_vs_need_pct|floatformat:"0"|default:0 %}
     </div>
 
     <!-- KPI 2: Sisa Kas (Crisp White + Hatched Bar) -->
@@ -492,13 +489,13 @@ window.sankeyStudio = function() {
           <i data-lucide="pencil" style="width:12px;height:12px;"></i> Ubah
         </button>
       </div>
-      <div x-show="!editingTotalBudget" style="position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;">
-        <div class="bento-kpi-num-row">
+      <div x-show="!editingTotalBudget" style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+        <div class="bento-kpi-num-row" style="margin-top: 2px;">
           <span class="bento-kpi-val tabular-nums" style="cursor:pointer;font-size:1.48rem;" data-sm-count="{{ total_allocated|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="165" data-sm-dur="560" @click="editingTotalBudget = true" title="Klik untuk mengubah Target Total Anggaran">
             Rp {{ total_allocated|intcomma }}
           </span>
         </div>
-        <div class="dw-hero-static-pill tabular-nums">
+        <div class="dw-hero-static-pill tabular-nums" style="margin-top: 4px; padding: 6px 10px; line-height: 1.35;">
           {% if is_over_allocated %}
             <span>Pagu Rp {{ total_cat_planned|intcomma }} (+{{ over_allocated_pct }}%)</span>
           {% else %}
@@ -531,7 +528,7 @@ window.sankeyStudio = function() {
       </form>
     </div>
 
-    <!-- KPI 4: Kekurangan Dana (Crisp White + Hatched Bar) -->
+    <!-- KPI 4: Kekurangan Dana (Crisp White + Runway Status, No Duplicate Hatched Bar) -->
     <div class="bento-kpi" data-sm-reveal data-sm-stagger="195" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kekurangan Dana</span>
@@ -547,9 +544,6 @@ window.sankeyStudio = function() {
         </span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" data-sm-width="{% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}" style="width: {% if shortfall_from_saved == 0 %}100{% else %}{{ saved_vs_need_pct|default:0 }}{% endif %}%;"></div>
-        </div>
         <div class="bento-kpi-sub tabular-nums">
           {% if shortfall_from_saved == 0 and effective_total_need > 0 %}
             Seluruh rencana anggaran tertutup tabungan.
@@ -658,36 +652,9 @@ window.sankeyStudio = function() {
           Kategori Pagu
           <span class="bento-card-count">{{ categories|length }}</span>
         </h2>
-        <button type="button"
-                data-slot="button"
-                data-variant="ghost"
-                data-size="icon-sm"
-                @click="openAddCategory()"
-                title="Tambah Kategori Baru"
-                aria-label="Tambah Kategori Baru">
-          <i data-lucide="plus"></i>
-        </button>
       </div>
 
       <div class="bento-budget-rail-list" data-sm-cascade=".bg-cat-item" data-sm-cascade-delay="220">
-        <!-- Static Target Source Item -->
-        <button type="button"
-                class="bg-cat-item"
-                :class="{ 'is-active': mode === 'target' }"
-                @click="openTarget()">
-          <span class="bg-cat-item-top">
-            <span class="bg-cat-item-left">
-              <span class="bg-cat-item-icon"><i data-lucide="piggy-bank"></i></span>
-              <span class="bg-cat-item-name">Total Tabungan (Target)</span>
-            </span>
-            <span class="bento-delta is-neutral">Sumber</span>
-          </span>
-          <span class="bg-cat-item-meta">
-            <strong>Rp {{ total_allocated|intcomma }}</strong>
-            <span>Ubah target</span>
-          </span>
-        </button>
-
         {% if unused_budget_amount > 0 %}
         <button type="button"
                 class="bg-cat-item"
@@ -706,9 +673,8 @@ window.sankeyStudio = function() {
             <span style="color: var(--primary); font-weight: 600;">Alokasikan &rarr;</span>
           </span>
         </button>
-        {% endif %}
-
         <div class="bg-cat-divider" role="separator"></div>
+        {% endif %}
 
         <!-- Category Items -->
         {% for cat in categories %}
@@ -758,15 +724,6 @@ window.sankeyStudio = function() {
       <div class="bento-budget-stage-bar">
         <div x-show="mode === 'sankey'" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           <h2 class="bento-card-title">Alur Distribusi Anggaran</h2>
-          {% if unused_budget_amount > 0 %}
-          <button type="button"
-                  class="bento-delta is-warn"
-                  @click="openUnused()"
-                  style="cursor: pointer; border: 0;"
-                  title="Klik untuk mengalokasikan sisa pagu yang belum terpakai">
-            Unused Rp {{ unused_budget_amount|intcomma }}
-          </button>
-          {% endif %}
         </div>
 
         <div x-show="mode !== 'sankey'" x-cloak style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">

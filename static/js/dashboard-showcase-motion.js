@@ -122,9 +122,8 @@
       });
     });
 
-    // 1b. Hatched Budget Progress Bar
-    var hatchFill = root.querySelector('.dw-hatch-fill[data-sm-width]');
-    if (hatchFill) {
+    // 1b. Hatched Progress Bars (Realisasi Anggaran + Tabungan Bersama KPI)
+    root.querySelectorAll('.dw-hatch-fill[data-sm-width]').forEach(function (hatchFill, hIdx) {
       var targetW = parseFloat(hatchFill.getAttribute('data-sm-width')) || 0;
       if (reduced) {
         hatchFill.style.width = targetW + '%';
@@ -132,7 +131,7 @@
         hatchFill.style.transition = 'none';
         hatchFill.style.width = '0%';
         jobs.push({
-          start: 140,
+          start: 140 + hIdx * 80,
           dur: 560,
           update: function (u) {
             hatchFill.style.width = (targetW * easeQuintic(u)).toFixed(2) + '%';
@@ -143,7 +142,7 @@
           }
         });
       }
-    }
+    });
 
     // 1c. KPI 3 Solid Emerald Radial RSVP Arc & 12 perimeter dots
     var rsvpArc = root.querySelector('.dw-rsvp-arc');
@@ -209,7 +208,54 @@
       });
     }
 
-    // 1e. 11-Segment Kesiapan Pernikahan Arc Gauge sequential ignite
+    // 1d-b. KPI 4 10-Step Savings Milestone Blocks sequential ignite
+    var savBlocks = root.querySelectorAll('.dw-sav-block.is-on');
+    if (savBlocks.length && !reduced) {
+      savBlocks.forEach(function (blk, idx) {
+        var targetOp = blk.style.opacity || '1';
+        blk.style.opacity = '0.12';
+        blk.style.transform = 'scaleY(0.55)';
+        blk.style.transition = 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+        jobs.push({
+          start: 220 + idx * 32,
+          dur: 16,
+          update: function () {},
+          finish: function () {
+            blk.style.opacity = targetOp;
+            blk.style.transform = 'scaleY(1)';
+          }
+        });
+      });
+    }
+
+    // 1e. Dynamic N-Phase Curved Pill-Arc Gauge sequential stroke draw (Opsi C4)
+    var arcFills = root.querySelectorAll('.dw-gauge-arc-fill[data-arc-len]');
+    if (arcFills.length) {
+      arcFills.forEach(function (arc, idx) {
+        var len = parseFloat(arc.getAttribute('data-arc-len')) || 60;
+        if (reduced) {
+          arc.removeAttribute('stroke-dasharray');
+          arc.removeAttribute('stroke-dashoffset');
+          return;
+        }
+        arc.setAttribute('stroke-dasharray', len.toFixed(2));
+        arc.setAttribute('stroke-dashoffset', len.toFixed(2));
+        jobs.push({
+          start: 260 + idx * 75,
+          dur: 460,
+          update: function (u) {
+            var rem = len * (1 - easeQuintic(u));
+            arc.setAttribute('stroke-dashoffset', rem.toFixed(2));
+          },
+          finish: function () {
+            arc.removeAttribute('stroke-dasharray');
+            arc.removeAttribute('stroke-dashoffset');
+          }
+        });
+      });
+    }
+
+    // Legacy fallback if 11-segment gauge is ever present
     var gaugeSegs = root.querySelectorAll('.dw-gauge-seg[data-active="1"]');
     if (gaugeSegs.length) {
       if (reduced) {
@@ -696,6 +742,24 @@
     document.body.addEventListener('htmx:afterSwap', function () {
       mount();
     });
+
+    // Rollback optimistic checkbox visual if HTMX toggle fails on poor network
+    function rollbackOptimisticCheckbox(evt) {
+      var elt = evt.detail && evt.detail.elt;
+      if (!elt || !elt.matches || !elt.matches('[data-slot="checkbox"][data-orig-state]')) return;
+      elt.setAttribute('data-state', elt.getAttribute('data-orig-state') || 'unchecked');
+      if (elt.dataset && typeof elt.dataset.prevHtml === 'string') {
+        elt.innerHTML = elt.dataset.prevHtml;
+      }
+      var row = elt.closest('.bento-row');
+      if (row) {
+        row.style.opacity = '';
+        var title = row.querySelector('.arch-row-title');
+        if (title) title.style.textDecoration = '';
+      }
+    }
+    document.body.addEventListener('htmx:responseError', rollbackOptimisticCheckbox);
+    document.body.addEventListener('htmx:sendError', rollbackOptimisticCheckbox);
   }
 
   window.RangkaiDashMotion = {

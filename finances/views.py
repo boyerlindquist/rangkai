@@ -886,12 +886,15 @@ def savings_tracker_view(request):
     default_bulk_start = f'{default_start_y:04d}-{default_start_m0 + 1:02d}'
     default_bulk_end = f'{today.year:04d}-{today.month:02d}'
 
+    remaining_percentage = max(0, 100 - round(progress_percentage)) if goal.target_amount > 0 else 0
+
     context = {
         'goal': goal,
         'deposits': deposits_desc,
         'goal_form': SavingsGoalForm(instance=goal),
         'deposit_form': SavingsDepositForm(),
         'progress_percentage': progress_percentage,
+        'remaining_percentage': remaining_percentage,
         'estimated_months': estimated_months,
         'estimated_completion_date': estimated_completion_date,
         'chart_data_json': json.dumps(chart_data),

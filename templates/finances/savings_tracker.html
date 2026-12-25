@@ -641,9 +641,6 @@
   <header class="bento-head" id="guide-savings" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">Tabungan Bersama</h1>
-      <span class="bento-pill-meta tabular-nums">
-        <strong>{{ progress_percentage|floatformat:'0' }}%</strong> tercapai dari target
-      </span>
     </div>
     <div class="bento-actions hide-on-mobile">
       <a href="{% url 'finances:dashboard' %}"
@@ -674,16 +671,16 @@
     <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Target</span>
-        <span class="dw-pill-ink tabular-nums" data-sm-count="{{ progress_percentage|floatformat:'0'|default:0 }}" data-sm-fmt="pct" data-sm-delay="130" data-sm-dur="480">{{ progress_percentage|floatformat:'0' }}%</span>
+        <span class="dw-pill-ink tabular-nums">{{ remaining_percentage }}% lagi</span>
       </div>
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums" style="font-size:1.45rem;" data-sm-count="{{ goal.remaining|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="125" data-sm-dur="560">Rp {{ goal.remaining|intcomma }}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        <div class="dw-hatch-track">
-          <div class="dw-hatch-fill" data-sm-width="{{ progress_percentage|floatformat:'0'|default:0 }}" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
+        <div class="dw-hatch-track" aria-label="Sisa target {{ remaining_percentage }} persen">
+          <div class="dw-hatch-fill" data-sm-width="{{ remaining_percentage|default:0 }}" style="width: {{ remaining_percentage }}%;"></div>
         </div>
-        <div class="bento-kpi-sub">perlu dikumpulkan</div>
+        <div class="bento-kpi-sub">perlu dikumpulkan lagi</div>
       </div>
     </div>
 
@@ -748,7 +745,6 @@
     <div data-slot="card-header" class="has-border" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         <div data-slot="card-title">Akumulasi &amp; Riwayat Tabungan</div>
-        <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ deposits|length }} Setoran</span>
         {% for dep, total_amt in chart_data.depositor_totals.items %}
         <span data-slot="badge" data-variant="outline" class="tabular-nums">{{ dep }}: Rp {{ total_amt|intcomma }}</span>
         {% endfor %}
@@ -1055,47 +1051,20 @@
     </div>
 
     <!-- 3. Side-by-Side Fixed-Height Split: Smooth Gradient Chart (Left) + Scrollable Ledger (Right) -->
+    {% if deposits %}
     <div class="sv-workspace-split" :class="{ 'is-table-only': !showChart }">
       <!-- Left Pane: Cumulative Savings Smooth Area Chart -->
       <div id="guide-savings-chart" class="sv-chart-pane" x-show="showChart">
         <div class="sv-chart-head">
           <div class="sv-chart-head-row">
-            <div>
-              <div class="sv-chart-title">Kurva Akumulasi Tabungan</div>
-              <div class="sv-chart-sub tabular-nums">
-                Menuju target Rp {{ goal.target_amount|intcomma }}
-              </div>
-            </div>
-            <span class="sv-chart-pct-pill tabular-nums">
-              {{ progress_percentage|floatformat:'1' }}% tercapai
-            </span>
-          </div>
-          <div class="dw-hatch-track" style="height: 5px; margin-top: 0;" aria-label="Progres tabungan {{ progress_percentage|floatformat:'0' }} persen">
-            <div class="dw-hatch-fill" data-sm-width="{{ progress_percentage|floatformat:'0'|default:0 }}" style="width: {{ progress_percentage|floatformat:'0' }}%;"></div>
+            <div class="sv-chart-title">Kurva Akumulasi Tabungan</div>
+            <span class="sv-chart-sub tabular-nums">Perbandingan per penyetor</span>
           </div>
         </div>
 
-        {% if chart_data.has_data %}
         <div class="sv-chart-canvas-wrap">
           <canvas id="savingsCumulativeChart"></canvas>
         </div>
-        {% else %}
-        <div data-slot="empty" style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20px;">
-          <div data-slot="empty-icon"><i data-lucide="trending-up"></i></div>
-          <div data-slot="empty-title">Belum ada data grafik akumulasi</div>
-          <p data-slot="empty-description">Grafik akan otomatis terbentuk saat setoran dicatat. Sudah nabung rutin sebelumnya? Pakai <strong>Input Rutin</strong> untuk memasukkan beberapa bulan sekaligus.</p>
-          <div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px;">
-            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showBulkDeposit = true; showAddDeposit = false; showGoalForm = false;">
-              <i data-lucide="calendar-range"></i>
-              <span>Input Rutin Banyak Bulan</span>
-            </button>
-            <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showAddDeposit = true; showBulkDeposit = false; showGoalForm = false;">
-              <i data-lucide="plus"></i>
-              <span>Catat Setoran</span>
-            </button>
-          </div>
-        </div>
-        {% endif %}
       </div>
 
       <!-- Right Pane: Fixed-Height Scrollable Deposit History Ledger -->
@@ -1175,23 +1144,28 @@
                 </td>
               </tr>
             </tbody>
-            {% empty %}
-            <tbody>
-              <tr>
-                <td colspan="4" style="padding: 0;">
-                  <div data-slot="empty" style="min-height: 320px; display: flex; flex-direction: column; justify-content: center;">
-                    <div data-slot="empty-icon"><i data-lucide="piggy-bank"></i></div>
-                    <div data-slot="empty-title">Belum ada riwayat setoran</div>
-                    <p data-slot="empty-description">Catat setoran satuan atau gunakan <strong>Input Rutin</strong> untuk memasukkan beberapa bulan sekaligus.</p>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
             {% endfor %}
           </table>
         </div>
       </div>
     </div>
+    {% else %}
+    <div id="guide-savings-chart" data-slot="empty" style="padding: 44px 20px;">
+      <div data-slot="empty-icon"><i data-lucide="piggy-bank"></i></div>
+      <div data-slot="empty-title">Belum ada riwayat setoran</div>
+      <p data-slot="empty-description">Catat setoran satuan atau gunakan <strong>Input Rutin</strong> untuk memasukkan beberapa bulan sekaligus. Grafik akumulasi akan terbentuk otomatis.</p>
+      <div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showBulkDeposit = true; showAddDeposit = false; showGoalForm = false;">
+          <i data-lucide="calendar-range"></i>
+          <span>Input Rutin Banyak Bulan</span>
+        </button>
+        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="showAddDeposit = true; showBulkDeposit = false; showGoalForm = false;">
+          <i data-lucide="plus"></i>
+          <span>Catat Setoran</span>
+        </button>
+      </div>
+    </div>
+    {% endif %}
   </section>
   </div>
 </div>

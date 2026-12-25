@@ -54,10 +54,6 @@
         <span>·</span>
         <span>{{ wedding.wedding_date|date:"d M Y" }}</span>
         {% endif %}
-        {% if days_remaining is not None %}
-        <span>·</span>
-        <strong>H-{{ days_remaining }}</strong>
-        {% endif %}
       </span>
       {% endif %}
     </div>
@@ -122,7 +118,8 @@
          hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
          class="dw-hero-pill-link"
          title="Lihat posisi fase di Kalender ({{ current_phase.range_display }})">
-        <span>{{ current_phase.label }}</span>
+        <span class="dw-phase-label-full">{{ current_phase.label }}</span>
+        <span class="dw-phase-label-compact">{{ current_phase_short|default:current_phase.label }}</span>
         <i data-lucide="arrow-up-right" style="width:14px;height:14px;flex-shrink:0;color:var(--primary);"></i>
       </a>
       {% else %}
@@ -155,7 +152,7 @@
     </div>
     {% endif %}
 
-    <!-- KPI 3: Konfirmasi Tamu — High-Contrast Obsidian Dark Radial-Dot Widget -->
+    <!-- KPI 3: Konfirmasi Tamu — Solid Theme Radial-Dot Widget -->
     <div class="dw-kpi-dark" id="guide-rsvp" data-sm-reveal data-sm-stagger="155"
          x-data="{
            pct: {{ rsvp_pct|default:0 }},
@@ -210,27 +207,69 @@
       </div>
     </div>
 
-    <!-- KPI 4: Kesiapan Tugas — Tactile 5-Phase Heatmap Pill Matrix Widget -->
-    <div class="bento-kpi" id="guide-task-prog" data-sm-reveal data-sm-stagger="210" style="justify-content: space-between; gap: 8px;">
+    <!-- KPI 4: Tabungan Bersama — 10-Step Milestone Blocks + Split Kontributor (Opsi 2) -->
+    {% if can_access_savings and has_savings_kpi %}
+    <div class="bento-kpi" id="guide-task-prog" data-sm-reveal data-sm-stagger="210" style="justify-content: space-between; gap: 10px;">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Kesiapan Tugas</span>
-        <span class="dw-pill-ink tabular-nums">{{ task_stats.done }}/{{ task_stats.total }}</span>
+        <span class="bento-kpi-label">Tabungan Bersama</span>
+        <span class="dw-pill-ink tabular-nums" data-sm-count="{{ savings_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="230" data-sm-dur="520">{{ savings_pct }}%</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ task_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="220" data-sm-dur="540">{{ task_progress }}%</span>
-        <span class="bento-kpi-sub" style="margin-left:auto;">5 fase</span>
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ savings_saved|default:0 }}" data-sm-fmt="rp" data-sm-delay="220" data-sm-dur="580">Rp {{ savings_saved|intcomma }}</span>
       </div>
-      <div class="dw-heat-grid" aria-label="Matriks progres 5 fase persiapan">
-        {% for ph in phase_matrix %}
-        <div class="dw-heat-row" title="{{ ph.label }}: {{ ph.done }}/{{ ph.total }} ({{ ph.pct }}%)">
-          {% for filled in ph.cells %}
-          <span class="dw-heat-cell {% if filled %}is-on{% endif %}"
-                {% if filled %}style="opacity: {% if forloop.counter <= 3 %}0.95{% elif forloop.counter <= 6 %}0.76{% else %}0.56{% endif %};"{% endif %}></span>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <div class="dw-sav-blocks" role="progressbar" aria-valuenow="{{ savings_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres tabungan bersama {{ savings_pct }} persen dari target Rp {{ savings_target|intcomma }}" title="Target Rp {{ savings_target|intcomma }} ({{ savings_pct }}%)">
+          {% for blk in savings_blocks %}
+          <span class="dw-sav-block{% if blk.is_on %} is-on{% endif %}"{% if blk.is_on %} style="opacity: {{ blk.opacity }};"{% endif %}></span>
           {% endfor %}
         </div>
-        {% endfor %}
+        <div class="bento-kpi-sub tabular-nums dw-sav-subrow">
+          {% if savings_split %}
+          <span class="dw-sav-split-text">{% for sp in savings_split %}{% if not forloop.first %}<span class="dw-sav-sep"> &middot; </span>{% endif %}<span class="dw-sav-pair">{{ sp.label }} <strong>{{ sp.short_val }}</strong></span>{% endfor %}</span>
+          {% else %}
+          <span>Target Rp {{ savings_target|intcomma }}</span>
+          {% endif %}
+          <a href="{% url 'finances:savings_tracker' %}"
+             hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+             class="dw-sav-detail-link">Detail &nearr;</a>
+        </div>
       </div>
     </div>
+    {% elif can_access_vendors %}
+    <div class="bento-kpi" id="guide-task-prog" data-sm-reveal data-sm-stagger="210" style="justify-content: space-between; gap: 10px;">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Vendor Deal</span>
+        <span class="dw-pill-ink tabular-nums">{{ booked_vendors|length }} booked</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ booked_vendors_total|default:0 }}" data-sm-fmt="rp" data-sm-delay="220" data-sm-dur="560">Rp {{ booked_vendors_total|intcomma }}</span>
+      </div>
+      <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <span>Total estimasi deal</span>
+        <a href="{% url 'vendors:compare' %}"
+           hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+           style="color:var(--primary);font-weight:650;text-decoration:none;white-space:nowrap;">Bandingkan &nearr;</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="bento-kpi" id="guide-task-prog" data-sm-reveal data-sm-stagger="210" style="justify-content: space-between; gap: 8px;">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Perlu Tindak Lanjut</span>
+        {% if overdue_tasks_count > 0 %}
+        <span class="bento-delta is-warn tabular-nums">{{ overdue_tasks_count }} tertunda</span>
+        {% else %}
+        <span class="dw-pill-ink tabular-nums">{{ task_stats.in_progress }} aktif</span>
+        {% endif %}
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ critical_tasks_count|default:0 }}" data-sm-fmt="int" data-sm-delay="220" data-sm-dur="520">{{ critical_tasks_count }}</span>
+        <span class="bento-kpi-sub" style="margin-left:auto;">tugas prioritas</span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        {{ task_stats.remaining }} tugas tersisa dari {{ task_stats.total }} langkah
+      </div>
+    </div>
+    {% endif %}
 
   </section>
 
@@ -261,7 +300,7 @@
             display: none;
             align-items: center;
             gap: 5px;
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             color: var(--muted-foreground);
             padding: 2px 2px 8px;
             margin-bottom: 4px;
@@ -347,7 +386,7 @@
           <div class="bento-seg-item">
             <span class="bento-seg-val">{{ booked_vendors|length }} Vendor</span>
             <span class="bento-seg-label">Sudah Berstatus Booked</span>
-            <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: #e69d2c;"></span></div>
+            <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: var(--warning);"></span></div>
           </div>
         </div>
         {% endif %}
@@ -396,7 +435,8 @@
               <button type="button"
                       data-slot="checkbox"
                       data-state="{% if task.status == 'in_progress' %}indeterminate{% else %}unchecked{% endif %}"
-                      onclick="this.setAttribute('data-state','checked'); this.innerHTML='<svg viewBox=\'0 0 24 24\' width=\'13\' height=\'13\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'20 6 9 17 4 12\'></polyline></svg>'; var row=this.closest('.bento-row'); if(row){ row.style.opacity='0.45'; var t=row.querySelector('.arch-row-title'); if(t) t.style.textDecoration='line-through'; }"
+                      data-orig-state="{% if task.status == 'in_progress' %}indeterminate{% else %}unchecked{% endif %}"
+                      onclick="this.dataset.prevHtml=this.innerHTML; this.setAttribute('data-state','checked'); this.innerHTML='<svg viewBox=\'0 0 24 24\' width=\'13\' height=\'13\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'20 6 9 17 4 12\'></polyline></svg>'; var row=this.closest('.bento-row'); if(row){ row.style.opacity='0.45'; var t=row.querySelector('.arch-row-title'); if(t) t.style.textDecoration='line-through'; }"
                       hx-post="{% url 'operations-checklist:toggle_task' task.pk %}?from=dashboard"
                       hx-target=".main-content"
                       hx-select=".main-content"
@@ -446,49 +486,147 @@
     <!-- RIGHT COLUMN (1/3): Radial Arc Gauge + Due Payments + Booked Vendors -->
     <div class="bento-col">
 
-      <!-- Widget 1: Chunky Tapered-Segment Readiness Arc Gauge + Insight Banner + Sub-Tiles -->
+      <!-- Widget 1: Dynamic N-Phase Curved Pill-Arc Gauge + Rich Interactive Phase Card (Opsi C4) -->
+      {{ gauge_phases|json_script:"dw-gauge-phases-data" }}
       <section class="bento-card" id="sm-readiness-card" data-sm-reveal data-sm-stagger="290"
                x-data="{
-                 pct: {{ task_progress|default:0 }},
+                 phases: [],
+                 defaultIdx: 0,
+                 selectedIdx: 0,
+                 lockedIdx: null,
+                 get activePhase() {
+                   return this.phases[this.selectedIdx] || this.phases[0] || null;
+                 },
                  init() {
+                   try {
+                     const el = document.getElementById('dw-gauge-phases-data');
+                     this.phases = el ? JSON.parse(el.textContent || '[]') : [];
+                   } catch (e) { this.phases = []; }
+                   const cur = this.phases.findIndex(p => p.is_current);
+                   const fallback = this.phases.findIndex(p => p.remaining > 0);
+                   this.defaultIdx = cur >= 0 ? cur : (fallback >= 0 ? fallback : 0);
+                   this.selectedIdx = this.defaultIdx;
+                   this.renderGauge();
+                 },
+                 selectPhase(i, lock) {
+                   if (lock) {
+                     if (this.lockedIdx === i) {
+                       this.lockedIdx = null;
+                       this.selectedIdx = this.defaultIdx;
+                     } else {
+                       this.lockedIdx = i;
+                       this.selectedIdx = i;
+                     }
+                   } else if (this.lockedIdx === null) {
+                     this.selectedIdx = i;
+                   }
+                   this.updateHighlights();
+                 },
+                 resetHover() {
+                   if (this.lockedIdx === null) {
+                     this.selectedIdx = this.defaultIdx;
+                     this.updateHighlights();
+                   }
+                 },
+                 updateHighlights() {
+                   const svg = this.$refs.gaugeSvg;
+                   if (!svg) return;
+                   svg.querySelectorAll('.dw-phase-arc-group').forEach((g) => {
+                     const idx = parseInt(g.getAttribute('data-idx'), 10);
+                     g.classList.toggle('is-selected', idx === this.selectedIdx);
+                   });
+                 },
+                 renderGauge() {
                    const svg = this.$refs.gaugeSvg;
                    if (!svg) return;
                    svg.innerHTML = '';
-                   const total = 11;
-                   const activeExact = (this.pct / 100) * total;
-                   const activeCount = Math.ceil(activeExact);
                    const ns = 'http://www.w3.org/2000/svg';
-                   const cx = 130, cy = 122, rIn = 80, rOut = 104;
-                   const sweep = 180;
-                   const gapDeg = 7.4;
-                   const segDeg = (sweep - gapDeg * (total - 1)) / total;
-                   for (let i = 0; i < total; i++) {
-                     const a0 = (-180 + i * (segDeg + gapDeg)) * Math.PI / 180;
-                     const a1 = (a0 + segDeg * Math.PI / 180);
-                     const x1 = cx + rOut * Math.cos(a0), y1 = cy + rOut * Math.sin(a0);
-                     const x2 = cx + rOut * Math.cos(a1), y2 = cy + rOut * Math.sin(a1);
-                     const x3 = cx + rIn * Math.cos(a1), y3 = cy + rIn * Math.sin(a1);
-                     const x4 = cx + rIn * Math.cos(a0), y4 = cy + rIn * Math.sin(a0);
-                     const path = document.createElementNS(ns, 'path');
-                     const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
-                     path.setAttribute('class', 'dw-gauge-seg');
-                     path.setAttribute('d', d);
-                     const isActive = i < activeCount && this.pct > 0;
-                     const col = isActive ? 'var(--primary)' : 'var(--secondary)';
-                     path.setAttribute('fill', col);
-                     path.setAttribute('stroke', col);
-                     path.setAttribute('stroke-width', '8');
-                     path.setAttribute('stroke-linejoin', 'round');
-                     path.setAttribute('stroke-linecap', 'round');
-                     if (isActive) {
-                       const isEdge = i === activeCount - 1 && (activeExact % 1 !== 0);
-                       const targetOp = isEdge ? '0.45' : (0.72 + (i / Math.max(1, activeCount)) * 0.28).toFixed(2);
-                       path.setAttribute('data-active', '1');
-                       path.setAttribute('data-target-op', targetOp);
-                       path.setAttribute('opacity', targetOp);
+                   const list = this.phases.length ? this.phases : [{ code: 'F1', pct: {{ task_progress|default:0 }}, is_current: true }];
+                   const n = list.length;
+                   const cx = 150, cy = 144, r = 104, sw = n <= 6 ? 19 : 16;
+                   const gapDeg = n <= 5 ? 12 : (n <= 7 ? 10 : 8);
+                   const edgePad = 6;
+                   const segDeg = (180 - edgePad * 2 - gapDeg * Math.max(0, n - 1)) / n;
+
+                   const arcPath = (deg0, deg1) => {
+                     const a0 = deg0 * Math.PI / 180;
+                     const a1 = deg1 * Math.PI / 180;
+                     const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+                     const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+                     const large = (deg1 - deg0) > 180 ? 1 : 0;
+                     return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+                   };
+
+                   list.forEach((ph, i) => {
+                     const d0 = -180 + edgePad + i * (segDeg + gapDeg);
+                     const d1 = d0 + segDeg;
+                     const mid = (d0 + d1) / 2;
+                     const lx = cx + (r + 22) * Math.cos(mid * Math.PI / 180);
+                     const ly = cy + (r + 22) * Math.sin(mid * Math.PI / 180) + 4;
+
+                     const g = document.createElementNS(ns, 'g');
+                     g.setAttribute('class', 'dw-phase-arc-group' + (i === this.selectedIdx ? ' is-selected' : ''));
+                     g.setAttribute('data-idx', String(i));
+                     g.setAttribute('tabindex', '0');
+                     g.setAttribute('role', 'button');
+                     g.setAttribute('aria-label', `${ph.label || ph.code}: ${ph.pct}% selesai`);
+
+                     const track = document.createElementNS(ns, 'path');
+                     track.setAttribute('class', 'dw-phase-arc-track');
+                     track.setAttribute('d', arcPath(d0, d1));
+                     track.setAttribute('fill', 'none');
+                     track.setAttribute('stroke', 'var(--secondary)');
+                     track.setAttribute('stroke-width', String(sw));
+                     track.setAttribute('stroke-linecap', 'round');
+                     g.appendChild(track);
+
+                     const halo = document.createElementNS(ns, 'path');
+                     halo.setAttribute('class', 'dw-phase-arc-halo');
+                     const fillDeg = ph.pct > 0 ? Math.max(2.5, (d1 - d0) * (Math.min(100, ph.pct) / 100)) : (d1 - d0);
+                     halo.setAttribute('d', arcPath(d0, d0 + fillDeg));
+                     halo.setAttribute('fill', 'none');
+                     halo.setAttribute('stroke', 'var(--primary)');
+                     halo.setAttribute('stroke-width', String(sw + 8));
+                     halo.setAttribute('stroke-linecap', 'round');
+                     g.appendChild(halo);
+
+                     if (ph.pct > 0) {
+                       const fill = document.createElementNS(ns, 'path');
+                       fill.setAttribute('class', 'dw-gauge-arc-fill');
+                       fill.setAttribute('d', arcPath(d0, d0 + fillDeg));
+                       fill.setAttribute('fill', 'none');
+                       fill.setAttribute('stroke', 'var(--primary)');
+                       fill.setAttribute('stroke-width', String(sw));
+                       fill.setAttribute('stroke-linecap', 'round');
+                       const arcLen = r * (fillDeg * Math.PI / 180);
+                       fill.setAttribute('data-arc-len', arcLen.toFixed(2));
+                       g.appendChild(fill);
                      }
-                     svg.appendChild(path);
-                   }
+
+                     const txt = document.createElementNS(ns, 'text');
+                     txt.setAttribute('class', 'dw-phase-arc-lbl');
+                     txt.setAttribute('x', lx.toFixed(1));
+                     txt.setAttribute('y', ly.toFixed(1));
+                     txt.setAttribute('text-anchor', 'middle');
+                     txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+                     txt.setAttribute('font-size', '11');
+                     txt.setAttribute('font-weight', (ph.pct > 0 || ph.is_current) ? '700' : '600');
+                     txt.setAttribute('fill', (ph.pct > 0 || ph.is_current) ? 'var(--primary)' : 'var(--muted-foreground)');
+                     txt.textContent = ph.code || `F${i + 1}`;
+                     g.appendChild(txt);
+
+                     g.addEventListener('mouseenter', () => this.selectPhase(i, false));
+                     g.addEventListener('mouseleave', () => this.resetHover());
+                     g.addEventListener('click', () => this.selectPhase(i, true));
+                     g.addEventListener('keydown', (e) => {
+                       if (e.key === 'Enter' || e.key === ' ') {
+                         e.preventDefault();
+                         this.selectPhase(i, true);
+                       }
+                     });
+
+                     svg.appendChild(g);
+                   });
                  }
                }">
         <div class="bento-card-head">
@@ -500,47 +638,51 @@
           </a>
         </div>
 
-        <div class="dw-insight-banner">
-          <i data-lucide="sparkles"></i>
-          <span>
-            {% if current_phase %}
-              Sedang di <strong>{{ current_phase.label }}</strong> &middot; {{ task_stats.done }} dari {{ task_stats.total }} langkah tuntas
-            {% else %}
-              <strong>{{ task_progress }}%</strong> langkah persiapan pernikahan telah diselesaikan
-            {% endif %}
-          </span>
-        </div>
-
-        <div class="bento-gauge-box" style="padding: 4px 0 2px;">
-          <div class="bento-gauge-svg-wrap" style="width: 248px; height: 128px;">
-            <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 260 132" role="img" aria-label="Progres kesiapan {{ task_progress }} persen"></svg>
-            <div class="bento-gauge-center" style="bottom: 4px;">
-              <span class="bento-gauge-pct tabular-nums" data-sm-count="{{ task_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="280" data-sm-dur="580">{{ task_progress }}%</span>
-              <span class="bento-gauge-sub">{{ task_stats.done }} / {{ task_stats.total }} tugas</span>
+        <div class="bento-gauge-box" style="padding: 6px 0 4px;">
+          <div class="bento-gauge-svg-wrap dw-phase-gauge-wrap">
+            <svg x-ref="gaugeSvg" class="bento-gauge-svg" viewBox="0 0 300 162" role="img" aria-label="Progres kesiapan {{ task_progress }} persen across {{ gauge_phases|length }} fase"></svg>
+            <div class="bento-gauge-center" style="bottom: 8px;">
+              <span class="bento-gauge-pct tabular-nums dw-phase-gauge-pct" data-sm-count="{{ task_progress|default:0 }}" data-sm-fmt="pct" data-sm-delay="280" data-sm-dur="580">{{ task_progress }}%</span>
+              <span class="bento-gauge-sub tabular-nums">{{ task_stats.done }} / {{ task_stats.total }} langkah tuntas</span>
             </div>
-          </div>
-          <div class="tabular-nums" style="width:236px;display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted-foreground);font-family:var(--font-mono);margin-top:-2px;">
-            <span>0</span>
-            <span>{{ task_stats.total }} tugas</span>
           </div>
         </div>
 
-        <div class="dw-subtiles-2">
-          <div class="dw-subtile">
-            <div class="dw-subtile-top">
-              <span>Tugas Selesai</span>
-              <span class="bento-delta is-up tabular-nums">{{ task_progress }}%</span>
+        {% if active_gauge_phase %}
+        <div class="dw-phase-detail-card" aria-live="polite">
+          <div class="dw-phase-detail-top">
+            <div class="dw-phase-detail-badges">
+              <span class="dw-phase-status-pill" :class="activePhase && activePhase.is_current ? 'is-live' : ''">
+                <span x-text="activePhase ? (activePhase.is_current ? activePhase.short_label + ' · Aktif' : activePhase.short_label) : '{{ active_gauge_phase.short_label }}'">{% if active_gauge_phase.is_current %}{{ active_gauge_phase.short_label }} &middot; Aktif{% else %}{{ active_gauge_phase.short_label }}{% endif %}</span>
+              </span>
+              <span class="dw-phase-range font-mono tabular-nums"
+                    x-show="activePhase && activePhase.range_display"
+                    x-text="activePhase ? activePhase.range_display : '{{ active_gauge_phase.range_display }}'">{{ active_gauge_phase.range_display }}</span>
             </div>
-            <div class="dw-subtile-num tabular-nums" data-sm-count="{{ task_stats.done|default:0 }}" data-sm-fmt="int" data-sm-delay="310" data-sm-dur="480">{{ task_stats.done }}</div>
+            <span class="bento-delta is-up tabular-nums" x-text="(activePhase ? activePhase.pct : {{ active_gauge_phase.pct }}) + '%'">{{ active_gauge_phase.pct }}%</span>
           </div>
-          <div class="dw-subtile">
-            <div class="dw-subtile-top">
-              <span>Tersisa</span>
-              <span class="dw-pill-ink tabular-nums">{{ task_stats.in_progress }} aktif</span>
-            </div>
-            <div class="dw-subtile-num tabular-nums" data-sm-count="{{ task_stats.remaining|default:0 }}" data-sm-fmt="int" data-sm-delay="340" data-sm-dur="480">{{ task_stats.remaining }}</div>
+
+          <div class="dw-phase-detail-title" x-text="activePhase ? (activePhase.clean_title || activePhase.label) : '{{ active_gauge_phase.clean_title|escapejs }}'">{{ active_gauge_phase.clean_title }}</div>
+
+          <div class="dw-phase-detail-stats tabular-nums">
+            <span><strong x-text="activePhase ? activePhase.done : {{ active_gauge_phase.done }}">{{ active_gauge_phase.done }}</strong> selesai</span>
+            <span class="dw-phase-stat-sep" aria-hidden="true">&middot;</span>
+            <span><strong x-text="activePhase ? activePhase.in_progress : {{ active_gauge_phase.in_progress }}">{{ active_gauge_phase.in_progress }}</strong> aktif</span>
+            <span class="dw-phase-stat-sep" aria-hidden="true">&middot;</span>
+            <span><strong x-text="activePhase ? activePhase.remaining : {{ active_gauge_phase.remaining }}">{{ active_gauge_phase.remaining }}</strong> tersisa</span>
+            <span class="dw-phase-total-lbl" x-text="'Total ' + (activePhase ? activePhase.total : {{ active_gauge_phase.total }})">Total {{ active_gauge_phase.total }}</span>
+          </div>
+
+          <div class="dw-phase-detail-next">
+            <template x-if="activePhase && activePhase.next_task">
+              <span><strong>Berikutnya:</strong> <span x-text="activePhase.next_task"></span></span>
+            </template>
+            <template x-if="activePhase && !activePhase.next_task">
+              <span style="color: var(--primary); font-weight: 600;">Semua langkah di fase ini sudah tuntas</span>
+            </template>
           </div>
         </div>
+        {% endif %}
       </section>
 
       {% if can_access_finance %}
@@ -573,7 +715,7 @@
               <span class="font-mono tabular-nums" style="font-size:0.84rem;font-weight:750;white-space:nowrap;">Rp {{ item.remaining|intcomma }}</span>
             </div>
             <div class="dw-pay-urgent-inner">
-              <span style="font-size:0.75rem;font-weight:650;color:#404e48;">Termin mendesak</span>
+              <span style="font-size:0.75rem;font-weight:650;color:inherit;opacity:0.78;">Termin mendesak</span>
               <button type="button"
                       data-slot="button"
                       data-variant="default"

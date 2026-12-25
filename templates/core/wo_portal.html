@@ -91,9 +91,6 @@
   <header class="bento-head" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
       <h1 class="bento-title">{% if profile.organization_name %}{{ profile.organization_name }}{% else %}Portal WO Manager{% endif %}</h1>
-      <span class="bento-pill-meta tabular-nums">
-        <strong>{{ active_count }}</strong> project aktif
-      </span>
     </div>
     <div class="bento-actions">
       <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="videoModalOpen = true">
@@ -116,7 +113,7 @@
     </div>
   </header>
 
-  <!-- Expressive Tactile Bento KPI Strip (Solid Theme -> Crisp Hatched -> Solid Theme) -->
+  <!-- Expressive Tactile Bento KPI Strip -->
   <section class="bento-kpi-grid is-3">
     <div class="dw-kpi-hero dw-mobile-span-2" data-sm-reveal data-sm-stagger="48">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
@@ -130,16 +127,15 @@
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
         <span class="bento-kpi-val tabular-nums">{{ active_count }} <span class="bento-kpi-unit">Klien</span></span>
       </div>
-      <button type="button" class="dw-hero-pill-btn" @click="createOpen = true; brandingOpen = false; topupOpen = false">
-        <span>+ Buat Project Klien</span>
-        <i data-lucide="arrow-up-right" style="width:14px;height:14px;flex-shrink:0;"></i>
-      </button>
+      <div class="dw-hero-static-pill tabular-nums">
+        <span>{% if archived_projects %}{{ archived_projects|length }} project tersimpan di arsip{% else %}Semua klien aktif dikelola di bawah{% endif %}</span>
+      </div>
     </div>
 
     <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Kredit Project</span>
-        <span class="dw-pill-ink tabular-nums">{% if profile.remaining_quota is None %}Unlimited{% else %}{{ profile.remaining_quota }}/{{ profile.project_quota }}{% endif %}</span>
+        <span class="dw-pill-ink tabular-nums">{% if profile.remaining_quota is None %}Unlimited{% else %}dari {{ profile.project_quota }} total{% endif %}</span>
       </div>
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} <span class="bento-kpi-unit">kredit</span>{% endif %}</span>
@@ -148,31 +144,24 @@
         <div class="dw-hatch-track">
           <div class="dw-hatch-fill" data-sm-width="{% if profile.remaining_quota is None %}100{% elif profile.project_quota %}{% widthratio profile.remaining_quota profile.project_quota 100 %}{% else %}0{% endif %}" style="width: {% if profile.remaining_quota is None %}100{% elif profile.project_quota %}{% widthratio profile.remaining_quota profile.project_quota 100 %}{% else %}0{% endif %}%;"></div>
         </div>
-        <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <span>tanpa biaya bulanan &middot; tidak hangus</span>
-          {% if profile.remaining_quota is not None %}
-          <button type="button" class="wo-inline-topup-link" @click="topupOpen = true; createOpen = false; brandingOpen = false">
-            + Top-Up kredit
-          </button>
-          {% endif %}
-        </div>
+        <div class="bento-kpi-sub">tanpa biaya bulanan &middot; tidak hangus</div>
       </div>
     </div>
 
-    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="144">
-      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-        <rect x="28" y="24" width="76" height="72" rx="18" stroke="currentColor" stroke-width="9"/>
-        <line x1="28" y1="48" x2="104" y2="48" stroke="currentColor" stroke-width="8"/>
-      </svg>
-      <div class="bento-kpi-top" style="position:relative;z-index:2;">
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="144" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;">
+      <div class="bento-kpi-top">
         <span class="bento-kpi-label">Hari-H Terdekat</span>
-        <span class="dw-hero-badge">Countdown</span>
+        <span class="dw-hero-badge">Agenda</span>
       </div>
-      <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
+      <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{% if nearest_days is not None %}H-{{ nearest_days }}{% else %}&mdash;{% endif %}</span>
       </div>
-      <div class="dw-hero-static-pill">
-        <span>{% if nearest_days is not None %}Acara klien terdekat {{ nearest_days }} hari lagi{% else %}Belum ada jadwal acara aktif{% endif %}</span>
+      <div class="dw-hero-static-pill tabular-nums">
+        {% if nearest_wedding %}
+          <span>{{ nearest_wedding.groom_name|title }} &amp; {{ nearest_wedding.bride_name|title }}{% if nearest_wedding.wedding_date %} &middot; {{ nearest_wedding.wedding_date|date:"d M Y" }}{% endif %}</span>
+        {% else %}
+          <span>Belum ada jadwal acara aktif</span>
+        {% endif %}
       </div>
     </div>
   </section>
