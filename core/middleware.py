@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from core.models import Wedding, WeddingMembership, get_or_create_profile
 
 
@@ -227,5 +228,10 @@ class WorkspaceMiddleware:
                 response['HX-Retarget'] = 'body'
                 response['HX-Reselect'] = 'body'
                 response['HX-Reswap'] = 'innerHTML'
+
+        # Ensure proxies/browsers never confuse slim HTMX boosted partials with full HTML pages
+        content_type = response.get('Content-Type', '')
+        if 'text/html' in content_type:
+            patch_vary_headers(response, ('HX-Request', 'HX-Boosted'))
 
         return response

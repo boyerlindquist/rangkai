@@ -3582,6 +3582,18 @@ body {
 
 [data-slot="sidebar-inset"].is-nav-loading > .wp-page-skeleton {
   display: block;
+  animation: wpSkelFadeIn 100ms ease-out both;
+}
+
+@keyframes wpSkelFadeIn {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sidebar-inset"].is-nav-loading > .wp-page-skeleton {
+    animation: none;
+  }
 }
 
 .wp-skel-header {

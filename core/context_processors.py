@@ -30,6 +30,21 @@ def workspace_context(request):
     user_weddings = []
     show_workspace_switcher = False
     is_htmx = request.headers.get('HX-Request') == 'true'
+    is_htmx_boosted = request.headers.get('HX-Boosted') == 'true'
+    is_htmx_history_restore = request.headers.get('HX-History-Restore-Request') == 'true'
+    is_htmx_main_nav = (
+        request.user.is_authenticated
+        and is_htmx
+        and is_htmx_boosted
+        and not is_htmx_history_restore
+        and request.method == 'GET'
+        and not request.path.startswith((
+            '/login/', '/logout/', '/register/', '/onboarding/',
+            '/join/', '/redeem/', '/landing/', '/direktori/',
+            '/checkout/', '/password-reset/', '/admin/',
+            '/privasi/', '/syarat-ketentuan/', '/kebijakan-refund/',
+        ))
+    )
     if request.user.is_authenticated and not is_htmx:
         if is_platform_admin:
             user_weddings = list(Wedding.objects.all().order_by('-created_at')[:30])
@@ -62,6 +77,7 @@ def workspace_context(request):
         wo_brand = resolve_wo_brand(wedding=wedding, viewer_profile=profile)
 
     ctx = {
+        'is_htmx_main_nav': is_htmx_main_nav,
         'wedding': wedding,
         'wedding_role': role,
         'is_workspace_archived': bool(wedding and wedding.status == 'archived'),

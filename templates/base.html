@@ -1,6 +1,6 @@
 {% load static %}
 {% load humanize %}
-<!DOCTYPE html>
+{% if not is_htmx_main_nav %}<!DOCTYPE html>
 <html lang="id"{% if wo_brand and wo_brand.accent != 'emerald' %} data-brand-accent="{{ wo_brand.accent }}"{% endif %}>
 
 <head>
@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=1">
   {% endblock %}
-  <title>{% block title %}Rangkai{% endblock %}</title>
+{% endif %}<title>{% block title %}Rangkai{% endblock %}</title>{% if not is_htmx_main_nav %}
   <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}?v=22">
 
   <!-- Progressive Web App (Installable Lightweight Mobile App) -->
@@ -226,7 +226,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=126">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=127">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
@@ -390,7 +390,9 @@
     {% endif %}
   </div>
 
+  {% endif %}
   {% block body %}
+  {% if not is_htmx_main_nav %}
   <div class="app-shell" data-slot="sidebar-wrapper" x-data="{ 
          collapsed: (localStorage.getItem('sidebarCollapsed') === null) ? window.innerWidth < 1100 : localStorage.getItem('sidebarCollapsed') === 'true',
           isMobile: window.innerWidth <= 768,
@@ -504,7 +506,7 @@
               this.syncActiveFolder(true);
             });
             window.addEventListener('toggle-drawer', () => { this.drawerOpen = !this.drawerOpen; });
-            window.addEventListener('close-drawer', () => { this.drawerOpen = false; });
+            window.addEventListener('close-drawer', () => { this.drawerOpen = false; this.closeRailFlyoutNow(); });
             window.addEventListener('keydown', (e) => {
               if (e.key === 'Escape' && this.railFlyout) {
                 this.closeRailFlyoutNow();
@@ -1093,7 +1095,7 @@
     <div id="wp-sidebar-inset" data-slot="sidebar-inset" :class="{ 'collapsed': rail }">
       <!-- Route-Specific Page Skeletons (Mirroring exact card layout per destination) -->
       {% include "partials/page_skeletons.html" %}
-
+  {% endif %}
       <main class="main-content" data-slot="main-content">
         <!-- Sticky 52px Site Header (Updates seamlessly on HTMX navigation) -->
         <header data-slot="site-header">
@@ -1171,6 +1173,7 @@
 
         {% block content %}{% endblock %}
       </main>
+  {% if not is_htmx_main_nav %}
     </div>
 
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
@@ -1207,7 +1210,9 @@
     <!-- Interactive Guided Tutorial ("Tur Praktik") Floating Dock (persists across hx-boost swaps) -->
     {% include "partials/tutorial_dock.html" %}
   </div>
+  {% endif %}
   {% endblock %}
+{% if not is_htmx_main_nav %}
 
   {% if user.is_authenticated %}
   <!-- Interactive Guided Tutorial Engine (deferred, executes before Alpine) -->
@@ -1685,15 +1690,11 @@
           }
         }
 
-        // Zero synchronous skeleton/layout work on tap so bottom-nav bulge glides completely uninterrupted!
+        // Next animation frame (~16ms): instant route-specific skeleton (no 420ms sluggish wait)
+        // Gives bottom-nav Liquid Gel Glide a clean uninterrupted first GPU frame
         clearTimeout(pendingDelayTimer);
         clearTimeout(skeletonDelayTimer);
-        pendingDelayTimer = setTimeout(function () {
-          if (activeNavRequests > 0 && inset) {
-            inset.classList.add('is-nav-pending');
-          }
-        }, 120);
-        skeletonDelayTimer = setTimeout(function () {
+        requestAnimationFrame(function () {
           if (activeNavRequests > 0 && inset && skelRoot) {
             skelRoot.querySelectorAll('.wp-skel-view').forEach(function (v) {
               v.classList.toggle('is-visible', v.getAttribute('data-skel-view') === meta.key);
@@ -1704,9 +1705,11 @@
               var pTitle = document.getElementById('wp-skel-portal-title');
               if (pTitle) pTitle.textContent = meta.portalTitle;
             }
+            inset.classList.remove('is-nav-pending');
             inset.classList.add('is-nav-loading');
+            try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
           }
-        }, 420);
+        });
       }
 
       function finishNavRequest(evt, animateSwap) {
@@ -2545,8 +2548,9 @@
     })();
   </script>
 
+  <script defer src="{% static 'js/rangkai-fast-nav.js' %}?v=1"></script>
   <script defer src="{% static 'js/showcase-motion-core.js' %}?v=1"></script>
   {% block extra_js %}{% endblock %}
 </body>
 
-</html>
+</html>{% endif %}
