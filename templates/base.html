@@ -226,7 +226,7 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=78">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=125">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=126">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
@@ -1176,7 +1176,7 @@
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
     <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama" hx-boost="true" hx-target=".main-content"
       hx-select=".main-content" hx-swap="outerHTML" hx-sync="this:replace">
-      <span class="bottom-nav-bulge" id="bottom-nav-bulge" aria-hidden="true"></span>
+      <span class="bottom-nav-bulge" id="bottom-nav-bulge" aria-hidden="true"><span class="bottom-nav-bulge-gel"></span></span>
       <a href="{% url 'core:dashboard' %}"
         class="{% if request.path == '/' or request.path == '/dashboard/' %}active{% endif %}">
         <i data-lucide="layout-dashboard"></i><span>Ringkasan</span>
@@ -1260,11 +1260,12 @@
     });
 
 
-    // Mobile: sync bottom-nav active state, tactile sliding emerald bulge, & hide while virtual keyboard is open
+    // Mobile: sync bottom-nav active state, 1B tactile glossy gel pill + liquid glide stretch, & hide on virtual keyboard
     window.syncBottomNavBulge = function (animate) {
       var nav = document.querySelector('.bottom-nav[data-slot="bottom-nav"]');
       var bulge = document.getElementById('bottom-nav-bulge');
       if (!nav || !bulge) return;
+      var gel = bulge.querySelector('.bottom-nav-bulge-gel');
       var activeEl = nav.querySelector('a.active');
       if (!activeEl) {
         bulge.classList.remove('is-visible');
@@ -1278,6 +1279,7 @@
       if (bulge.classList.contains('is-visible') && Math.abs(prevX - x) < 0.5 && Math.abs(prevW - w) < 0.5) {
         return;
       }
+      var moved = animate && !isNaN(prevX) && Math.abs(x - prevX) >= 4;
       bulge.dataset.x = String(x);
       bulge.dataset.w = String(w);
       if (!animate) {
@@ -1291,6 +1293,21 @@
       }
       bulge.style.transform = 'translate3d(' + x + 'px, 0, 0)';
       bulge.classList.add('is-visible');
+
+      // Liquid Gel Glide: distance-adaptive elastic stretch + active icon micro-bounce
+      if (moved && gel) {
+        var steps = Math.min(3, Math.abs(x - prevX) / Math.max(1, w));
+        gel.style.setProperty('--gel-sx', (1.09 + steps * 0.045).toFixed(3));
+        gel.style.setProperty('--gel-sy', (0.94 - steps * 0.014).toFixed(3));
+        gel.classList.remove('is-gliding');
+        void gel.offsetWidth;
+        gel.classList.add('is-gliding');
+
+        nav.querySelectorAll('a.is-gel-bounce').forEach(function (a) { a.classList.remove('is-gel-bounce'); });
+        void activeEl.offsetWidth;
+        activeEl.classList.add('is-gel-bounce');
+      }
+
       if (!animate) {
         // Enable spring transitions on next frame after initial snap
         requestAnimationFrame(function () {
