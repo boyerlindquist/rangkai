@@ -10,6 +10,11 @@
   brandingOpen: false,
   topupOpen: false,
   videoModalOpen: false,
+  onboardingDismissed: localStorage.getItem('rangkai_wo_onb_dismissed_{{ request.user.id }}') === '1',
+  dismissOnboarding() {
+    this.onboardingDismissed = true;
+    try { localStorage.setItem('rangkai_wo_onb_dismissed_{{ request.user.id }}', '1'); } catch (e) {}
+  },
   projectTab: 'active',
   copiedCode: '',
   brandName: '{{ profile.organization_name|default:request.user.username|escapejs }}',
@@ -165,6 +170,176 @@
       </div>
     </div>
   </section>
+
+  <!-- 3-Step First-Time WO Onboarding Checklist (Auto-hides once complete or dismissed) -->
+  {% if wo_show_onboarding %}
+  <section class="wo-onb-card" x-show="!onboardingDismissed" x-transition data-sm-reveal data-sm-stagger="165">
+    <style>
+      .wo-onb-card {
+        border-radius: var(--radius-xl);
+        border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+        background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 6%, var(--card)), var(--card) 58%);
+        padding: 18px 20px;
+        box-shadow: var(--shadow-xs);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .wo-onb-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .wo-onb-title {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 750;
+        color: var(--foreground);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .wo-onb-sub {
+        margin: 4px 0 0;
+        font-size: 0.82rem;
+        color: var(--muted-foreground);
+        line-height: 1.5;
+      }
+      .wo-onb-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .wo-onb-step {
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: var(--card);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .wo-onb-step.is-done {
+        border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+        background: color-mix(in srgb, var(--primary) 4%, var(--card));
+      }
+      .wo-onb-step-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .wo-onb-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.74rem;
+        font-weight: 750;
+        font-family: var(--font-mono);
+        background: var(--muted);
+        color: var(--muted-foreground);
+      }
+      .wo-onb-step.is-done .wo-onb-num {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .wo-onb-step h3 {
+        margin: 0;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .wo-onb-step p {
+        margin: 3px 0 0;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      @media (max-width: 860px) {
+        .wo-onb-grid { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+
+    <div class="wo-onb-head">
+      <div>
+        <h2 class="wo-onb-title">
+          <span>3 Langkah Mulai Portal WO</span>
+          <span data-slot="badge" data-variant="emerald" class="font-mono">{{ wo_onboarding_done_count }}/3 selesai</span>
+        </h2>
+        <p class="wo-onb-sub">Selesaikan 3 langkah singkat ini agar kamu bisa langsung melihat tampilan portal klien &amp; PDF Rundown berlogo WO-mu sendiri.</p>
+      </div>
+      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="dismissOnboarding()" title="Sembunyikan panduan mulai" aria-label="Sembunyikan panduan mulai">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="wo-onb-grid">
+      <!-- Step 1 -->
+      <div class="wo-onb-step {% if wo_step1_done %}is-done{% endif %}">
+        <div class="wo-onb-step-top">
+          <span class="wo-onb-num">{% if wo_step1_done %}&#10003;{% else %}1{% endif %}</span>
+          <div>
+            <h3>Pasang Logo &amp; Warna WO</h3>
+            <p>Upload logo WO-mu dan pilih warna brand agar otomatis tampil di portal klien &amp; PDF Rundown.</p>
+          </div>
+        </div>
+        <div>
+          <button type="button" data-slot="button" data-variant="{% if wo_step1_done %}ghost{% else %}default{% endif %}" data-size="sm"
+            @click="brandingOpen = true; createOpen = false; topupOpen = false">
+            <i data-lucide="palette"></i> {% if wo_step1_done %}Ubah Branding{% else %}Atur Branding WO{% endif %}
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="wo-onb-step {% if wo_step2_done %}is-done{% endif %}">
+        <div class="wo-onb-step-top">
+          <span class="wo-onb-num">{% if wo_step2_done %}&#10003;{% else %}2{% endif %}</span>
+          <div>
+            <h3>Buat Project Klien Pertama</h3>
+            <p>Buat 1 project klien (boleh pakai nama contoh dulu) untuk melihat 55+ checklist &amp; modul siap pakai.</p>
+          </div>
+        </div>
+        <div>
+          <button type="button" data-slot="button" data-variant="{% if wo_step2_done %}ghost{% else %}default{% endif %}" data-size="sm"
+            @click="createOpen = true; brandingOpen = false; topupOpen = false">
+            <i data-lucide="plus"></i> {% if wo_step2_done %}Tambah Klien Lagi{% else %}Buat Project Klien{% endif %}
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="wo-onb-step {% if wo_step3_done %}is-done{% endif %}">
+        <div class="wo-onb-step-top">
+          <span class="wo-onb-num">{% if wo_step3_done %}&#10003;{% else %}3{% endif %}</span>
+          <div>
+            <h3>Coba Masuk Workspace &amp; Undang Klien</h3>
+            <p>Buka workspace klien untuk cek tampilan berlogo WO-mu, lalu bagikan link atau kode undangan ke pengantin.</p>
+          </div>
+        </div>
+        <div>
+          {% if projects %}
+          {% with first_p=projects.0 %}
+          <a href="{% url 'core:switch_workspace' first_p.wedding.pk %}" data-slot="button" data-variant="{% if wo_step3_done %}ghost{% else %}default{% endif %}" data-size="sm" hx-boost="false">
+            <i data-lucide="external-link"></i> Buka Project Pertama
+          </a>
+          {% endwith %}
+          {% else %}
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="createOpen = true; brandingOpen = false; topupOpen = false">
+            <i data-lucide="arrow-right"></i> Buat Project Dulu
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
 
   <!-- WO Top-Up Project Quota Panel (Collapsible) -->
   {% if profile.remaining_quota is not None %}

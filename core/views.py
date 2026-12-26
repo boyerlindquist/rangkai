@@ -523,6 +523,16 @@ def landing_view(request):
     })
 
 
+def landing_wo_view(request):
+    """Dedicated public landing page tailored specifically for Wedding Organizers (B2B)."""
+    dir_showcase = _get_landing_directory_showcase()
+    return render(request, 'core/landing_wo.html', {
+        'plans': PRICING_PLANS,
+        'topup_packs': list(WO_TOPUP_PACKS.values()),
+        'dir_showcase': dir_showcase,
+    })
+
+
 def privacy_policy_view(request):
     """Public Privacy Policy page."""
     return render(request, 'core/legal_page.html', {
@@ -1718,6 +1728,11 @@ def wo_portal_view(request):
         else:
             projects.append(item)
 
+    wo_step1_done = bool(profile.has_brand_logo or (profile.organization_name or '').strip())
+    wo_step2_done = bool(projects or archived_projects)
+    wo_step3_done = any(bool(p['couple_members']) or p['done_tasks'] > 0 for p in projects) or bool(archived_projects)
+    wo_onboarding_done_count = sum([wo_step1_done, wo_step2_done, wo_step3_done])
+
     return render(request, 'core/wo_portal.html', {
         'profile': profile,
         'projects': projects,
@@ -1731,6 +1746,11 @@ def wo_portal_view(request):
         'wo_brand': profile.to_brand_dict() if profile.is_wo_account else None,
         'topup_packs': list(WO_TOPUP_PACKS.values()),
         'sumopod_enabled': sumopod.is_configured(),
+        'wo_step1_done': wo_step1_done,
+        'wo_step2_done': wo_step2_done,
+        'wo_step3_done': wo_step3_done,
+        'wo_onboarding_done_count': wo_onboarding_done_count,
+        'wo_show_onboarding': wo_onboarding_done_count < 3,
     })
 
 

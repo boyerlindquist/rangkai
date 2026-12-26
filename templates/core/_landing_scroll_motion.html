@@ -1,0 +1,237 @@
+{# Shared Choreographed Scroll-Reveal & Subtle Hero Depth Motion for / and /untuk-wo/ #}
+<style>
+  /* Hero Staggered Entrance (Pure CSS keyframes so first paint is instant & smooth) */
+  @keyframes lpHeroRise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .lp-hero-copy > h1 {
+    animation: lpHeroRise 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .lp-hero-copy > .lp-hero-sub {
+    animation: lpHeroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+  }
+  .lp-hero-copy > .lp-hero-cta {
+    animation: lpHeroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 165ms both;
+  }
+  .lp-hero-copy > .lp-hero-note {
+    animation: lpHeroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
+
+  /* Progressive-Enhancement Scroll Reveal (visible by default unless html.lp-sr-on is active) */
+  html.lp-sr-on [data-sr] {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+    transition:
+      opacity 660ms cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms),
+      transform 720ms cubic-bezier(0.22, 1, 0.36, 1) var(--sr-delay, 0ms);
+    will-change: opacity, transform;
+  }
+
+  html.lp-sr-on [data-sr="fade"] {
+    transform: translateY(14px);
+  }
+
+  html.lp-sr-on [data-sr].is-sr-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Once settled, clear will-change & reveal transition so interactive 3D card hover tilts stay 100% crisp */
+  html.lp-sr-on [data-sr].is-sr-done {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lp-hero-copy > * {
+      animation: none !important;
+    }
+    html.lp-sr-on [data-sr] {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    if (window.__rangkaiLandingScrollInit) return;
+    window.__rangkaiLandingScrollInit = true;
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function initFloatingCrystalNav() {
+      const topFloat = document.querySelector('.lp-top-float');
+      if (!topFloat) return;
+      let wasScrolled = false;
+      let navAnimTimer = null;
+      const syncNav = (allowBounce) => {
+        const isScrolled = (window.scrollY || 0) > 36;
+        if (isScrolled === wasScrolled) return;
+        wasScrolled = isScrolled;
+        topFloat.classList.toggle('is-scrolled', isScrolled);
+        if (allowBounce && !reduceMotion) {
+          topFloat.classList.remove('is-detaching', 'is-docking');
+          void topFloat.offsetWidth;
+          topFloat.classList.add(isScrolled ? 'is-detaching' : 'is-docking');
+          if (navAnimTimer) window.clearTimeout(navAnimTimer);
+          navAnimTimer = window.setTimeout(() => {
+            topFloat.classList.remove('is-detaching', 'is-docking');
+          }, 460);
+        }
+      };
+      syncNav(false);
+      window.addEventListener('scroll', () => syncNav(true), { passive: true });
+    }
+
+    function initScrollReveal() {
+      initFloatingCrystalNav();
+      if (reduceMotion) return;
+      const root = document.querySelector('.lp-page, .wo-lp');
+      if (!root) return;
+
+      // Semantic targets across / and /untuk-wo/
+      const headSelectors = [
+        '.lp-section-head',
+        '.lp-dir-head-row',
+        '.lp-wl-head-row',
+        '.lp-cta-inner',
+        '.lp-cflow-wrap',
+        '.lp-dir-shell',
+        '.lp-calc-shell',
+        '.lp-wl-stage',
+        '.wo-wl-stage',
+        '.lp-feature-sticky',
+        '.lp-dir-seo-links'
+      ];
+
+      const groupSelectors = [
+        '.lp-problem-strip > .lp-problem-col',
+        '.lp-feature-list > .lp-feature-row',
+        '.lp-wl-highlights > .lp-wl-hl',
+        '.lp-roles-split > .lp-role-col',
+        '.lp-steps-grid > .lp-step-item',
+        '.lp-pricing-grid > .lp-plan',
+        '.wo-compare-grid > .wo-compare-card',
+        '.wo-steps-grid > .wo-step-card',
+        '.wo-feat-grid > .wo-feat-card',
+        '.lp-faq-list > .lp-faq-item',
+        '.wo-faq-list > .wo-faq-item'
+      ];
+
+      const targets = [];
+      const seen = new Set();
+
+      headSelectors.forEach((sel) => {
+        root.querySelectorAll(sel).forEach((el) => {
+          if (seen.has(el) || el.closest('.lp-hero')) return;
+          seen.add(el);
+          el.setAttribute('data-sr', 'up');
+          el.style.setProperty('--sr-delay', '0ms');
+          targets.push(el);
+        });
+      });
+
+      groupSelectors.forEach((sel) => {
+        const items = Array.from(root.querySelectorAll(sel));
+        // Stagger siblings within each parent container
+        const byParent = new Map();
+        items.forEach((el) => {
+          if (seen.has(el) || el.closest('.lp-hero')) return;
+          const p = el.parentElement || root;
+          if (!byParent.has(p)) byParent.set(p, []);
+          byParent.get(p).push(el);
+        });
+        byParent.forEach((list) => {
+          list.forEach((el, idx) => {
+            seen.add(el);
+            el.setAttribute('data-sr', list.length > 6 ? 'fade' : 'up');
+            const step = list.length > 6 ? 40 : 80;
+            const capped = Math.min(idx, 5) * step;
+            el.style.setProperty('--sr-delay', capped + 'ms');
+            targets.push(el);
+          });
+        });
+      });
+
+      if (!targets.length) return;
+
+      document.documentElement.classList.add('lp-sr-on');
+
+      const reveal = (el) => {
+        if (el.classList.contains('is-sr-in')) return;
+        el.classList.add('is-sr-in');
+        const delay = parseInt(el.style.getPropertyValue('--sr-delay') || '0', 10) || 0;
+        window.setTimeout(() => {
+          el.classList.add('is-sr-done');
+          el.removeAttribute('data-sr');
+          el.style.removeProperty('--sr-delay');
+        }, 780 + delay);
+      };
+
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach(reveal);
+        return;
+      }
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              reveal(entry.target);
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.07, rootMargin: '0px 0px -36px 0px' }
+      );
+
+      const vh = window.innerHeight || 820;
+      targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.92) {
+          reveal(el);
+        } else {
+          io.observe(el);
+        }
+      });
+
+      // Subtle scroll-linked parallax on the hero 3D stage (desktop only)
+      const stage = root.querySelector('.lp-3d-stage');
+      const hero = root.querySelector('.lp-hero');
+      if (stage && hero && window.matchMedia('(min-width: 901px)').matches) {
+        let ticking = false;
+        const onScroll = () => {
+          if (ticking) return;
+          ticking = true;
+          window.requestAnimationFrame(() => {
+            const y = window.scrollY || 0;
+            const h = hero.offsetHeight || 800;
+            if (y <= h + 80) {
+              const p = Math.min(Math.max(y / h, 0), 1);
+              stage.style.transform = 'translate3d(0, ' + (p * 26).toFixed(1) + 'px, 0)';
+            }
+            ticking = false;
+          });
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initScrollReveal);
+    } else {
+      initScrollReveal();
+    }
+  })();
+</script>

@@ -21,7 +21,7 @@
 
   var EXCLUDED_PREFIXES = [
     '/login/', '/logout/', '/register/', '/onboarding/', '/join/', '/redeem/',
-    '/landing/', '/direktori/', '/checkout/', '/switch-workspace/', '/exit-workspace/',
+    '/landing/', '/untuk-wo/', '/direktori/', '/checkout/', '/switch-workspace/', '/exit-workspace/',
     '/admin/', '/password-reset/', '/privasi/', '/syarat-ketentuan/', '/kebijakan-refund/',
     '/static/', '/media/'
   ];
@@ -33,6 +33,7 @@
   var navSeq = 0;
   var hoverTimer = null;
   var loaderBarTimer = null;
+  var lastRouteKey = window.location.pathname + window.location.search;
 
   // Record already-loaded external scripts on initial full page load
   function scanLoadedScripts() {
@@ -615,6 +616,7 @@
 
     e.preventDefault();
     e.stopImmediatePropagation();
+    lastRouteKey = info.key;
     navigate(info.key, {
       triggerEl: info.link,
       pushHistory: true,
@@ -622,9 +624,16 @@
     });
   }, true);
 
-  // 4. Browser Back / Forward support
+  // 4. Browser Back / Forward support (strictly ignores same-page #hash jumps and public pages)
   window.addEventListener('popstate', function () {
+    if (!document.querySelector('.main-content[data-slot="main-content"]')) {
+      return;
+    }
     var key = getCurrentKey();
+    if (key === lastRouteKey) {
+      return;
+    }
+    lastRouteKey = key;
     if (isExcludedPath(window.location.pathname)) {
       window.location.reload();
       return;

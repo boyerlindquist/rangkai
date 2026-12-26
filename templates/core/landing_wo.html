@@ -1,0 +1,1683 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head_meta %}
+<link rel="canonical" href="https://rangkai.click/untuk-wo/">
+<meta name="description" content="Bikin layanan WO-mu naik kelas, serasa punya aplikasi sendiri. Hadirkan workspace persiapan nikah berlogo &amp; warna brand WO-mu untuk setiap pasangan, kelola banyak acara dalam 1 portal tanpa biaya bulanan.">
+<meta name="keywords" content="aplikasi wedding organizer, workspace persiapan nikah wo, portal wo whitelabel, software wedding organizer indonesia, rundown pdf wo, rangkai untuk wo">
+<meta property="og:site_name" content="Rangkai.click">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rangkai.click/untuk-wo/">
+<meta property="og:title" content="Rangkai untuk Wedding Organizer | Bikin Layanan WO-mu Naik Kelas, Serasa Punya Aplikasi Sendiri">
+<meta property="og:description" content="Beri setiap pasangan workspace persiapan nikah berlogo &amp; warna brand WO-mu dari hari pertama deal sampai Hari-H. Kelola banyak acara dalam 1 portal tanpa biaya bulanan.">
+<meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rangkai untuk Wedding Organizer - Workspace Persiapan Nikah Whitelabel">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rangkai untuk Wedding Organizer | Bikin Layanan WO-mu Naik Kelas, Serasa Punya Aplikasi Sendiri">
+<meta name="twitter:description" content="Beri setiap pasangan workspace persiapan nikah berlogo &amp; warna brand WO-mu dari hari pertama deal sampai Hari-H. Kelola banyak acara dalam 1 portal tanpa biaya bulanan.">
+<meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=3">
+{% endblock %}
+{% block title %}Rangkai untuk Wedding Organizer | Serasa Punya Aplikasi Sendiri{% endblock %}
+
+{% block extra_css %}
+<style>
+  .wo-lp {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Sticky Top Nav (Identical to landing.html Soft Chrome) */
+  .lp-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .lp-nav-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    height: 62px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .lp-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .lp-links a {
+    text-decoration: none;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: color 150ms ease;
+    white-space: nowrap;
+  }
+
+  .lp-links a:hover {
+    color: var(--foreground);
+  }
+
+  .lp-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lp-mobile-toggle {
+    display: none;
+  }
+
+  .lp-mobile-menu {
+    border-top: 1px solid var(--border);
+    background: var(--card);
+    padding: 12px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .lp-mobile-menu a {
+    padding: 10px 8px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+
+  .lp-mobile-menu a:hover {
+    background: var(--muted);
+  }
+
+  .lp-wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Hero Section — Clean Dot-Grid in Light Mode, Subtle Emerald Glow in Dark Mode */
+  .lp-hero {
+    position: relative;
+    padding: 52px 0 0;
+    background-color: var(--background);
+    background-image:
+      radial-gradient(circle, rgba(24, 24, 27, 0.075) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  /* Moving Editorial Ticker (Exact match to landing.html) */
+  @keyframes lpMarqueeLeft {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  .lp-ticker-plain {
+    overflow: hidden;
+    position: relative;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  }
+
+  .lp-ticker-track {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: max-content;
+    padding: 4px 0;
+    animation: lpMarqueeLeft 38s linear infinite;
+  }
+
+  .lp-ticker-plain:hover .lp-ticker-track {
+    animation-play-state: paused;
+  }
+
+  .lp-ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8125rem;
+    color: var(--foreground);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .lp-ticker-item svg {
+    width: 14px;
+    height: 14px;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .lp-ticker-item strong {
+    font-weight: 600;
+  }
+
+  .lp-ticker-item span {
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+  }
+
+  .lp-ticker-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lp-ticker-track { animation: none !important; }
+    .lp-ticker-plain { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  }
+
+  [data-theme="dark"] .lp-hero {
+    background-image:
+      radial-gradient(circle at 50% 24%, rgba(34, 160, 118, 0.12), transparent 54%),
+      radial-gradient(circle, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+  }
+
+  .lp-hero-copy {
+    max-width: 880px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .lp-hero h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3.1vw, 2.55rem);
+    font-weight: 700;
+    letter-spacing: -0.034em;
+    line-height: 1.2;
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+
+  .lp-hero-em {
+    color: var(--primary);
+  }
+
+  .lp-hero-sub {
+    margin: 16px auto 0;
+    max-width: 660px;
+    font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+
+  .lp-hero-cta {
+    margin-top: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .lp-hero-note {
+    margin-top: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+  }
+
+  .lp-hero-note span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lp-hero-note svg {
+    width: 14px;
+    height: 14px;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  /* Shared Sections & Headings (Matching landing.html) */
+  .lp-section {
+    padding: 68px 0;
+    scroll-margin-top: 78px;
+  }
+
+  .lp-section-surface {
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  [data-theme="dark"] .lp-section-surface {
+    background: color-mix(in srgb, var(--card) 55%, var(--background));
+  }
+
+  .lp-section-head {
+    max-width: 680px;
+    margin-bottom: 32px;
+  }
+
+  .lp-section-head h2 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.7vw, 2.05rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.2;
+    color: var(--foreground);
+  }
+
+  .lp-section-head p {
+    margin: 10px 0 0;
+    font-size: 0.94rem;
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+
+  /* Interactive Whitelabel Showcase (Matching landing.html) */
+  .wo-wl-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .wo-wl-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-xs);
+    flex-wrap: wrap;
+  }
+
+  .wo-wl-tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    padding: 7px 13px;
+    border-radius: var(--radius-md);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 140ms ease, color 140ms ease;
+  }
+
+  .wo-wl-tab:hover {
+    color: var(--foreground);
+  }
+
+  .wo-wl-tab.is-active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .wo-wl-browser {
+    border-radius: var(--radius-2xl);
+    border: 1px solid var(--border);
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: var(--shadow-bento);
+  }
+
+  .wo-wl-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 60%, var(--card));
+    flex-wrap: wrap;
+  }
+
+  .wo-wl-url {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--muted-foreground);
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .wo-wl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .wo-wl-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #b54865;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #b54865 20%, transparent);
+  }
+
+  .wo-wl-img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .wo-shot-dark { display: none; }
+  [data-theme="dark"] .wo-shot-light { display: none; }
+  [data-theme="dark"] .wo-shot-dark { display: block; }
+
+  .wo-wl-video-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0d1210;
+  }
+
+  .wo-wl-video-facade {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .wo-wl-video-facade img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 240ms ease;
+  }
+
+  .wo-wl-video-facade:hover img {
+    transform: scale(1.02);
+  }
+
+  .wo-wl-play-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 16, 13, 0.34);
+  }
+
+  .wo-wl-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+  }
+
+  .wo-wl-video-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  .wo-wl-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 42%, var(--card));
+  }
+
+  .wo-wl-caption {
+    flex: 1;
+    min-width: 240px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+
+  .wo-wl-caption strong {
+    color: var(--foreground);
+  }
+
+  /* Pain vs Solution Compare (Soft Bento Cards) */
+  .wo-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .wo-compare-card {
+    border-radius: var(--radius-xl);
+    padding: 26px;
+    border: 1px solid transparent;
+    background: var(--background);
+    box-shadow: var(--shadow-bento);
+  }
+
+  [data-theme="dark"] .wo-compare-card {
+    border-color: var(--border);
+    background: var(--card);
+  }
+
+  .wo-compare-card.is-after {
+    border-color: transparent;
+    background: var(--background);
+  }
+
+  [data-theme="dark"] .wo-compare-card.is-after {
+    border-color: var(--border);
+    background: var(--card);
+  }
+
+  .wo-compare-card h3 {
+    margin: 0 0 14px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lp-checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .lp-checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+
+  .lp-checklist li strong {
+    color: var(--foreground);
+  }
+
+  .lp-checklist li svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    color: var(--primary);
+  }
+
+  .lp-checklist.is-bad li svg {
+    color: var(--destructive);
+  }
+
+  /* 4-Step Flow (Exact lp-step-item look) */
+  .wo-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .lp-step-item {
+    padding: 24px;
+    border-radius: var(--radius-xl);
+    border: 1px solid transparent;
+    background: var(--card);
+    box-shadow: var(--shadow-bento);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  [data-theme="dark"] .lp-step-item {
+    border-color: var(--border);
+  }
+
+  .lp-step-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lp-step-item h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 650;
+  }
+
+  .lp-step-item p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+    line-height: 1.58;
+  }
+
+  /* Features Grid (Soft Bento Cards) */
+  .wo-feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .wo-feat-card {
+    border-radius: var(--radius-xl);
+    border: 1px solid transparent;
+    background: var(--background);
+    box-shadow: var(--shadow-bento);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  [data-theme="dark"] .wo-feat-card {
+    border-color: var(--border);
+    background: var(--card);
+  }
+
+  .wo-feat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .wo-feat-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .wo-feat-card h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 650;
+  }
+
+  .wo-feat-card p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+
+  /* Pricing Section — EXACT Brushed Metallic 3D Tilt Cards from landing.html */
+  .lp-pricing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .lp-plan {
+    position: relative;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        105deg,
+        rgba(24, 24, 27, 0.014) 0px,
+        rgba(24, 24, 27, 0.014) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(155deg, #ffffff 0%, #f8f8fb 54%, #f2f3f7 100%);
+    border: 1px solid transparent;
+    border-radius: var(--radius-2xl);
+    padding: 32px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      var(--shadow-bento);
+    cursor: pointer;
+    transform: perspective(1100px) rotateX(0deg) rotateY(0deg) translateY(0px);
+    transform-style: preserve-3d;
+    transition: border-color 200ms ease, box-shadow 280ms ease, background 220ms ease, transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-theme="dark"] .lp-plan {
+    background:
+      repeating-linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(155deg, #1d1d24 0%, #16161b 55%, #121217 100%);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+      var(--shadow-xs);
+  }
+
+  .lp-plan::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(
+        300px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.44) 0%,
+        rgba(216, 219, 228, 0.14) 40%,
+        rgba(24, 24, 27, 0.025) 76%
+      ),
+      linear-gradient(
+        118deg,
+        transparent 22%,
+        rgba(195, 200, 212, 0.15) 41%,
+        rgba(255, 255, 255, 0.48) 49%,
+        rgba(195, 200, 212, 0.13) 57%,
+        transparent 76%
+      );
+    background-size: 100% 100%, 240% 240%;
+    background-position: 0 0, var(--bgx, 50%) var(--bgy, 50%);
+    transition: opacity 240ms ease;
+    z-index: 3;
+  }
+
+  [data-theme="dark"] .lp-plan::before {
+    background:
+      radial-gradient(
+        280px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.09) 0%,
+        rgba(255, 255, 255, 0.03) 40%,
+        transparent 74%
+      ),
+      linear-gradient(
+        118deg,
+        transparent 24%,
+        rgba(255, 255, 255, 0.075) 48%,
+        rgba(255, 255, 255, 0.02) 56%,
+        transparent 76%
+      );
+    background-size: 100% 100%, 240% 240%;
+    background-position: 0 0, var(--bgx, 50%) var(--bgy, 50%);
+  }
+
+  .lp-plan::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(18, 110, 81, 0.52),
+      rgba(160, 166, 180, 0.35) 45%,
+      transparent 75%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: opacity 240ms ease;
+    z-index: 4;
+  }
+
+  [data-theme="dark"] .lp-plan::after {
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.36),
+      rgba(34, 160, 118, 0.22) 48%,
+      transparent 76%
+    );
+  }
+
+  .lp-plan > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .lp-plan.is-tilting {
+    transition: border-color 180ms ease, box-shadow 140ms ease, background 180ms ease, transform 75ms ease-out;
+  }
+
+  .lp-plan.is-tilting::before,
+  .lp-plan.is-tilting::after {
+    opacity: 1;
+  }
+
+  .lp-plan:hover,
+  .lp-plan.is-selected {
+    border-color: var(--primary-border);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(24, 24, 27, 0.05),
+      var(--sx, 0px) var(--sy, 14px) 32px -14px rgba(18, 110, 81, 0.20),
+      0 6px 16px -8px rgba(9, 9, 11, 0.10);
+  }
+
+  [data-theme="dark"] .lp-plan:hover,
+  [data-theme="dark"] .lp-plan.is-selected {
+    border-color: rgba(34, 160, 118, 0.42);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+      var(--sx, 0px) var(--sy, 16px) 36px -12px rgba(0, 0, 0, 0.68);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lp-plan { transform: none !important; }
+    .lp-plan::before,
+    .lp-plan::after { display: none; }
+  }
+
+  .lp-plan:hover .lp-plan-cta,
+  .lp-plan.is-selected .lp-plan-cta {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+
+  .lp-plan-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .lp-plan-name {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+  }
+
+  .lp-plan-price {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lp-plan-promo-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lp-plan-strike {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lp-plan-early {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .lp-plan-price-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .lp-plan-amount {
+    font-family: var(--font-mono);
+    font-size: clamp(1.75rem, 3vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground);
+  }
+
+  .lp-plan-period {
+    font-size: 0.84rem;
+    color: var(--muted-foreground);
+  }
+
+  .lp-plan-summary {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted-foreground);
+    line-height: 1.55;
+  }
+
+  .lp-plan-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lp-plan-note {
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .wo-topup-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wo-topup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--background) 75%, var(--card));
+    border: 1px solid var(--border);
+    font-size: 0.86rem;
+  }
+
+  /* FAQ Accordion (Soft Bento Sheet) */
+  .wo-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 820px;
+  }
+
+  .wo-faq-item {
+    border-radius: var(--radius-lg);
+    border: 1px solid transparent;
+    background: var(--background);
+    box-shadow: var(--shadow-bento);
+    overflow: hidden;
+  }
+
+  [data-theme="dark"] .wo-faq-item {
+    border-color: var(--border);
+    background: var(--card);
+  }
+
+  .wo-faq-btn {
+    width: 100%;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 0.94rem;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+  }
+
+  .wo-faq-btn svg {
+    width: 17px;
+    height: 17px;
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+    transition: transform 160ms ease;
+  }
+
+  .wo-faq-btn.is-open svg {
+    transform: rotate(180deg);
+    color: var(--primary);
+  }
+
+  .wo-faq-ans {
+    padding: 0 20px 18px;
+    font-size: 0.88rem;
+    line-height: 1.68;
+    color: var(--muted-foreground);
+  }
+
+  .wo-faq-ans strong {
+    color: var(--foreground);
+  }
+
+  /* Closing Deep Forest CTA Band (Exact match to landing.html) */
+  .lp-cta-band {
+    padding: 68px 0;
+    background: #0b1e17;
+    color: #f2faf6;
+  }
+
+  [data-theme="dark"] .lp-cta-band {
+    background: #111115;
+    border-top: 1px solid var(--border);
+  }
+
+  .lp-cta-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .lp-cta-inner h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: #ffffff;
+  }
+
+  .lp-cta-inner p {
+    margin: 14px auto 0;
+    max-width: 56ch;
+    font-size: 0.96rem;
+    color: #b4cec2;
+    line-height: 1.6;
+  }
+
+  [data-theme="dark"] .lp-cta-inner p {
+    color: var(--muted-foreground);
+  }
+
+  .lp-cta-btn-primary {
+    background: #22a076 !important;
+    color: #051b14 !important;
+    border-color: #22a076 !important;
+  }
+
+  .lp-cta-btn-primary:hover {
+    background: #29b486 !important;
+  }
+
+  .lp-cta-btn-outline {
+    background: transparent !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+  }
+
+  .lp-cta-btn-outline:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .lp-footer {
+    padding: 26px 0 92px;
+    background: var(--background);
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+  }
+
+  .lp-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 960px) {
+    .lp-links { display: none; }
+    .lp-mobile-toggle { display: inline-flex; }
+    .wo-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wo-feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lp-pricing-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .lp-wrap, .lp-nav-inner { padding: 0 16px; }
+    .lp-hero { padding: 34px 0 30px; }
+    .lp-section { padding: 46px 0; }
+    .wo-compare-grid,
+    .wo-steps-grid,
+    .wo-feat-grid { grid-template-columns: minmax(0, 1fr); }
+    .wo-wl-tabs { width: 100%; }
+    .wo-wl-tab { flex: 1 1 auto; justify-content: center; font-size: 0.76rem; padding: 7px 9px; }
+    .lp-plan { padding: 24px 20px; gap: 14px; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="wo-lp" x-data="{
+  mobileNav: false,
+  selectedCard: 'wo_manager',
+  wlTab: (window.location.hash === '#video-demo') ? 'video' : 'dashboard',
+  wlVideoPlay: false,
+  openFaq: 1,
+  isDark: document.documentElement.getAttribute('data-theme') === 'dark',
+  tiltPlan(e) {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const px = (x / rect.width) - 0.5;
+    const py = (y / rect.height) - 0.5;
+    const rx = (-py * 4.8).toFixed(2);
+    const ry = (px * 4.8).toFixed(2);
+    const bgx = (100 - (x / rect.width) * 100).toFixed(1);
+    const bgy = (100 - (y / rect.height) * 100).toFixed(1);
+    const sx = (-px * 14).toFixed(1);
+    const sy = (14 - py * 10).toFixed(1);
+    card.style.setProperty('--mx', x.toFixed(1) + 'px');
+    card.style.setProperty('--my', y.toFixed(1) + 'px');
+    card.style.setProperty('--bgx', bgx + '%');
+    card.style.setProperty('--bgy', bgy + '%');
+    card.style.setProperty('--sx', sx + 'px');
+    card.style.setProperty('--sy', sy + 'px');
+    card.style.transform = 'perspective(1100px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) translateY(-3px)';
+    card.classList.add('is-tilting');
+  },
+  resetPlan(e) {
+    const card = e.currentTarget;
+    card.classList.remove('is-tilting');
+    card.style.transform = '';
+    card.style.removeProperty('--sx');
+    card.style.removeProperty('--sy');
+  },
+  toggleTheme() {
+    this.isDark = !this.isDark;
+    const t = this.isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('theme', t);
+    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+  }
+}">
+
+  <!-- Transparent Top Navbar (No solid background bar, plain brand lockup, crisp contrast) -->
+  <header class="lp-top-float">
+    <div class="lp-top-float-inner">
+      <a href="{% url 'core:landing' %}" class="brand-lockup">
+        <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
+        <span class="brand-lockup-text">
+          <span class="brand-lockup-main">Rangkai</span>
+          <span class="brand-lockup-tld">.click</span>
+        </span>
+      </a>
+
+      <nav class="lp-links" aria-label="Navigasi halaman WO">
+        <a href="#demo-whitelabel">Demo</a>
+        <a href="#cara-kerja">Cara Kerja</a>
+        <a href="#fitur-wo">Fitur</a>
+        <a href="#harga-wo">Harga</a>
+        <a href="#faq-wo">FAQ</a>
+      </nav>
+
+      <div class="lp-nav-actions">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="toggleTheme()" aria-label="Ganti mode terang atau gelap" title="Ganti tema">
+          <i :data-lucide="isDark ? 'sun' : 'moon'"></i>
+        </button>
+        {% if user.is_authenticated %}
+        <a href="{% url 'core:wo_portal' %}" data-slot="button" data-variant="default" data-size="sm">
+          Buka Portal WO <i data-lucide="arrow-right"></i>
+        </a>
+        {% else %}
+        <a href="{% url 'core:login' %}" data-slot="button" data-variant="ghost" data-size="sm">Masuk</a>
+        <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="default" data-size="sm">Redeem Kode</a>
+        {% endif %}
+        <button type="button" class="lp-mobile-toggle" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="mobileNav = !mobileNav" :aria-expanded="mobileNav" aria-label="Buka menu navigasi">
+          <i :data-lucide="mobileNav ? 'x' : 'menu'"></i>
+        </button>
+      </div>
+    </div>
+
+    <nav class="lp-mobile-menu" x-show="mobileNav" x-transition x-cloak aria-label="Navigasi mobile WO">
+      <a href="#demo-whitelabel" @click="mobileNav = false">Demo Whitelabel &amp; Video</a>
+      <a href="#cara-kerja" @click="mobileNav = false">Cara Kerja di Lapangan</a>
+      <a href="#fitur-wo" @click="mobileNav = false">Fitur Utama WO</a>
+      <a href="#harga-wo" @click="mobileNav = false">Harga Paket WO</a>
+      <a href="#faq-wo" @click="mobileNav = false">FAQ Privasi &amp; Keamanan</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero: Full-Screen Split Left Copy + Right 3D Extruded Branded Phone with Pop-Out WO Cards + Vanish Ticker -->
+    <section class="lp-hero is-fullscreen-hero is-wo-hero">
+      <div class="lp-wrap">
+        <div class="lp-hero-split">
+          <div class="lp-hero-copy">
+            <h1>
+              Bikin Layanan <span style="white-space:nowrap;">WO-mu</span> Naik Kelas,<br />
+              <span class="lp-hero-em">Serasa Punya Aplikasi Sendiri.</span>
+            </h1>
+            <p class="lp-hero-sub">
+              Hadirkan workspace persiapan nikah berlogo &amp; warna brand WO-mu dari hari pertama deal sampai Hari-H. Kelola banyak acara dalam satu portal, data tiap klien privat, tanpa tagihan bulanan.
+            </p>
+            <div class="lp-hero-cta">
+              {% if user.is_authenticated %}
+              <a href="{% url 'core:wo_portal' %}" data-slot="button" data-variant="default" data-size="lg">
+                Masuk ke Portal WO <i data-lucide="arrow-right"></i>
+              </a>
+              {% else %}
+              <a href="#harga-wo" data-slot="button" data-variant="default" data-size="lg">
+                Lihat Paket WO <i data-lucide="arrow-right"></i>
+              </a>
+              <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg">
+                <i data-lucide="ticket"></i> Redeem Kode Akses
+              </a>
+              {% endif %}
+              <a href="#demo-whitelabel" @click="wlTab = 'video'" data-slot="button" data-variant="ghost" data-size="lg">
+                <i data-lucide="play-circle"></i> Video Demo (3 Menit)
+              </a>
+            </div>
+            <div class="lp-hero-note">
+              <span><i data-lucide="lock"></i> Data 100% privat antar WO</span>
+              <span><i data-lucide="palette"></i> Logo &amp; 12 tema brand WO</span>
+              <span><i data-lucide="infinity"></i> Kredit tidak hangus</span>
+            </div>
+          </div>
+
+          <!-- Right: 3D Tilted Branded Phone + Same-Perspective WO Feature Cards -->
+          {% include "core/_hero_hybrid_mockup.html" with variant="wo" mobile_light="img/preview/wo-whitelabel-mobile.png" mobile_dark="img/preview/wo-whitelabel-mobile-dark.png" img_ver="5" aria_label="Pratinjau 3D ponsel Portal Klien berlogo WO beserta kartu fitur" mobile_alt="Tampilan Ponsel Portal Klien Berlogo WO Seruni" %}
+        </div>
+      </div>
+
+      <!-- Seamless Moving WO Ticker right underneath vanished mockup -->
+      <div class="lp-hero-ticker-dock" aria-hidden="true">
+        <div class="lp-wrap">
+          <div class="lp-ticker-plain">
+            <div class="lp-ticker-track">
+              {% for _ in "12" %}
+              <span class="lp-ticker-item"><i data-lucide="palette"></i><strong>Whitelabel Branding</strong><span>Logo &amp; 12 warna tema WO</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="layout-dashboard"></i><strong>Portal Multi-Acara</strong><span>Pindah antar klien 1 klik</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="printer"></i><strong>PDF Rundown Berlogo</strong><span>Siap cetak A4 saat TM</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="shield-check"></i><strong>Privasi Antar WO</strong><span>100% terisolasi per akun</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="users"></i><strong>Akses Crew Gratis</strong><span>Tanpa buka data keuangan</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="infinity"></i><strong>Kredit Tidak Hangus</strong><span>Sekali bayar tanpa bulanan</span></span><span class="lp-ticker-sep"></span>
+              <span class="lp-ticker-item"><i data-lucide="database"></i><strong>Direktori Vendor</strong><span>{{ dir_showcase.total_vendors_display }}+ vendor &middot; {{ dir_showcase.city_count }} kota</span></span><span class="lp-ticker-sep"></span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Whitelabel Preview -->
+    <section class="lp-section" id="demo-whitelabel">
+      <div class="lp-wrap">
+        <div class="wo-wl-head">
+          <div class="lp-section-head" style="margin-bottom: 0;">
+            <h2>Lihat tampilan portal klien dengan branding WO-mu</h2>
+            <p>Cukup upload logo &amp; pilih 1 dari 12 warna tema. Seluruh halaman klien, link undangan pengantin, sampai dokumen cetak PDF Rundown otomatis memakai identitas WO-mu (contoh: <strong>Seruni Wedding Organizer</strong>).</p>
+          </div>
+          <div class="wo-wl-tabs" role="tablist" aria-label="Pilih pratinjau whitelabel WO">
+            <button type="button" role="tab" class="wo-wl-tab" :class="{ 'is-active': wlTab === 'dashboard' }" @click="wlTab = 'dashboard'">Portal Klien</button>
+            <button type="button" role="tab" class="wo-wl-tab" :class="{ 'is-active': wlTab === 'portal' }" @click="wlTab = 'portal'">Atur Logo &amp; Warna</button>
+            <button type="button" role="tab" class="wo-wl-tab" :class="{ 'is-active': wlTab === 'invite' }" @click="wlTab = 'invite'">Link Undangan</button>
+            <button type="button" role="tab" class="wo-wl-tab" :class="{ 'is-active': wlTab === 'rundown' }" @click="wlTab = 'rundown'">PDF Rundown</button>
+            <button type="button" role="tab" class="wo-wl-tab" :class="{ 'is-active': wlTab === 'video' }" @click="wlTab = 'video'">
+              <i data-lucide="play-circle" style="width:14px;height:14px;"></i> Video 3 Menit
+            </button>
+          </div>
+        </div>
+
+        <div class="wo-wl-browser">
+          <div class="wo-wl-bar">
+            <span class="wo-wl-url" x-text="wlTab === 'dashboard' ? 'rangkai.click/dashboard/' : (wlTab === 'portal' ? 'rangkai.click/wo/' : (wlTab === 'invite' ? 'rangkai.click/join/?code=...' : (wlTab === 'rundown' ? 'rangkai.click/operations/rundown/print/' : 'Demo Lengkap Portal WO · 03:10 HD')))">rangkai.click/dashboard/</span>
+            <span class="wo-wl-chip">
+              <span class="wo-wl-swatch" aria-hidden="true"></span>
+              <span>Simulasi: Seruni Wedding Organizer · Tema Dusty Rose</span>
+            </span>
+          </div>
+
+          <div x-show="wlTab === 'dashboard'">
+            <img class="wo-wl-img wo-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=4" alt="Tampilan Portal Klien berlogo WO di Rangkai" />
+            <img class="wo-wl-img wo-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=4" alt="Tampilan Portal Klien berlogo WO mode gelap" />
+          </div>
+
+          <div x-show="wlTab === 'portal'" x-cloak>
+            <img class="wo-wl-img wo-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=4" alt="Pengaturan Branding Logo dan 12 Warna Tema WO" loading="lazy" />
+            <img class="wo-wl-img wo-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=4" alt="Pengaturan Branding WO mode gelap" loading="lazy" />
+          </div>
+
+          <div x-show="wlTab === 'invite'" x-cloak>
+            <img class="wo-wl-img wo-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=4" alt="Halaman undangan pengantin berlogo WO" loading="lazy" />
+            <img class="wo-wl-img wo-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=4" alt="Halaman undangan pengantin berlogo WO mode gelap" loading="lazy" />
+          </div>
+
+          <div x-show="wlTab === 'rundown'" x-cloak>
+            <img class="wo-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=4" alt="Dokumen cetak PDF Rundown Hari-H berlogo WO" loading="lazy" />
+          </div>
+
+          <div x-show="wlTab === 'video'" x-cloak class="wo-wl-video-box">
+            <button type="button" class="wo-wl-video-facade" x-show="!wlVideoPlay" @click="wlVideoPlay = true" aria-label="Putar Video Demo Lengkap Portal WO">
+              <img src="{% static 'img/preview/wo-demo-video-thumb.png' %}?v=1" alt="Thumbnail Video Demo Lengkap Portal WO Rangkai" loading="lazy" />
+              <div class="wo-wl-play-wrap">
+                <span class="wo-wl-play-btn">
+                  <i data-lucide="play" style="width:18px;height:18px;fill:currentColor;"></i>
+                  <span>Putar Video Demo (3 Menit)</span>
+                </span>
+              </div>
+            </button>
+            <template x-if="wlTab === 'video' && wlVideoPlay">
+              <iframe
+                class="wo-wl-video-iframe"
+                src="https://www.youtube-nocookie.com/embed/JWFkEkHKxRI?autoplay=1&rel=0&start=15"
+                title="Demo Lengkap Portal WO Rangkai.click"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+            </template>
+          </div>
+
+          <div class="wo-wl-foot">
+            <div class="wo-wl-caption">
+              <span x-show="wlTab === 'dashboard'"><strong>Portal Klien Berlogo WO:</strong> Klien melihat logo, nama, dan warna brand WO-mu sepanjang persiapan, jadi layananmu terasa jauh lebih rapi &amp; premium dibanding kirim Excel.</span>
+              <span x-show="wlTab === 'portal'" x-cloak><strong>Setup 1 Menit Saja:</strong> Upload logo PNG/JPG, isi kontak/IG WO, dan pilih 1 dari 12 warna aksen yang cocok dengan identitas brand-mu.</span>
+              <span x-show="wlTab === 'invite'" x-cloak><strong>Kesan Pertama Profesional:</strong> Bagikan link atau kode undangan ke calon pengantin. Saat membukanya, mereka langsung disambut halaman berlogo WO-mu dan bisa gabung 100% gratis.</span>
+              <span x-show="wlTab === 'rundown'" x-cloak><strong>PDF Rundown Siap Cetak &amp; Kirim:</strong> Jadwal Hari-H, lokasi, PIC teknis, dan daftar aset penting langsung jadi PDF A4 rapi lengkap dengan kop logo WO-mu.</span>
+              <span x-show="wlTab === 'video'" x-cloak><strong>Demo Portal WO (Mulai dari Setup Branding):</strong> Lihat langsung pengaturan logo &amp; 12 warna tema, kontrol privasi 3 peran (WO, Pengantin, Crew), seluruh fitur inti, hingga cetak PDF Rundown. Pembelian lewat web langsung aktif otomatis via QRIS tanpa perlu kode redeem.</span>
+            </div>
+            <button type="button" x-show="wlTab !== 'video'" @click="wlTab = 'video'" data-slot="button" data-variant="outline" data-size="sm">
+              <i data-lucide="play-circle"></i> Tonton Video Demo
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Cara Lama vs Rangkai -->
+    <section class="lp-section lp-section-surface">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <h2>Dari file revisi tercecer ke workspace persiapan nikah berlogo WO-mu</h2>
+          <p>Rangkai bukan jasa pembuatan website profil dan bukan direktori umum tempat data klien dibuka ke publik. Ini adalah <strong>workspace persiapan nikah privat berlogo WO-mu</strong> untuk meningkatkan nilai layanan di mata setiap pasangan.</p>
+        </div>
+
+        <div class="wo-compare-grid">
+          <div class="wo-compare-card">
+            <h3><i data-lucide="x-circle" style="color:var(--destructive);width:19px;height:19px;"></i> Cara Lama (Spreadsheet &amp; File Terpisah)</h3>
+            <ul class="lp-checklist is-bad">
+              <li><i data-lucide="x"></i><span>File rundown v1, v2, <strong>"FINAL_REVISI_FIX.pdf"</strong> tersebar dan sering ketimbun di chat.</span></li>
+              <li><i data-lucide="x"></i><span>Pusing bolak-balik buka banyak file Google Sheets berbeda saat handle banyak acara sekaligus.</span></li>
+              <li><i data-lucide="x"></i><span>Notulensi meeting keluarga, daftar vendor, dan data tamu terpisah-pisah di perangkat masing-masing crew.</span></li>
+              <li><i data-lucide="x"></i><span>Tampilan spreadsheet biasa kurang menonjolkan kelas &amp; profesionalisme brand WO-mu.</span></li>
+            </ul>
+          </div>
+
+          <div class="wo-compare-card is-after">
+            <h3><i data-lucide="check-circle-2" style="color:var(--primary);width:19px;height:19px;"></i> Pakai Workspace WO Rangkai</h3>
+            <ul class="lp-checklist">
+              <li><i data-lucide="check"></i><span><strong>Satu ruang kerja real-time untuk tiap pasangan:</strong> update rundown, tugas, dan vendor langsung sinkron tanpa kirim file revisi berulang.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Portal WO Multi-Project:</strong> pantau progres semua acara dari 1 dashboard &amp; pindah antar pasangan dalam 1 klik.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Pembagian peran rapi:</strong> Crew lapangan langsung pegang tugas, tamu &amp; rundown tanpa bisa lihat data keuangan.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Nilai jual lebih dengan logo WO-mu:</strong> dari halaman undangan sampai PDF Rundown Hari-H tampil seolah WO-mu punya aplikasi sendiri.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Alur 4 Langkah di Lapangan -->
+    <section class="lp-section" id="cara-kerja">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <h2>Alurnya simpel, tim WO langsung bisa jalan hari ini juga</h2>
+          <p>Nggak perlu training teknis berhari-hari. Cukup 4 langkah sederhana dari onboarding klien sampai Hari-H.</p>
+        </div>
+
+        <div class="wo-steps-grid">
+          <div class="lp-step-item">
+            <span class="lp-step-num">01</span>
+            <h3>Setup Branding WO (1 Menit)</h3>
+            <p>Upload logo WO-mu, isi nama &amp; kontak, lalu pilih 1 dari 12 warna tema. Cukup dilakukan sekali di awal.</p>
+          </div>
+          <div class="lp-step-item">
+            <span class="lp-step-num">02</span>
+            <h3>Buat Project Klien Baru</h3>
+            <p>Setiap deal klien baru, klik 1 tombol. Template 55+ checklist fase persiapan &amp; struktur acara langsung siap pakai.</p>
+          </div>
+          <div class="lp-step-item">
+            <span class="lp-step-num">03</span>
+            <h3>Undang Pengantin &amp; Crew Pakai Kode</h3>
+            <p>Bagikan link atau kode undangan 8 karakter berlogo WO ke pengantin (gratis) dan Crew lapangan (akses keuangan otomatis terkunci).</p>
+          </div>
+          <div class="lp-step-item">
+            <span class="lp-step-num">04</span>
+            <h3>Pantau &amp; Cetak PDF Rundown</h3>
+            <p>Kelola vendor, catatan meeting, tamu, dan katering sampai Hari-H. Saat TM, cetak PDF Rundown berlogo WO-mu dalam 1 klik.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Fitur Lengkap WO -->
+    <section class="lp-section lp-section-surface" id="fitur-wo">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <h2>Semua alat operasional wedding dalam satu dashboard</h2>
+          <p>Dirancang mengikuti alur kerja nyata Wedding Organizer Indonesia, bisa diakses lewat browser laptop maupun di-install langsung ke HP.</p>
+        </div>
+
+        <div class="wo-feat-grid">
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="layout-dashboard"></i></span>
+            <h3>Portal Multi-Klien &amp; Arsip</h3>
+            <p>Pantau seluruh klien aktif, hitung mundur Hari-H, dan progres checklist di 1 layar. Pindah antar project 1 klik dan arsip otomatis H+30.</p>
+          </div>
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="palette"></i></span>
+            <h3>Whitelabel Logo &amp; 12 Warna</h3>
+            <p>Identitas WO-mu muncul di sidebar klien, link undangan pengantin, dan kop PDF Rundown tanpa perlu keluar biaya jutaan bikin aplikasi custom.</p>
+          </div>
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="shield-check"></i></span>
+            <h3>Privasi 3 Peran &amp; Anggaran Klien</h3>
+            <p>Data antar WO 100% terisolasi. Crew hanya lihat operasional lapangan, Tabungan pasangan terkunci privat, dan Anggaran &amp; Kas Sankey bisa dibuka atas izin klien.</p>
+          </div>
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="clipboard-list"></i></span>
+            <h3>Timeline, Catatan &amp; PDF Rundown</h3>
+            <p>Atur fase persiapan, checklist PIC, catatan meeting keluarga/vendor/TM, hingga susunan Rundown Hari-H siap cetak PDF A4 berlogo WO.</p>
+          </div>
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="users"></i></span>
+            <h3>Tamu, Katering &amp; Berkas Hari-H</h3>
+            <p>Kelola database tamu VIP/reguler, simulator porsi buffet &amp; gubukan otomatis, daftar berkas KUA/seserahan, hingga logistik perlengkapan Hari-H.</p>
+          </div>
+          <div class="wo-feat-card">
+            <span class="wo-feat-icon"><i data-lucide="store"></i></span>
+            <h3>Direktori {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota)</h3>
+            <p>Bantu klien cari &amp; bandingkan kandidat vendor lintas kota lengkap dengan peta lokasi, kontak langsung, dan papan evaluasi shortlist.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Harga Transparan (Exact Metallic 3D Tilt Cards from landing.html) -->
+    <section class="lp-section" id="harga-wo">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <h2>Sistem kredit per klien, sekali bayar tanpa tagihan bulanan</h2>
+          <p>Tidak ada biaya langganan yang terus jalan saat sedang sepi jadwal. Beli kredit sekali, pakai kapan saja, kredit tidak pernah hangus.</p>
+        </div>
+
+        <div class="lp-pricing-grid">
+          <!-- Card 1: Paket WO Manager (Metallic 3D Hover) -->
+          <div class="lp-plan" :class="{ 'is-selected': selectedCard === 'wo_manager' }" @click="selectedCard = 'wo_manager'" @mousemove="tiltPlan($event)" @mouseleave="resetPlan($event)">
+            <div class="lp-plan-top">
+              <h3 class="lp-plan-name">Paket WO Manager</h3>
+              <span data-slot="badge" data-variant="secondary">Untuk Wedding Organizer</span>
+            </div>
+
+            <div class="lp-plan-price">
+              <div class="lp-plan-promo-row">
+                <span class="lp-plan-strike">Rp 499.000</span>
+                <span class="lp-plan-early">Early Bird · Tanpa Bulanan</span>
+              </div>
+              <div class="lp-plan-price-main">
+                <span class="lp-plan-amount">Rp 299.000</span>
+                <span class="lp-plan-period">sekali bayar &middot; 10 kredit project</span>
+              </div>
+            </div>
+
+            <p class="lp-plan-summary">
+              Jadikan Rangkai sebagai fasilitas resmi layanan WO-mu. Sekali bayar untuk 10 klien pernikahan (~Rp 29.900/klien) tanpa tagihan bulanan.
+            </p>
+
+            <ul class="lp-checklist">
+              <li><i data-lucide="check"></i><span><strong>10 Kredit Project Pernikahan:</strong> 1 kredit = 1 acara aktif penuh sampai Hari-H, <strong>kredit tidak hangus</strong>.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Full Whitelabel Branding:</strong> pasang logo WO, nama, kontak, 12 warna tema, &amp; cetak <strong>PDF Rundown</strong> berlogo WO.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Undang Pengantin &amp; Crew 100% Gratis</strong> di setiap project klien tanpa batas crew.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Akses penuh Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} kota)</strong> lengkap peta lokasi, kontak langsung &amp; simpan ke shortlist.</span></li>
+              <li><i data-lucide="check"></i><span><strong>Portal WO Dashboard</strong>, arsip portofolio otomatis, &amp; perpindahan antar klien 1 klik.</span></li>
+            </ul>
+
+            <div class="lp-plan-foot">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="{% url 'core:checkout' %}?plan=wo_manager" class="lp-plan-cta" data-slot="button" data-variant="outline" data-size="lg" style="flex:1 1 190px;justify-content:center;">
+                  Beli Paket WO Manager <i data-lucide="arrow-right"></i>
+                </a>
+                <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg" style="flex:1 1 140px;justify-content:center;">
+                  <i data-lucide="ticket"></i> Redeem Kode
+                </a>
+              </div>
+              <div class="lp-plan-note">
+                <i data-lucide="lock" style="width:14px;height:14px;color:var(--primary);"></i>
+                Pembayaran QRIS instan &middot; Data pribadi pengantin tetap 100% terisolasi
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Top-Up Kredit Fleksibel (Exact Same Metallic 3D Hover) -->
+          <div class="lp-plan" :class="{ 'is-selected': selectedCard === 'topup' }" @click="selectedCard = 'topup'" @mousemove="tiltPlan($event)" @mouseleave="resetPlan($event)">
+            <div class="lp-plan-top">
+              <h3 class="lp-plan-name">Top-Up Kredit Fleksibel</h3>
+              <span data-slot="badge" data-variant="emerald">Khusus WO Aktif</span>
+            </div>
+
+            <div class="lp-plan-price">
+              <div class="lp-plan-promo-row">
+                <span class="lp-plan-strike">Rp 49.900</span>
+                <span class="lp-plan-early">Promo Early Bird</span>
+              </div>
+              <div class="lp-plan-price-main">
+                <span class="lp-plan-amount">Mulai Rp 29.900</span>
+                <span class="lp-plan-period">/ project klien</span>
+              </div>
+            </div>
+
+            <p class="lp-plan-summary">
+              Kalau 10 kredit awal sudah terpakai semua, cukup tambah kredit eceran langsung dari Portal WO sesuai jumlah klien yang sedang ditangani.
+            </p>
+
+            <div class="wo-topup-rows">
+              {% for tp in topup_packs %}
+              <div class="wo-topup-row">
+                <span><strong>{{ tp.name }}</strong> {% if tp.badge %}<span style="font-size:0.74rem;color:var(--muted-foreground);">({{ tp.badge }})</span>{% endif %}</span>
+                <span style="display:inline-flex;align-items:baseline;gap:6px;">
+                  {% if tp.original_price_display %}<span style="font-size:0.74rem;color:var(--muted-foreground);text-decoration:line-through;">{{ tp.original_price_display }}</span>{% endif %}
+                  <span class="font-mono" style="font-weight:700;color:var(--primary);">{{ tp.price_display }}</span>
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="lp-plan-foot">
+              <div style="font-size:0.84rem;color:var(--muted-foreground);line-height:1.55;">
+                <strong style="color:var(--foreground);">Masih ragu atau mau dibantu walkthrough setup logo WO?</strong> Chat kami santai dulu tanpa kewajiban beli.
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                {% if support_whatsapp_number %}
+                <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Rangkai.click%2C%20saya%20dari%20tim%20WO%20ingin%20tanya%20seputar%20Portal%20WO%20Whitelabel." target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
+                  <i data-lucide="message-circle"></i> Tanya via WhatsApp
+                </a>
+                {% endif %}
+                <a href="mailto:support@rangkai.click" data-slot="button" data-variant="ghost" data-size="sm">
+                  <i data-lucide="mail"></i> support@rangkai.click
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: FAQ Trust Khusus WO -->
+    <section class="lp-section lp-section-surface" id="faq-wo">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <h2>Pertanyaan yang sering ditanyakan Wedding Organizer</h2>
+          <p>Jawaban langsung soal privasi antar WO, kustomisasi branding, sistem kredit, dan keamanan data jangka panjang.</p>
+        </div>
+
+        <div class="wo-faq-list">
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 1 }" @click="openFaq = openFaq === 1 ? 0 : 1">
+              <span>Apakah data klien saya benar-benar private? WO lain yang pakai Rangkai bisa lihat nggak?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 1" x-cloak>
+              <strong>100% privat dan terisolasi per akun &amp; per project.</strong> Platform Rangkai memang dipakai banyak WO (seperti Canva, Notion, atau Google Workspace), tetapi WO lain sama sekali <strong>tidak bisa melihat</strong> daftar klien, vendor, catatan, maupun rundown milik WO-mu. Bahkan antar klien di akun WO-mu sendiri pun ruang kerjanya terpisah masing-masing.
+            </div>
+          </div>
+
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 2 }" @click="openFaq = openFaq === 2 ? 0 : 2">
+              <span>Sebenarnya apa saja yang bisa di-customize di web ini?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 2" x-cloak>
+              Kamu bisa kustomisasi <strong>identitas brand (Whitelabel)</strong>: pasang logo WO-mu, nama brand, tagline, kontak/IG, dan pilih dari <strong>12 warna tema</strong>. Branding ini otomatis tampil di portal klien, halaman link undangan pengantin, hingga kop dokumen <strong>PDF Rundown</strong> yang dicetak. Di dalam setiap project klien, kamu juga bebas mengubah fase persiapan, daftar tugas, vendor, catatan, tamu, sampai detail rundown.
+            </div>
+          </div>
+
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 3 }" @click="openFaq = openFaq === 3 ? 0 : 3">
+              <span>Sistem bayarnya per bulan atau per klien?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 3" x-cloak>
+              <strong>Sistem kredit per project klien (tanpa tagihan bulanan).</strong> Paket awal Rp 299.000 sudah termasuk 10 kredit project (1 kredit = 1 acara klien sampai Hari-H selesai). <strong>Kredit tidak pernah hangus</strong>, jadi kalau bulan ini baru pakai 2 klien, sisa 8 kreditnya tetap aman untuk bulan-bulan berikutnya.
+            </div>
+          </div>
+
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 4 }" @click="openFaq = openFaq === 4 ? 0 : 4">
+              <span>Apakah ini jangka panjang, atau bisa tiba-tiba web-nya rusak atau hilang?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 4" x-cloak>
+              Rangkai kami bangun dan rawat sebagai produk jangka panjang di server cloud dengan <strong>koneksi terenkripsi HTTPS dan perawatan berkala</strong>, bukan web sementara. Selain itu, dokumen operasional penting seperti <strong>PDF Rundown Hari-H</strong> bisa kamu simpan/download kapan saja sebagai arsip offline di perangkatmu sendiri.
+            </div>
+          </div>
+
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 5 }" @click="openFaq = openFaq === 5 ? 0 : 5">
+              <span>Apakah pengantin dan tim Crew yang saya undang harus bayar lagi?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 5" x-cloak>
+              <strong>Tidak, 100% gratis.</strong> Di setiap project klien yang kamu buat, pasangan pengantin (Owner &amp; Co-Owner) dan seluruh tim Crew lapangan bisa langsung bergabung lewat link undangan berlogo WO tanpa biaya tambahan apa pun.
+            </div>
+          </div>
+
+          <div class="wo-faq-item">
+            <button type="button" class="wo-faq-btn" :class="{ 'is-open': openFaq === 6 }" @click="openFaq = openFaq === 6 ? 0 : 6">
+              <span>Apakah pengantin tetap punya privasi untuk tabungan &amp; budget mereka?</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="wo-faq-ans" x-show="openFaq === 6" x-cloak>
+              Ya, ini justru jadi nilai jual besar saat kamu tawarkan portal ini ke klien. Modul <strong>Tabungan Bersama</strong> terkunci permanen hanya untuk pasangan. Modul <strong>Anggaran &amp; Kas</strong> juga privat secara default, dan pasangan bisa memilih sendiri apakah ingin membukanya untuk WO.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Deep Forest CTA Band (Exact Match to landing.html) -->
+    <section class="lp-cta-band">
+      <div class="lp-wrap">
+        <div class="lp-cta-inner">
+          <h2>Siap naik kelas dengan portal klien berlogo WO-mu sendiri?</h2>
+          <p>Mulai rapikan seluruh persiapan klien dari H-6 bulan sampai Hari-H dalam 1 sistem tanpa tagihan bulanan.</p>
+          <div class="lp-hero-cta">
+            {% if user.is_authenticated %}
+            <a href="{% url 'core:wo_portal' %}" data-slot="button" data-variant="default" data-size="lg" class="lp-cta-btn-primary">
+              Buka Portal WO <i data-lucide="arrow-right"></i>
+            </a>
+            {% else %}
+            <a href="{% url 'core:checkout' %}?plan=wo_manager" data-slot="button" data-variant="default" data-size="lg" class="lp-cta-btn-primary">
+              Aktifkan Paket WO <i data-lucide="arrow-right"></i>
+            </a>
+            <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg" class="lp-cta-btn-outline">
+              Klaim Kode Akses
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="lp-footer">
+    <div class="lp-wrap lp-footer-inner">
+      <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="brand-lockup is-sm">
+          <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
+          <span class="brand-lockup-text">
+            <span class="brand-lockup-main">Rangkai</span>
+            <span class="brand-lockup-tld">.click</span>
+          </span>
+        </span>
+        <span>&middot; &copy; 2026 Rangkai.click &middot; <a href="mailto:support@rangkai.click" style="color:inherit;text-decoration:none;">support@rangkai.click</a></span>
+      </div>
+      <div style="display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <a href="{% url 'core:landing' %}" style="color:inherit;text-decoration:none;">Untuk Pengantin</a>
+        <a href="#harga-wo" style="color:inherit;text-decoration:none;">Paket WO</a>
+        <a href="#faq-wo" style="color:inherit;text-decoration:none;">FAQ</a>
+        <a href="{% url 'core:privacy_policy' %}" style="color:inherit;text-decoration:none;">Privasi</a>
+        <a href="{% url 'core:terms' %}" style="color:inherit;text-decoration:none;">Syarat &amp; Ketentuan</a>
+        <a href="{% url 'core:login' %}" style="color:inherit;text-decoration:none;">Masuk</a>
+      </div>
+    </div>
+  </footer>
+
+  {% include "core/_audience_floating_switcher.html" with active_mode="wo" %}
+  {% include "core/_landing_scroll_motion.html" %}
+</div>
+{% endblock %}

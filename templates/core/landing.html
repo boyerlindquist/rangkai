@@ -204,16 +204,14 @@
   /* Hero Section — Calm Structured Hybrid: Centered Copy + 3 Static Feature Cards + 1 Marquee Strip */
   .lp-hero {
     position: relative;
-    padding: 56px 0 48px;
-    min-height: calc(100dvh - 63px);
+    padding: 52px 0 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
     background-color: var(--background);
     background-image:
-      radial-gradient(circle at 50% 24%, rgba(18, 110, 81, 0.065), transparent 54%),
       radial-gradient(circle, rgba(24, 24, 27, 0.075) 1px, transparent 1px);
-    background-size: 100% 100%, 20px 20px;
+    background-size: 20px 20px;
     border-bottom: 1px solid var(--border);
     overflow: hidden;
   }
@@ -308,19 +306,87 @@
     width: min(820px, 78%);
     border-radius: var(--radius-xl, 22px);
     background: var(--card);
-    border: 1px solid var(--border);
+    border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
     box-shadow: var(--shadow-bento);
-    padding: 22px 24px;
+    padding: 20px 22px;
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
-    gap: 18px;
+    gap: 16px;
     align-items: stretch;
     will-change: transform, opacity;
     transition:
-      transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 440ms ease,
-      filter 440ms ease,
-      box-shadow 440ms ease;
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease,
+      filter 300ms ease,
+      box-shadow 300ms ease;
+  }
+
+  .sm-rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  [data-theme="dark"] .sm-rating-pill {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+  }
+
+  .sm-seg-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 8px 0 12px;
+  }
+
+  .sm-seg-dot {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 14%, var(--muted));
+    transition: background-color 220ms ease, transform 220ms ease;
+  }
+
+  .sm-seg-dot.is-filled {
+    background: var(--primary);
+  }
+
+  .sm-dark-kpi-card {
+    border-radius: 14px;
+    padding: 13px 14px;
+    background: linear-gradient(145deg, #167a59 0%, #0d4f3a 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .sm-dark-kpi-card strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    line-height: 1.1;
+    color: #ffffff;
+  }
+
+  .sm-dark-kpi-card span {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .sm-dark-kpi-divider {
+    width: 1px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.22);
   }
 
   .sm-scene.is-no-transition {
@@ -787,14 +853,14 @@
     opacity: 0.65;
   }
 
-  /* Controlled subtle real-screen camera settle on active slide (zero clipping, crisp edges) */
-  @keyframes smCameraSettle {
+  /* Controlled whole-card gentle breathe lift on inner wrapper (zero conflict with outer 3D slide, zero edge clipping!) */
+  @keyframes smCardLift {
     0% { transform: scale(1); }
-    100% { transform: scale(1.038); }
+    100% { transform: scale(1.032); }
   }
 
   #sm-fitur-showcase .lp-cflow-card {
-    transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease, filter 420ms ease, box-shadow 420ms ease;
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, filter 380ms ease;
   }
 
   #sm-fitur-showcase .lp-cflow-card.is-prev,
@@ -803,44 +869,54 @@
     filter: saturate(0.68) brightness(0.95);
   }
 
-  #sm-fitur-showcase .lp-cflow-card.is-active img {
-    transform-origin: var(--focal-x, 50%) var(--focal-y, 40%);
-    animation: smCameraSettle 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  #sm-fitur-showcase .lp-cflow-card.is-active .lp-cflow-inner {
+    animation: smCardLift 4.2s cubic-bezier(0.22, 1, 0.36, 1) 460ms forwards;
   }
 
+  #sm-fitur-showcase .lp-cflow-card.is-active img {
+    animation: none;
+    transform: none;
+  }
+
+  /* Plain high-contrast editorial caption over soft bottom gradient scrim (no badge, no dot) */
   .sm-cflow-callout {
     position: absolute;
-    left: 16px;
-    bottom: 16px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 6;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--card) 94%, transparent);
-    border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
-    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.2);
-    font-size: 0.75rem;
+    display: flex;
+    align-items: flex-end;
+    padding: 42px 22px 16px;
+    background: linear-gradient(
+      to top,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.82) 48%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    font-size: 0.84rem;
     font-weight: 650;
-    color: var(--foreground);
+    letter-spacing: -0.01em;
+    color: #0e1f17;
     pointer-events: none;
     opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 320ms ease 140ms, transform 380ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
+    transform: translateY(6px);
+    transition: opacity 280ms ease 110ms, transform 340ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
+  }
+
+  [data-theme="dark"] .sm-cflow-callout {
+    background: linear-gradient(
+      to top,
+      rgba(12, 15, 14, 0.95) 0%,
+      rgba(12, 15, 14, 0.78) 48%,
+      rgba(12, 15, 14, 0) 100%
+    );
+    color: #f3f7f5;
   }
 
   .lp-cflow-card.is-active .sm-cflow-callout {
     opacity: 1;
     transform: translateY(0);
-  }
-
-  .sm-cflow-callout-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: var(--primary);
-    flex-shrink: 0;
   }
 
   @media (max-width: 768px) {
@@ -876,17 +952,14 @@
       font-size: 0.75rem;
     }
     .sm-cflow-callout {
-      left: 10px;
-      bottom: 10px;
-      padding: 5px 10px;
-      font-size: 0.7rem;
+      padding: 28px 14px 12px;
+      font-size: 0.74rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #sm-fitur-showcase .lp-cflow-card.is-active img {
+    #sm-fitur-showcase .lp-cflow-card.is-active .lp-cflow-inner {
       animation: none !important;
-      transform: none !important;
     }
     .sm-scene {
       transition: opacity 120ms ease !important;
@@ -1864,18 +1937,24 @@
     top: 50%;
     left: 50%;
     width: min(740px, 84%);
+    transform-style: preserve-3d;
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease, filter 360ms ease;
+  }
+
+  .lp-cflow-inner {
+    position: relative;
+    width: 100%;
     border-radius: var(--radius-xl);
     border: 1px solid transparent;
     background: var(--card);
     overflow: hidden;
-    transform-style: preserve-3d;
-    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease, filter 360ms ease, box-shadow 360ms ease;
+    will-change: transform;
     box-shadow:
       0 2px 6px rgba(9, 9, 11, 0.06),
       0 20px 44px -16px rgba(9, 9, 11, 0.18);
   }
 
-  [data-theme="dark"] .lp-cflow-card {
+  [data-theme="dark"] .lp-cflow-inner {
     box-shadow:
       0 2px 8px rgba(0, 0, 0, 0.45),
       0 24px 52px -16px rgba(0, 0, 0, 0.72);
@@ -2160,7 +2239,7 @@
   }
 
   .lp-footer {
-    padding: 26px 0;
+    padding: 26px 0 92px;
     background: var(--background);
     border-top: 1px solid var(--border);
     font-size: 0.8rem;
@@ -3638,9 +3717,9 @@
     this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
   }
 }">
-  <!-- Sticky Top Navbar -->
-  <header class="lp-nav">
-    <div class="lp-nav-inner">
+  <!-- Transparent Top Navbar (No solid background bar, plain brand lockup, crisp contrast) -->
+  <header class="lp-top-float">
+    <div class="lp-top-float-inner">
       <a href="{% url 'core:landing' %}" class="brand-lockup">
         <img src="{% static 'img/logo.svg' %}?v=22" alt="Rangkai.click" class="brand-lockup-icon" />
         <span class="brand-lockup-text">
@@ -3653,7 +3732,6 @@
         <a href="#fitur">Fitur</a>
         <a href="#direktori-vendor">Data Vendor</a>
         <a href="#simulasi">Simulasi</a>
-        <a href="#untuk-siapa">Peran</a>
         <a href="#harga">Harga</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -3689,222 +3767,55 @@
 
   <main>
 
-  <!-- Hero Section: Centered Copy + 3 Structured Feature Cards + 1 Calm Marquee Strip -->
-  <section class="lp-hero">
+  <!-- Hero Section: Full-Screen Asymmetric Split Copy (Left) + 3D Extruded Phone with Pop-Out Cards (Right) -->
+  <section class="lp-hero is-fullscreen-hero">
     <div class="lp-hero-inner">
-      <!-- Center Copy -->
-      <div class="lp-hero-copy">
-        <h1>
-          Workspace persiapan nikah terpadu berbekal data <span class="lp-hero-em">{{ dir_showcase.total_vendors_display }}+ vendor</span> Indonesia.<br /> <span class="lp-hero-em">Rangkai</span> Persiapan Nikahmu
-        </h1>
-        <p class="lp-hero-sub">
-          Satu kendali untuk pasangan dan tim WO tanpa drama spreadsheet: akses data {{ dir_showcase.total_vendors_display }}+ vendor terkurasi di {{ dir_showcase.city_count }} kota lengkap peta interaktif, pantau aliran dana &amp; tabungan privat, hingga atur tamu dan rundown hari-H.
-        </p>
-        <div class="lp-hero-cta">
-          {% if user.is_authenticated %}
-          <a href="{% url 'core:dashboard_alias' %}" data-slot="button" data-variant="default" data-size="lg">
-            Masuk ke Dashboard <i data-lucide="arrow-right"></i>
-          </a>
-          {% else %}
-          <a href="#harga" data-slot="button" data-variant="default" data-size="lg">
-            Lihat Paket &amp; Harga <i data-lucide="arrow-right"></i>
-          </a>
-          <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg">
-            <i data-lucide="ticket"></i> Redeem Kode
-          </a>
-          {% endif %}
+      <div class="lp-hero-split">
+        <!-- Left Copy -->
+        <div class="lp-hero-copy">
+          <h1>
+            Rangkai Hari Bahagiamu,<br />
+            <span class="lp-hero-em">Tanpa Drama Spreadsheet.</span>
+          </h1>
+          <p class="lp-hero-sub">
+            Pilih dari {{ dir_showcase.total_vendors_display }}+ vendor terkurasi, lalu kelola anggaran visual, tabungan privat, tamu, hingga rundown hari-H dalam satu ruang yang tenang.
+          </p>
+          <div class="lp-hero-cta">
+            {% if user.is_authenticated %}
+            <a href="{% url 'core:dashboard_alias' %}" data-slot="button" data-variant="default" data-size="lg">
+              Masuk ke Dashboard <i data-lucide="arrow-right"></i>
+            </a>
+            {% else %}
+            <a href="#harga" data-slot="button" data-variant="default" data-size="lg">
+              Lihat Paket &amp; Harga <i data-lucide="arrow-right"></i>
+            </a>
+            <a href="{% url 'core:redeem_code' %}" data-slot="button" data-variant="outline" data-size="lg">
+              <i data-lucide="ticket"></i> Redeem Kode
+            </a>
+            {% endif %}
+          </div>
+          <div class="lp-hero-note">
+            Mulai Rp 99rb sekali bayar &middot; Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota) &middot; Undang pasangan &amp; tim gratis
+          </div>
         </div>
-        <div class="lp-hero-note">
-          Mulai Rp 99rb sekali bayar (Early Bird) &middot; Termasuk Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} Kota) &middot; Undang pasangan &amp; tim gratis
-        </div>
+
+        <!-- Right: 3D Tilted Phone + Same-Perspective Pop-Out Feature Cards -->
+        {% include "core/_hero_hybrid_mockup.html" with variant="couple" mobile_light="img/preview/ringkasan-mobile.png" mobile_dark="img/preview/ringkasan-mobile-dark.png" img_ver="6" aria_label="Pratinjau 3D ponsel workspace Rangkai.click beserta kartu fitur" mobile_alt="Tampilan Ponsel Dashboard Ringkasan Rangkai.click" %}
       </div>
+    </div>
 
-      <!-- Spot A: Showcase-Motion Choreographed 4-Beat Slide Stage -->
-      <div id="sm-hero-root" class="sm-hero-root" aria-label="Pratinjau interaktif workspace Rangkai.click">
-        <div class="sm-hero-stage">
-          <!-- Beat 0: Data 5.500+ Vendor -> Filter Kota -> Klik + Shortlist -->
-          <div class="sm-scene is-active" data-sm-scene="0" aria-hidden="false">
-            <div class="sm-pane">
-              <div class="sm-pane-head">
-                <span>Direktori {{ dir_showcase.total_vendors_display }}+ Vendor</span>
-                <span class="font-mono" style="color:var(--primary);font-size:0.74rem;">Shortlist (<span id="sm-b0-count">1</span>)</span>
-              </div>
-              <div class="sm-chip-row">
-                <span id="sm-b0-city-all" class="sm-mini-chip is-active">Semua Kota</span>
-                <span id="sm-b0-city-jkt" class="sm-mini-chip">Jakarta</span>
-                <span class="sm-mini-chip">Venue &amp; Gedung</span>
-              </div>
-              <div id="sm-b0-row-1" class="sm-vendor-row">
-                <div>
-                  <div class="sm-vendor-name">Harmoni Garden Venue</div>
-                  <div class="sm-vendor-meta">Jakarta Selatan &middot; ★ 4,8 &middot; Pin Maps &amp; WA 1-Klik</div>
-                </div>
-                <div class="sm-ptr-anchor">
-                  <span id="sm-b0-ring" class="sm-ptr-ring" aria-hidden="true"></span>
-                  <span id="sm-b0-btn-1" class="sm-sl-btn">+ Shortlist</span>
-                  <svg id="sm-b0-ptr" class="sm-ptr" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                    <path d="M7 4.2L29.6 15.8C31.1 16.6 30.8 18.8 29.1 19.2L20.4 21.1L16.7 29.5C16 31.1 13.7 30.9 13.3 29.2L7 4.2Z" fill="#107A57" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-              </div>
-              <div class="sm-vendor-row">
-                <div>
-                  <div class="sm-vendor-name">Senja Pavilion Hall</div>
-                  <div class="sm-vendor-meta">Jakarta Pusat &middot; ★ 4,7 &middot; Ballroom &amp; Catering</div>
-                </div>
-                <span class="sm-sl-btn is-added">✓ Di Shortlist</span>
-              </div>
-            </div>
-            <div class="sm-pane sm-side-callout">
-              <div>
-                <h3>Pilih dari {{ dir_showcase.total_vendors_display }}+ vendor terkurasi</h3>
-                <p>Filter kota &amp; kategori, cek titik lokasi di peta interaktif, lalu simpan kandidat favorit langsung ke shortlist dalam satu klik.</p>
-              </div>
-              <div class="sm-side-stat">
-                <span>Cakupan Direktori</span>
-                <strong>{{ dir_showcase.city_count }} Kota &middot; 8 Kategori</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- Beat 1: Evaluasi Skor Berbobot (Visual Continuity from Harmoni Garden Venue) -->
-          <div class="sm-scene is-next" data-sm-scene="1" aria-hidden="true">
-            <div class="sm-pane">
-              <div id="sm-b1-booked-strip" class="sm-booked-strip">
-                <span>✓ Vendor Terpilih &middot; Booked</span>
-                <span class="font-mono">Skor 96</span>
-              </div>
-              <div class="sm-pane-head">
-                <span>Harmoni Garden Venue</span>
-                <span id="sm-b1-status" class="sm-status-pill">● Shortlist</span>
-              </div>
-              <div class="sm-crit-list">
-                <div>
-                  <div class="sm-crit-top"><span>Kualitas &amp; Portofolio (30%)</span><strong>5/5</strong></div>
-                  <div class="sm-hatch-track"><div id="sm-b1-bar-0" class="sm-hatch-fill"></div></div>
-                </div>
-                <div>
-                  <div class="sm-crit-top"><span>Fasilitas &amp; Bonus (25%)</span><strong>5/5</strong></div>
-                  <div class="sm-hatch-track"><div id="sm-b1-bar-1" class="sm-hatch-fill"></div></div>
-                </div>
-                <div>
-                  <div class="sm-crit-top"><span>Reputasi &amp; Respons (25%)</span><strong>5/5</strong></div>
-                  <div class="sm-hatch-track"><div id="sm-b1-bar-2" class="sm-hatch-fill"></div></div>
-                </div>
-                <div>
-                  <div class="sm-crit-top"><span>Kesesuaian Konsep (20%)</span><strong>4/5</strong></div>
-                  <div class="sm-hatch-track"><div id="sm-b1-bar-3" class="sm-hatch-fill"></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="sm-pane sm-side-callout">
-              <div>
-                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);">Skor Evaluasi Berbobot</div>
-                <div style="display:flex;align-items:baseline;gap:8px;margin:6px 0 8px;">
-                  <span id="sm-b1-score" class="sm-score-big">96</span>
-                  <span style="font-size:0.8rem;color:var(--muted-foreground);font-weight:600;">/ 100</span>
-                </div>
-                <div class="sm-hatch-track" style="height:9px;margin-bottom:12px;"><div id="sm-b1-total-bar" class="sm-hatch-fill" style="width:96%;"></div></div>
-                <h3>Bandingkan kandidat pakai data</h3>
-                <p>Ubah status dari Shortlist menjadi Booked begitu skor terbaik terkunci.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Beat 2: Aliran Dana Visual (Sankey) & Tabungan Privat -->
-          <div class="sm-scene is-far-right" data-sm-scene="2" aria-hidden="true">
-            <div class="sm-pane">
-              <div class="sm-pane-head">
-                <span>Aliran Dana Visual (Sankey)</span>
-                <span class="sm-mini-chip is-active">Gaya Seimbang</span>
-              </div>
-              <svg viewBox="0 0 340 126" width="100%" height="132" style="display:block;margin:auto 0;">
-                <rect x="2" y="18" width="9" height="90" rx="3" fill="var(--primary)" />
-                <path data-sm-flow class="sm-flow-band" d="M 11 18 C 96 18, 130 6, 214 6 L 214 38 C 130 38, 96 50, 11 50 Z" fill="var(--primary)" fill-opacity="0.34" />
-                <path data-sm-flow class="sm-flow-band" d="M 11 50 C 96 50, 130 46, 214 46 L 214 68 C 130 68, 96 72, 11 72 Z" fill="var(--primary)" fill-opacity="0.24" />
-                <path data-sm-flow class="sm-flow-band" d="M 11 72 C 96 72, 130 76, 214 76 L 214 95 C 130 95, 96 91, 11 91 Z" fill="var(--primary)" fill-opacity="0.18" />
-                <path data-sm-flow class="sm-flow-band" d="M 11 91 C 96 91, 130 103, 214 103 L 214 119 C 130 119, 96 108, 11 108 Z" fill="var(--primary)" fill-opacity="0.12" />
-                <rect x="214" y="6" width="6" height="32" rx="2" fill="var(--primary)" />
-                <text x="228" y="26" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Catering 38%</text>
-                <rect x="214" y="46" width="6" height="22" rx="2" fill="var(--primary)" fill-opacity="0.78" />
-                <text x="228" y="61" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Venue 24%</text>
-                <rect x="214" y="76" width="6" height="19" rx="2" fill="var(--primary)" fill-opacity="0.58" />
-                <text x="228" y="89" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Dekor 18%</text>
-                <rect x="214" y="103" width="6" height="16" rx="2" fill="var(--primary)" fill-opacity="0.40" />
-                <text x="228" y="115" fill="var(--foreground)" font-size="12" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Sisa 20%</text>
-              </svg>
-            </div>
-            <div class="sm-pane sm-side-callout">
-              <div>
-                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--primary);">Tabungan Privat Pasangan</div>
-                <div id="sm-b2-sav-val" class="sm-score-big" style="margin:6px 0 10px;font-size:1.65rem;">Rp 98,5 jt</div>
-                <div class="sm-hatch-track" style="height:9px;margin-bottom:12px;"><div id="sm-b2-sav-bar" class="sm-hatch-fill" style="width:66%;"></div></div>
-                <h3>Dana terkendali tanpa spreadsheet</h3>
-                <p>Lacak DP, termin jatuh tempo, dan tabungan privat yang terkunci otomatis dari akses tim WO.</p>
-              </div>
-              <div class="sm-side-stat">
-                <span>Target Tabungan</span>
-                <strong>Rp 150 jt &middot; Privat</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- Beat 3: Tamu, Katering & Rundown Hari-H -->
-          <div class="sm-scene is-prev" data-sm-scene="3" aria-hidden="true">
-            <div class="sm-pane">
-              <div class="sm-pane-head">
-                <span>Rundown &amp; Logistik Hari-H</span>
-                <div class="sm-chip-row">
-                  <span id="sm-b3-chip-all" class="sm-mini-chip">Semua</span>
-                  <span id="sm-b3-chip-yes" class="sm-mini-chip is-active">RSVP Hadir 82%</span>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px;">
-                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">08:00</span><strong style="color:var(--foreground);">Akad Nikah &amp; Sungkeman</strong></div>
-                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">11:00</span><strong style="color:var(--foreground);">Kirab Pengantin &amp; Resepsi Sesi 1</strong></div>
-                <div data-sm-rd-row class="sm-rd-row"><span class="sm-rd-time">13:30</span><strong style="color:var(--foreground);">Foto Keluarga &amp; Closing Crew</strong></div>
-              </div>
-            </div>
-            <div class="sm-pane sm-side-callout">
-              <div>
-                <div class="lp-mini-kpi-pair" style="margin-bottom:10px;">
-                  <div class="lp-mini-kpi-col"><strong id="sm-b3-buffet" style="color:var(--primary);font-size:1.45rem;">525</strong><span>Porsi Prasmanan</span></div>
-                  <div class="lp-mini-kpi-col"><strong id="sm-b3-stall" style="font-size:1.45rem;">320</strong><span>Porsi Gubukan</span></div>
-                </div>
-                <h3>Siap eksekusi bersama tim WO</h3>
-                <p>Hitung porsi katering otomatis dari RSVP tamu &amp; bagikan rundown real-time ke Crew tanpa bocorkan data finansial.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="sm-hero-dots" role="tablist" aria-label="Pilih alur fitur">
-          <button type="button" class="sm-hero-dot is-active" role="tab" aria-selected="true" data-sm-tab="0" aria-label="Data Vendor" title="Data Vendor">
-            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
-          </button>
-          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="1" aria-label="Evaluasi Skor" title="Evaluasi Skor">
-            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
-          </button>
-          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="2" aria-label="Aliran Dana" title="Aliran Dana">
-            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
-          </button>
-          <button type="button" class="sm-hero-dot" role="tab" aria-selected="false" data-sm-tab="3" aria-label="Tamu &amp; Rundown" title="Tamu &amp; Rundown">
-            <span class="sm-hero-dot-track"><span class="sm-hero-dot-fill" aria-hidden="true"></span></span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Plain Editorial Ticker (Right -> Left, zero boxes) -->
-      <div class="lp-filmstrip-section" style="margin-top: 18px;" aria-hidden="true">
+    <!-- Seamless Moving Feature Ticker right underneath vanished mockup -->
+    <div class="lp-hero-ticker-dock" aria-hidden="true">
+      <div class="lp-wrap">
         <div class="lp-ticker-plain">
           <div class="lp-ticker-track">
             {% for _ in "12" %}
             <span class="lp-ticker-item"><i data-lucide="lock"></i><strong>Tabungan Privat</strong><span>Terkunci dari WO</span></span><span class="lp-ticker-sep"></span>
-            <span class="lp-ticker-item"><i data-lucide="utensils"></i><strong>Tamu &amp; Katering</strong><span>420 tamu &middot; 525 porsi</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="utensils"></i><strong>Tamu &amp; Katering</strong><span>Simulator porsi otomatis</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="database"></i><strong>Data Vendor</strong><span>{{ dir_showcase.total_vendors_display }}+ vendor &middot; {{ dir_showcase.city_count }} kota</span></span><span class="lp-ticker-sep"></span>
-            <span class="lp-ticker-item"><i data-lucide="store"></i><strong>Shortlist Vendor</strong><span>Skor berbobot &middot; WA 1-klik</span></span><span class="lp-ticker-sep"></span>
-            <span class="lp-ticker-item"><i data-lucide="briefcase"></i><strong>Portal WO</strong><span>Hingga 10 klien aktif</span></span><span class="lp-ticker-sep"></span>
-            <span class="lp-ticker-item"><i data-lucide="clipboard-list"></i><strong>Rundown Hari-H</strong><span>Real-time Crew</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="store"></i><strong>Shortlist Vendor</strong><span>Skor berbobot &amp; peta</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="briefcase"></i><strong>Portal WO</strong><span>Branding logo sendiri</span></span><span class="lp-ticker-sep"></span>
+            <span class="lp-ticker-item"><i data-lucide="clipboard-list"></i><strong>Rundown Hari-H</strong><span>Real-time Crew &amp; PDF</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="file-check-2"></i><strong>Berkas &amp; Seserahan</strong><span>Checklist KUA</span></span><span class="lp-ticker-sep"></span>
             <span class="lp-ticker-item"><i data-lucide="shield-check"></i><strong>3 Peran Terisolasi</strong><span>Pengantin, WO, Crew</span></span><span class="lp-ticker-sep"></span>
             {% endfor %}
@@ -3983,40 +3894,54 @@
           </button>
 
           <div class="lp-cflow-stage" @touchstart.passive="onShotTouchStart($event)" @touchend.passive="onShotTouchEnd($event)">
-            <div class="lp-cflow-card" style="--focal-x: 42%; --focal-y: 28%;" :class="slideClass(0)" data-sm-fitur-manual @click="shotIdx = 0">
-              <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=4" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[0]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(0)" data-sm-fitur-manual @click="shotIdx = 0">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=6" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=6" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[0]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 68%; --focal-y: 52%;" :class="slideClass(1)" data-sm-fitur-manual @click="shotIdx = 1">
-              <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=2" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[1]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(1)" data-sm-fitur-manual @click="shotIdx = 1">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=4" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=4" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[1]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 52%; --focal-y: 44%;" :class="slideClass(2)" data-sm-fitur-manual @click="shotIdx = 2">
-              <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=4" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[2]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(2)" data-sm-fitur-manual @click="shotIdx = 2">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=6" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=6" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[2]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 50%; --focal-y: 45%;" :class="slideClass(3)" data-sm-fitur-manual @click="shotIdx = 3">
-              <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=4" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[3]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(3)" data-sm-fitur-manual @click="shotIdx = 3">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/kalender.png' %}?v=6" alt="Tampilan Kalender &amp; Deadline Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/kalender-dark.png' %}?v=6" alt="Tampilan Kalender &amp; Deadline Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[3]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 45%; --focal-y: 38%;" :class="slideClass(4)" data-sm-fitur-manual @click="shotIdx = 4">
-              <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=4" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[4]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(4)" data-sm-fitur-manual @click="shotIdx = 4">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/catatan.png' %}?v=6" alt="Tampilan Catatan &amp; Notulensi Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/catatan-dark.png' %}?v=6" alt="Tampilan Catatan &amp; Notulensi Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[4]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 48%; --focal-y: 40%;" :class="slideClass(5)" data-sm-fitur-manual @click="shotIdx = 5">
-              <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=4" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[5]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(5)" data-sm-fitur-manual @click="shotIdx = 5">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/tamu.png' %}?v=6" alt="Tampilan Database Tamu &amp; Simulator Katering Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/tamu-dark.png' %}?v=6" alt="Tampilan Database Tamu &amp; Simulator Katering Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[5]"></span></div>
+              </div>
             </div>
-            <div class="lp-cflow-card" style="--focal-x: 34%; --focal-y: 62%;" :class="slideClass(6)" data-sm-fitur-manual @click="shotIdx = 6">
-              <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=4" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
-              <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=4" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
-              <div class="sm-cflow-callout" aria-hidden="true"><span class="sm-cflow-callout-dot"></span><span x-text="shotCallouts[6]"></span></div>
+            <div class="lp-cflow-card" :class="slideClass(6)" data-sm-fitur-manual @click="shotIdx = 6">
+              <div class="lp-cflow-inner">
+                <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=6" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=6" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
+                <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[6]"></span></div>
+              </div>
             </div>
           </div>
 
@@ -4432,7 +4357,7 @@
           <ul class="lp-checklist">
             <li><i data-lucide="check"></i><span><strong>Whitelabel Portal Klien:</strong> tampilkan logo, nama WO, 12 pilihan warna tema, dan cetak PDF Rundown berlogo WO-mu.</span></li>
             <li><i data-lucide="check"></i><span>Portal WO Dashboard + Workspace Switcher untuk berpindah antar klien dalam 1 klik.</span></li>
-            <li><i data-lucide="check"></i><span>Buat project baru, arsipkan yang selesai, dan bagikan link undangan pengantin langsung ke WhatsApp.</span></li>
+            <li><i data-lucide="check"></i><span>Buat project baru, arsipkan yang selesai, dan bagikan link atau kode undangan khusus pengantin &amp; crew.</span></li>
           </ul>
         </div>
 
@@ -4493,22 +4418,22 @@
             </div>
 
             <div x-show="wlTab === 'dashboard'">
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=2" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer tema Dusty Rose" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=2" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer mode gelap" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=4" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer tema Dusty Rose" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=4" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer mode gelap" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'portal'" x-cloak>
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=2" alt="Pengaturan Branding WO dengan 12 pilihan warna tema dan upload logo di Portal WO" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=2" alt="Pengaturan Branding WO mode gelap di Portal WO" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=4" alt="Pengaturan Branding WO dengan 12 pilihan warna tema dan upload logo di Portal WO" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=4" alt="Pengaturan Branding WO mode gelap di Portal WO" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'invite'" x-cloak>
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=2" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=2" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer mode gelap" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=4" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=4" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer mode gelap" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'rundown'" x-cloak>
-              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=2" alt="Dokumen cetak PDF Rundown Hari-H berlogo Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=4" alt="Dokumen cetak PDF Rundown Hari-H berlogo Seruni Wedding Organizer" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'video'" x-cloak class="lp-wl-video-box">
@@ -4524,7 +4449,7 @@
               <template x-if="wlTab === 'video' && wlVideoPlay">
                 <iframe
                   class="lp-wl-video-iframe"
-                  src="https://www.youtube-nocookie.com/embed/JWFkEkHKxRI?autoplay=1&rel=0"
+                  src="https://www.youtube-nocookie.com/embed/JWFkEkHKxRI?autoplay=1&rel=0&start=15"
                   title="Demo Lengkap Portal WO Rangkai.click"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerpolicy="strict-origin-when-cross-origin"
@@ -4538,14 +4463,17 @@
             <div class="lp-wl-caption">
               <span x-show="wlTab === 'dashboard'"><strong>Workspace Klien Berlogo WO:</strong> Pengantin dan crew melihat logo, nama, dan warna aksen WO-mu di sidebar serta seluruh antarmuka, sementara Anggaran &amp; Tabungan pribadi tetap terkunci aman.</span>
               <span x-show="wlTab === 'portal'" x-cloak><strong>Atur Branding dalam 1 Menit:</strong> Upload logo PNG/JPG, pilih dari 12 palet warna tema elegan (Light &amp; Dark mode), dan lihat pratinjau langsung sebelum disimpan.</span>
-              <span x-show="wlTab === 'invite'" x-cloak><strong>Kesan Pertama Eksklusif untuk Klien:</strong> Saat calon pengantin membuka link undangan dari WhatsApp, mereka langsung disambut portal persiapan nikah berlogo WO-mu dan bergabung gratis.</span>
+              <span x-show="wlTab === 'invite'" x-cloak><strong>Kesan Pertama Eksklusif untuk Klien:</strong> Saat calon pengantin membuka link atau kode undanganmu, mereka langsung disambut portal persiapan nikah berlogo WO-mu dan bergabung gratis.</span>
               <span x-show="wlTab === 'rundown'" x-cloak><strong>Cetak / Simpan PDF Rundown Siap Kirim:</strong> Dokumen A4 rapi berisi jadwal acara, lokasi, PIC teknis, dan daftar aset kritis lengkap dengan kop logo &amp; kontak WO-mu.</span>
-              <span x-show="wlTab === 'video'" x-cloak><strong>Demo Lengkap Ujung ke Ujung (3 Menit):</strong> Lihat langsung alur klaim kode aktivasi, pengaturan whitelabel 12 warna, kontrol privasi 3 peran (WO, Pengantin, Crew), seluruh fitur inti, hingga cetak PDF Rundown berlogo WO.</span>
+              <span x-show="wlTab === 'video'" x-cloak><strong>Demo Portal WO (Langsung dari Setup Branding):</strong> Lihat pengaturan whitelabel 12 warna, kontrol privasi 3 peran (WO, Pengantin, Crew), seluruh fitur inti, hingga cetak PDF Rundown berlogo WO. Pembelian di web langsung aktif otomatis via QRIS.</span>
             </div>
             <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <button type="button" x-show="wlTab !== 'video'" @click="wlTab = 'video'" data-slot="button" data-variant="outline" data-size="sm">
                 <i data-lucide="play-circle"></i> Tonton Video Demo
               </button>
+              <a href="{% url 'core:landing_wo' %}" data-slot="button" data-variant="outline" data-size="sm">
+                Halaman Khusus WO
+              </a>
               <a href="#harga" @click="selectedPlan = 'wo_manager'" data-slot="button" data-variant="default" data-size="sm">
                 Lihat Paket WO Manager <i data-lucide="arrow-right"></i>
               </a>
@@ -4566,8 +4494,8 @@
               <p>Cetak atau simpan PDF jadwal hari-H &amp; aset kritis langsung dengan kop logo dan kontak WO.</p>
             </div>
             <div class="lp-wl-hl">
-              <h4 class="lp-wl-hl-title"><i data-lucide="send"></i> Kirim Link 1 Klik ke WA</h4>
-              <p>Undang pengantin langsung lewat WhatsApp dengan pesan rapi dan akses gratis tanpa batas waktu.</p>
+              <h4 class="lp-wl-hl-title"><i data-lucide="link-2"></i> Undang Pakai Link &amp; Kode</h4>
+              <p>Bagikan link atau kode undangan 8 karakter agar pengantin dan crew bisa langsung bergabung gratis.</p>
             </div>
           </div>
         </div>
@@ -4870,6 +4798,7 @@
         <span>&middot; &copy; 2026 Rangkai.click &middot; <a href="mailto:support@rangkai.click" style="color:inherit;text-decoration:none;">support@rangkai.click</a></span>
       </div>
       <div style="display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <a href="{% url 'core:landing_wo' %}" style="color:inherit;text-decoration:none;">Untuk WO</a>
         <a href="#harga" style="color:inherit;text-decoration:none;">Paket &amp; Harga</a>
         <a href="#faq" style="color:inherit;text-decoration:none;">FAQ</a>
         <a href="{% url 'core:privacy_policy' %}" style="color:inherit;text-decoration:none;">Privasi</a>
@@ -4879,9 +4808,12 @@
       </div>
     </div>
   </footer>
+
+  {% include "core/_audience_floating_switcher.html" with active_mode="couple" %}
+  {% include "core/_landing_scroll_motion.html" %}
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script defer src="{% static 'js/landing-showcase-motion.js' %}?v=2"></script>
+<script defer src="{% static 'js/landing-showcase-motion.js' %}?v=3"></script>
 {% endblock %}

@@ -1,0 +1,160 @@
+{# Shared D2 Floating Audience Switcher (active_mode: 'couple' | 'wo') #}
+<style>
+  .rangkai-float-switch {
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    pointer-events: none;
+  }
+
+  .rangkai-float-prompt {
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+    box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.12);
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: var(--foreground);
+    letter-spacing: 0.005em;
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rangkai-float-prompt.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .rangkai-float-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--card) 95%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid color-mix(in srgb, var(--foreground) 11%, transparent);
+    box-shadow:
+      0 14px 34px -8px rgba(15, 23, 42, 0.22),
+      0 2px 6px rgba(15, 23, 42, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  [data-theme="dark"] .rangkai-float-pill {
+    background: rgba(22, 24, 29, 0.92);
+    border-color: rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 16px 38px -8px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .rangkai-float-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    font-size: 0.81rem;
+    font-weight: 650;
+    text-decoration: none;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  }
+
+  .rangkai-float-btn:hover {
+    color: var(--foreground);
+  }
+
+  .rangkai-float-btn.is-active {
+    background: linear-gradient(180deg, #198763 0%, #126e51 100%);
+    color: #ffffff;
+    box-shadow:
+      0 4px 12px rgba(18, 110, 81, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  [data-theme="dark"] .rangkai-float-btn.is-active {
+    background: linear-gradient(180deg, #25a97d 0%, #178460 100%);
+    color: #051b14;
+  }
+
+  .rangkai-float-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .rangkai-float-switch {
+      bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 24px);
+    }
+    .rangkai-float-btn {
+      padding: 8px 14px;
+      font-size: 0.78rem;
+    }
+  }
+</style>
+
+<aside
+  class="rangkai-float-switch"
+  aria-label="Pilih mode pengguna"
+  x-data="{
+    nearPill: false,
+    focused: false,
+    get showPrompt() {
+      return this.nearPill || this.focused;
+    },
+    onPointerMove(e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const pill = this.$refs.pill;
+      if (!pill) return;
+      const r = pill.getBoundingClientRect();
+      const pad = 88;
+      const inside = (
+        e.clientX >= r.left - pad &&
+        e.clientX <= r.right + pad &&
+        e.clientY >= r.top - pad &&
+        e.clientY <= r.bottom + pad
+      );
+      if (inside !== this.nearPill) this.nearPill = inside;
+    }
+  }"
+  @pointermove.window.passive="onPointerMove($event)"
+  @mouseleave.window="nearPill = false"
+  @focusin="focused = true"
+  @focusout="focused = false"
+>
+  <div class="rangkai-float-prompt" :class="{ 'is-visible': showPrompt }" :aria-hidden="!showPrompt">
+    <span>Siapa kamu?</span>
+  </div>
+
+  <nav x-ref="pill" class="rangkai-float-pill" aria-label="Ganti tampilan Calon Pengantin atau Wedding Organizer">
+    <a
+      href="{% url 'core:landing' %}"
+      class="rangkai-float-btn {% if active_mode == 'couple' %}is-active{% endif %}"
+      {% if active_mode == 'couple' %}aria-current="page"{% endif %}
+    >Calon Pengantin</a>
+    <a
+      href="{% url 'core:landing_wo' %}"
+      class="rangkai-float-btn {% if active_mode == 'wo' %}is-active{% endif %}"
+      {% if active_mode == 'wo' %}aria-current="page"{% endif %}
+    >Wedding Organizer</a>
+  </nav>
+</aside>

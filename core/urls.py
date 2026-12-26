@@ -8,6 +8,7 @@ app_name = 'core'
 urlpatterns = [
     path('', views.home_view, name='dashboard'),
     path('landing/', views.landing_view, name='landing'),
+    path('untuk-wo/', views.landing_wo_view, name='landing_wo'),
     path('privasi/', views.privacy_policy_view, name='privacy_policy'),
     path('syarat-ketentuan/', views.terms_view, name='terms'),
     path('kebijakan-refund/', views.refund_policy_view, name='refund_policy'),
