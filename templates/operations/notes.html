@@ -5,12 +5,20 @@
 {% block content %}
 <style>
   /* Placed inside block content so HTMX hx-boost navigation always loads styles */
-  .notes-shell {
+  .bento-page.notes-shell {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     min-width: 0;
     max-width: 100%;
+    height: calc(100dvh - 72px);
+    min-height: 540px;
+    padding-bottom: 16px;
+    box-sizing: border-box;
+  }
+
+  .notes-shell > .bento-head {
+    flex-shrink: 0;
   }
 
   .notes-top {
@@ -62,11 +70,11 @@
 
   /* Split-Pane Studio Frame */
   .notes-frame {
+    flex: 1 1 0%;
+    min-height: 0;
     display: grid;
     grid-template-columns: 332px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    height: calc(100dvh - 236px);
-    min-height: 480px;
     background: var(--card);
     border: 1px solid transparent;
     border-radius: var(--radius-xl);
@@ -670,7 +678,13 @@
   }
 
   @media (max-width: 900px) {
+    .bento-page.notes-shell {
+      height: auto;
+      min-height: 0;
+      padding-bottom: 32px;
+    }
     .notes-frame {
+      flex: none;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
       height: auto;
