@@ -73,7 +73,7 @@
       </section>
 
       <!-- Kolom Kanan: Privasi WO + Undangan Berbasis Peran + Anggota Workspace + Tur Praktik -->
-      <div style="display: flex; flex-direction: column; gap: 18px;">
+      <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 100%;">
         {% if wedding.has_wo_manager and can_access_savings %}
         <!-- Kontrol Privasi Pengantin terhadap WO Manager -->
         <section data-slot="card" class="cl-drawer-card" data-sm-reveal data-sm-stagger="95">
@@ -127,7 +127,7 @@
 
             <form method="post" action="{% url 'core:create_invitation' %}" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" hx-boost="false">
               {% csrf_token %}
-              <select name="role" class="wp-input" style="flex:1;min-width:180px;">
+              <select name="role" class="wp-input" style="flex:1 1 160px;min-width:0;max-width:100%;">
                 {% for r_val, r_label in allowed_invite_roles %}
                 <option value="{{ r_val }}">{{ r_label }}</option>
                 {% endfor %}

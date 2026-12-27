@@ -2396,12 +2396,17 @@ textarea.wp-input {
 .bento-grid {
   display: grid;
   gap: var(--wp-space-lg);
+  min-width: 0;
 }
 
-.bento-grid-2 { grid-template-columns: repeat(2, 1fr); }
-.bento-grid-3 { grid-template-columns: repeat(3, 1fr); }
-.bento-grid-1-2 { grid-template-columns: 1fr 2fr; }
-.bento-grid-2-1 { grid-template-columns: 2fr 1fr; }
+.bento-grid > * {
+  min-width: 0;
+}
+
+.bento-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bento-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bento-grid-1-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.bento-grid-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 
 /* ── SECTION DIVIDER ── */
 .section-divider {
@@ -2689,21 +2694,21 @@ textarea.wp-input {
   .bento-grid-1-2,
   .bento-grid-2-1,
   .catering-split-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 16px;
   }
 
   .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .form-row {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 12px !important;
   }
 
   .savings-goal-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
