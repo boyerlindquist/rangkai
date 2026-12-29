@@ -74,7 +74,7 @@
     {% if phase_data.is_current %}
       <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Aktif</span>
     {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-      <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
+      <span data-slot="badge" data-variant="destructive" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
     {% elif phase_data.progress == 100 and phase_data.total > 0 %}
       <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Tuntas</span>
     {% else %}
@@ -95,7 +95,7 @@
     {% if phase_data.is_current %}
       <span data-slot="badge" data-variant="emerald">Fase Aktif</span>
     {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-      <span data-slot="badge" data-variant="amber">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
+      <span data-slot="badge" data-variant="destructive">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
     {% elif phase_data.progress == 100 and phase_data.total > 0 %}
       <span data-slot="badge" data-variant="emerald">Tuntas</span>
     {% endif %}
@@ -123,7 +123,7 @@
       {% empty %}
       <div class="cl-empty" data-slot="empty">
         <div class="cl-empty-icon"><i data-lucide="clipboard-list" style="width:18px;height:18px;"></i></div>
-        <h3>Fase {{ phase_data.label }} masih kosong</h3>
+        <h3>{{ phase_data.label }} masih kosong</h3>
         <p>Tambahkan tugas baru secara manual atau ambil inspirasi dari Katalog Ide Tugas Penting.</p>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
           <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddTask('{{ phase_key }}')">

@@ -186,18 +186,49 @@ class TaskMilestone(models.Model):
         return f"[{self.get_phase_display()}] {self.title}"
 
 
+class RundownSession(models.Model):
+    """Logical session grouping for D-Day Rundown (e.g. Loading H-1, Akad Nikah, Resepsi)."""
+    wedding = models.ForeignKey(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='rundown_sessions',
+    )
+    title = models.CharField('Nama Sesi Acara', max_length=160)
+    session_date = models.DateField('Tanggal Sesi', null=True, blank=True)
+    time_label = models.CharField('Keterangan Jam', max_length=80, blank=True, help_text='Contoh: PUKUL 07.00 WIB')
+    venue_name = models.CharField('Lokasi / Venue Sesi', max_length=220, blank=True)
+    guest_info = models.CharField('Info Undangan', max_length=120, blank=True, help_text='Contoh: 50 Orang / 450 Undangan')
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+        verbose_name = 'Rundown Session'
+
+    def __str__(self):
+        return self.title
+
+
 class RundownEvent(models.Model):
-    """D-Day agenda timeline entry."""
+    """D-Day agenda timeline entry with optional session, sub-tasks, PIC & vendor."""
     wedding = models.ForeignKey(
         Wedding,
         on_delete=models.CASCADE,
         related_name='rundown_events',
     )
+    session = models.ForeignKey(
+        RundownSession,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='events',
+    )
     start_time = models.TimeField('Jam Mulai')
-    end_time = models.TimeField('Jam Selesai')
+    end_time = models.TimeField('Jam Selesai', null=True, blank=True)
     activity = models.CharField('Nama Agenda', max_length=300)
+    sub_tasks = models.TextField('Rincian Poin / Sub-Task (1 baris = 1 poin)', blank=True)
     location = models.CharField('Lokasi', max_length=200, blank=True)
     pic = models.CharField('PIC Teknis', max_length=200, blank=True)
+    vendor_name = models.CharField('Vendor Terkait', max_length=250, blank=True)
     notes = models.TextField('Catatan', blank=True)
     sort_order = models.PositiveIntegerField(default=0)
 
@@ -206,11 +237,44 @@ class RundownEvent(models.Model):
         verbose_name = 'Rundown Event'
 
     def __str__(self):
-        return f"{self.start_time.strftime('%H:%M')} — {self.activity}"
+        return f"{self.start_time.strftime('%H:%M')} - {self.activity}"
+
+    @property
+    def time_display(self):
+        if self.end_time and self.end_time != self.start_time:
+            return f"{self.start_time.strftime('%H:%M')} - {self.end_time.strftime('%H:%M')}"
+        return self.start_time.strftime('%H:%M')
+
+    @property
+    def sub_task_lines(self):
+        if not self.sub_tasks:
+            return []
+        return [ln.strip() for ln in self.sub_tasks.splitlines() if ln.strip()]
+
+    @property
+    def sub_task_entries(self):
+        """Parse sub_tasks line by line: lines starting with '-', '•', or '*' render as bullets;
+        plain lines render as normal paragraphs without bullet markers."""
+        if not self.sub_tasks:
+            return []
+        entries = []
+        for raw in self.sub_tasks.splitlines():
+            ln = raw.strip()
+            if not ln:
+                continue
+            if ln.startswith(('- ', '• ', '* ')):
+                entries.append({'is_bullet': True, 'text': ln[2:].strip()})
+            elif len(ln) > 1 and ln[0] in ('-', '•', '*') and ln[1] != '-':
+                entries.append({'is_bullet': True, 'text': ln[1:].strip()})
+            else:
+                entries.append({'is_bullet': False, 'text': ln})
+        return entries
 
     @property
     def duration_minutes(self):
         """Calculate agenda duration in minutes."""
+        if not self.end_time:
+            return 0
         from datetime import datetime, timedelta
         start = datetime.combine(datetime.today(), self.start_time)
         end = datetime.combine(datetime.today(), self.end_time)
@@ -479,3 +543,161 @@ class WeddingNote(models.Model):
 
     def __str__(self):
         return self.title or 'Catatan Tanpa Judul'
+
+
+class WeddingGuideProfile(models.Model):
+    """Comprehensive Couple Profile & Priority Photo Lists for Official Wedding Guidebook PDF."""
+    wedding = models.OneToOneField(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='guide_profile',
+    )
+    # Bride details
+    bride_full_name = models.CharField('Nama Lengkap Mempelai Wanita', max_length=160, blank=True)
+    bride_nickname = models.CharField('Nama Panggilan Wanita', max_length=60, blank=True)
+    bride_child_order = models.CharField('Putri Ke-', max_length=80, blank=True, help_text='Contoh: Putri Kedua')
+    bride_birth_info = models.CharField('Tempat, Tanggal Lahir Wanita', max_length=120, blank=True)
+    bride_father = models.CharField('Nama Ayah Wanita', max_length=140, blank=True)
+    bride_father_rep = models.CharField('Pengganti Ayah / Wali (Opsional)', max_length=140, blank=True)
+    bride_mother = models.CharField('Nama Ibu Wanita', max_length=140, blank=True)
+    bride_address = models.CharField('Alamat Wanita', max_length=240, blank=True)
+    bride_siblings = models.TextField('Saudara Kandung Wanita', blank=True)
+    bride_instagram = models.CharField('Instagram Wanita', max_length=80, blank=True)
+
+    # Groom details
+    groom_full_name = models.CharField('Nama Lengkap Mempelai Pria', max_length=160, blank=True)
+    groom_nickname = models.CharField('Nama Panggilan Pria', max_length=60, blank=True)
+    groom_child_order = models.CharField('Putra Ke-', max_length=80, blank=True, help_text='Contoh: Putra Pertama')
+    groom_birth_info = models.CharField('Tempat, Tanggal Lahir Pria', max_length=120, blank=True)
+    groom_father = models.CharField('Nama Ayah Pria', max_length=140, blank=True)
+    groom_father_rep = models.CharField('Pengganti Ayah Pria (Opsional)', max_length=140, blank=True)
+    groom_mother = models.CharField('Nama Ibu Pria', max_length=140, blank=True)
+    groom_address = models.CharField('Alamat Pria', max_length=240, blank=True)
+    groom_siblings = models.TextField('Saudara Kandung Pria', blank=True)
+    groom_instagram = models.CharField('Instagram Pria', max_length=80, blank=True)
+
+    # Priority photo shot lists (1 line = 1 shot)
+    photo_list_akad = models.TextField('List Foto Prioritas Akad', blank=True)
+    photo_list_resepsi = models.TextField('List Foto Prioritas Resepsi', blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Wedding Guidebook Profile'
+
+    def __str__(self):
+        return f"Buku Panduan {self.wedding}"
+
+    @property
+    def photo_akad_lines(self):
+        return [ln.strip() for ln in (self.photo_list_akad or '').splitlines() if ln.strip()]
+
+    @property
+    def photo_resepsi_lines(self):
+        return [ln.strip() for ln in (self.photo_list_resepsi or '').splitlines() if ln.strip()]
+
+
+class EventCommitteeMember(models.Model):
+    """Susunan Panitia Pelaksana, Vendor & Petugas Akad/Resepsi for Wedding Guidebook."""
+    SECTION_CHOICES = [
+        ('vendor', 'Vendor & Pelaksana'),
+        ('akad', 'Petugas Akad Nikah'),
+        ('resepsi', 'Panitia Resepsi & Keluarga'),
+    ]
+
+    wedding = models.ForeignKey(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='committee_members',
+    )
+    section = models.CharField('Bagian', max_length=15, choices=SECTION_CHOICES, default='vendor')
+    role_title = models.CharField('Tugas / Jabatan', max_length=160)
+    person_name = models.CharField('Nama / Vendor', max_length=200)
+    phone = models.CharField('No. HP / WA', max_length=60, blank=True)
+    notes = models.CharField('Keterangan', max_length=200, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['section', 'sort_order', 'id']
+        verbose_name = 'Event Committee Member'
+
+    def __str__(self):
+        return f"{self.role_title}: {self.person_name}"
+
+
+class MakeupScheduleEntry(models.Model):
+    """Jadwal Makeup & Busana Keluarga (Akad / Resepsi)."""
+    SESSION_CHOICES = [
+        ('akad', 'Akad Nikah'),
+        ('resepsi', 'Resepsi'),
+        ('attire', 'List Attire Keluarga'),
+    ]
+
+    wedding = models.ForeignKey(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='makeup_schedules',
+    )
+    session_type = models.CharField('Sesi', max_length=15, choices=SESSION_CHOICES, default='akad')
+    person_name = models.CharField('Nama', max_length=160)
+    phone = models.CharField('No. HP', max_length=40, blank=True)
+    mua_name = models.CharField('MUA / Vendor Attire', max_length=160, blank=True)
+    style_type = models.CharField('Hijabdo / Hairdo / Busana', max_length=100, blank=True)
+    time_label = models.CharField('Jam', max_length=40, blank=True)
+    location = models.CharField('Lokasi', max_length=160, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['session_type', 'sort_order', 'id']
+        verbose_name = 'Makeup & Attire Schedule Entry'
+
+    def __str__(self):
+        return f"{self.person_name} ({self.get_session_type_display()})"
+
+
+class AttireLookPhoto(models.Model):
+    """Foto Look Baju Mempelai & Keluarga Inti for Wedding Guidebook PDF."""
+    wedding = models.ForeignKey(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='attire_look_photos',
+    )
+    title = models.CharField('Keterangan Look Baju', max_length=200)
+    vendor_name = models.CharField('Vendor Busana', max_length=140, blank=True)
+    photo_data = models.TextField('Foto Look (Data URI)')
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+        verbose_name = 'Attire Look Photo'
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def photo_url(self):
+        if not self.pk:
+            return ''
+        ts = int(self.created_at.timestamp()) if self.created_at else 1
+        return f'/operations/guidebook/attire-photo/{self.pk}/?v={ts}'
+
+
+class VendorMealEntry(models.Model):
+    """Meal Crew Vendor count table for Wedding Guidebook PDF."""
+    wedding = models.ForeignKey(
+        Wedding,
+        on_delete=models.CASCADE,
+        related_name='vendor_meals',
+    )
+    group_label = models.CharField('Kelompok Meal', max_length=120, default='Meal Crew Vendor')
+    vendor_name = models.CharField('Nama Vendor', max_length=160)
+    crew_count = models.PositiveIntegerField('Jumlah Crew (Pax)', default=1)
+    notes = models.CharField('Catatan', max_length=160, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['group_label', 'sort_order', 'id']
+        verbose_name = 'Vendor Meal Entry'
+
+    def __str__(self):
+        return f"{self.vendor_name} ({self.crew_count} pax)"

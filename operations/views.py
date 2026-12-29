@@ -5,6 +5,7 @@ import json
 import uuid
 from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -1063,6 +1064,30 @@ def calendar_view(request):
     phases_payload = []
     active_phase_card = None
 
+    def _normalize_cal_color(raw):
+        val = (raw or '').strip().lower()
+        hex_map = {
+            '#126e51': 'emerald',
+            '#107a57': 'emerald',
+            '#0d7490': 'teal',
+            '#0d9488': 'teal',
+            '#2563eb': 'blue',
+            '#1e4b85': 'blue',
+            '#4348a8': 'violet',
+            '#7c3aed': 'violet',
+            '#b54865': 'rose',
+            '#e11d48': 'rose',
+            '#9e6e1b': 'slate',
+            '#d97706': 'slate',
+        }
+        if val in hex_map:
+            return hex_map[val]
+        if val == 'amber':
+            return 'slate'
+        if val in ('emerald', 'blue', 'violet', 'rose', 'teal', 'slate'):
+            return val
+        return 'emerald'
+
     for idx, p in enumerate(phase_objs):
         p_tasks = tasks_by_phase.get(p.key, [])
         total = len(p_tasks)
@@ -1070,11 +1095,12 @@ def calendar_view(request):
         pct = round((done / total) * 100) if total > 0 else 0
         start_dt, end_dt = p.get_calendar_dates(wedding_date)
         is_current = (p.key == current_phase_key)
+        norm_color = _normalize_cal_color(p.color)
 
         card = {
             'key': p.key,
             'label': p.label,
-            'color': p.color,
+            'color': norm_color,
             'start_day_before': p.start_day_before,
             'end_day_before': p.end_day_before,
             'range_display': p.range_display,
@@ -1095,7 +1121,7 @@ def calendar_view(request):
         phases_payload.append({
             'key': p.key,
             'label': p.label,
-            'color': p.color,
+            'color': norm_color,
             'start_day_before': p.start_day_before,
             'end_day_before': p.end_day_before,
             'range_display': p.range_display,
@@ -1133,12 +1159,14 @@ def calendar_view(request):
     )
     if can_access_finance:
         from finances.models import BudgetItem
-        due_items = (
+        due_qs = (
             BudgetItem.objects.filter(category__wedding=wedding, due_date__isnull=False)
             .select_related('category')
             .order_by('due_date')
         )
-        for item in due_items:
+        if role == 'wo_manager':
+            due_qs = due_qs.filter(is_private_to_couple=False)
+        for item in due_qs:
             events_payload.append({
                 'date': item.due_date.isoformat(),
                 'title': item.name,
@@ -1189,19 +1217,21 @@ def delete_task(request, pk):
 @login_required
 @workspace_required
 def operations_hub(request):
-    """Operations hub: Rundown, Assets, Fabric Calculator."""
+    """Operations hub: Multi-Session Rundown, Buku Panduan Acara, Assets, Fabric Calculator."""
+    from operations.guidebook_views import get_guidebook_context
     wedding = request.wedding
 
     # Rundown events (evaluate once)
-    rundown = list(RundownEvent.objects.filter(wedding=wedding))
+    rundown = list(RundownEvent.objects.filter(wedding=wedding).select_related('session'))
 
     # Rundown sanity checks
     sanity_warnings = _check_rundown_sanity(rundown)
 
-    # Assets (single query split in Python)
+    # Assets (single query split in Python; include legacy demo categories safely)
     assets = list(AssetCustodian.objects.filter(wedding=wedding))
-    critical_assets = [a for a in assets if a.asset_category == 'critical']
-    equipment_assets = [a for a in assets if a.asset_category == 'equipment']
+    critical_asset_cats = {'critical', 'ring', 'mahar', 'document', 'cashbox'}
+    critical_assets = [a for a in assets if a.asset_category in critical_asset_cats]
+    equipment_assets = [a for a in assets if a.asset_category not in critical_asset_cats]
     assets_total = len(assets)
     assets_ready_count = sum(1 for a in assets if a.status != 'pending')
     assets_ready_pct = round((assets_ready_count / assets_total) * 100) if assets_total else 0
@@ -1209,12 +1239,18 @@ def operations_hub(request):
     rundown_time_span = ''
     if rundown:
         first_start = min(e.start_time for e in rundown)
-        last_end = max(e.end_time for e in rundown)
+        end_times = [e.end_time for e in rundown if e.end_time]
+        last_end = max(end_times) if end_times else max(e.start_time for e in rundown)
         rundown_time_span = f"{first_start.strftime('%H:%M')} - {last_end.strftime('%H:%M')}"
 
     # Fabric entries (evaluate once)
     fabric_entries = list(FabricEntry.objects.filter(wedding=wedding))
     fabric_totals = _calculate_fabric_totals(fabric_entries)
+
+    guidebook_ctx = get_guidebook_context(wedding)
+    initial_tab = request.GET.get('tab', '')
+    if initial_tab not in ('rundown', 'guidebook', 'assets', 'fabric'):
+        initial_tab = ''
 
     context = {
         'rundown': rundown,
@@ -1227,9 +1263,11 @@ def operations_hub(request):
         'assets_ready_pct': assets_ready_pct,
         'fabric_entries': fabric_entries,
         'fabric_totals': fabric_totals,
-        'rundown_form': RundownEventForm(),
+        'rundown_form': RundownEventForm(wedding=wedding),
         'asset_form': AssetCustodianForm(),
         'fabric_form': FabricEntryForm(),
+        'initial_tab': initial_tab,
+        **guidebook_ctx,
     }
     return render(request, 'operations/operations_hub.html', context)
 
@@ -1237,14 +1275,28 @@ def operations_hub(request):
 @login_required
 @workspace_required
 def rundown_print_view(request):
-    """A4 Print / Save-as-PDF Rundown & Critical Assets sheet with Level-1 WO Whitelabel branding."""
+    """
+    A4 Print / Save-as-PDF sheet with WO Whitelabel branding.
+    Supports 2 modes via ?mode=:
+      - 'rundown' (default): Multi-Session Rundown + Critical Assets
+      - 'guidebook': Full Buku Panduan Acara Pernikahan (Cover -> Profil -> Panitia & Vendor ->
+        Rundown per Sesi -> Aset & Perlengkapan -> Look Busana -> Jadwal Makeup -> Meal Crew ->
+        List Foto Prioritas -> Lampiran Item Dealing Vendor Booked)
+    """
     from django.utils import timezone
+    from operations.guidebook_views import get_guidebook_context
 
     wedding = request.wedding
-    rundown = list(RundownEvent.objects.filter(wedding=wedding))
+    mode = (request.GET.get('mode') or 'rundown').strip().lower()
+    if mode not in ('rundown', 'guidebook'):
+        mode = 'rundown'
+
+    rundown = list(RundownEvent.objects.filter(wedding=wedding).select_related('session'))
     assets = list(AssetCustodian.objects.filter(wedding=wedding))
-    critical_assets = [a for a in assets if a.asset_category == 'critical']
-    equipment_assets = [a for a in assets if a.asset_category == 'equipment']
+    critical_asset_cats = {'critical', 'ring', 'mahar', 'document', 'cashbox'}
+    critical_assets = [a for a in assets if a.asset_category in critical_asset_cats]
+    equipment_assets = [a for a in assets if a.asset_category not in critical_asset_cats]
+    guidebook_ctx = get_guidebook_context(wedding)
 
     accent_hex_map = {
         'emerald': '#107a57',
@@ -1265,13 +1317,16 @@ def rundown_print_view(request):
     accent_key = wo_brand['accent'] if wo_brand else 'emerald'
 
     return render(request, 'operations/rundown_print.html', {
+        'mode': mode,
         'wedding': wedding,
         'rundown': rundown,
         'critical_assets': critical_assets,
         'equipment_assets': equipment_assets,
+        'pdf_assets_count': len(critical_assets) + (len(equipment_assets) if mode == 'guidebook' else 0),
         'wo_brand': wo_brand,
         'accent_hex': accent_hex_map.get(accent_key, '#107a57'),
         'printed_at': timezone.localtime(timezone.now()),
+        **guidebook_ctx,
     })
 
 
@@ -1282,6 +1337,8 @@ def _check_rundown_sanity(rundown_events):
 
     for event in events:
         duration = event.duration_minutes
+        if not duration:
+            continue
         activity_lower = event.activity.lower()
 
         # MUA Duration Check
@@ -1305,7 +1362,7 @@ def _check_rundown_sanity(rundown_events):
             warnings.append({
                 'type': 'warning',
                 'icon': '<i data-lucide="camera"></i>',
-                'message': f'Sesi foto "{event.activity}" hanya {duration} menit — risiko terburu-buru.',
+                'message': f'Sesi foto "{event.activity}" hanya {duration} menit, berisiko terburu-buru.',
                 'event': event,
             })
 
@@ -1317,16 +1374,17 @@ def _check_rundown_sanity(rundown_events):
 
         if any(k in act_lower for k in ['akad', 'pemberkatan', 'holy matrimony']):
             if any(k in next_lower for k in ['resepsi', 'reception']):
-                from datetime import datetime, timedelta
-                end = datetime.combine(datetime.today(), event.end_time)
-                start = datetime.combine(datetime.today(), next_event.start_time)
-                gap = int((start - end).total_seconds() / 60)
-                if gap < 60:
-                    warnings.append({
-                        'type': 'danger',
-                        'icon': '<i data-lucide="alert-octagon"></i>',
-                        'message': f'Jeda Akad → Resepsi hanya {gap} menit (minimal 60 menit untuk retouch).',
-                    })
+                if event.end_time and next_event.start_time and event.session_id == next_event.session_id:
+                    from datetime import datetime
+                    end = datetime.combine(datetime.today(), event.end_time)
+                    start = datetime.combine(datetime.today(), next_event.start_time)
+                    gap = int((start - end).total_seconds() / 60)
+                    if 0 <= gap < 60:
+                        warnings.append({
+                            'type': 'danger',
+                            'icon': '<i data-lucide="alert-octagon"></i>',
+                            'message': f'Jeda Akad → Resepsi hanya {gap} menit (minimal 60 menit untuk retouch).',
+                        })
 
     return warnings
 
@@ -1346,12 +1404,13 @@ def _calculate_fabric_totals(entries):
 @owner_required
 def add_rundown_event(request):
     if request.method == 'POST':
-        form = RundownEventForm(request.POST)
+        form = RundownEventForm(request.POST, wedding=request.wedding)
         if form.is_valid():
             event = form.save(commit=False)
             event.wedding = request.wedding
             event.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Agenda "{event.activity}" ditambahkan.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=rundown")
 
 
 @login_required
@@ -1359,10 +1418,11 @@ def add_rundown_event(request):
 def update_rundown_event(request, pk):
     event = get_object_or_404(RundownEvent, pk=pk, wedding=request.wedding)
     if request.method == 'POST':
-        form = RundownEventForm(request.POST, instance=event)
+        form = RundownEventForm(request.POST, instance=event, wedding=request.wedding)
         if form.is_valid():
             form.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Agenda "{event.activity}" diperbarui.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=rundown")
 
 
 @login_required
@@ -1370,7 +1430,7 @@ def update_rundown_event(request, pk):
 def delete_rundown_event(request, pk):
     event = get_object_or_404(RundownEvent, pk=pk, wedding=request.wedding)
     event.delete()
-    return redirect('operations-hub:operations_hub')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=rundown")
 
 
 # HTMX endpoints for assets
@@ -1383,7 +1443,8 @@ def add_asset(request):
             asset = form.save(commit=False)
             asset.wedding = request.wedding
             asset.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Aset "{asset.name}" ditambahkan.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=assets")
 
 
 @login_required
@@ -1394,7 +1455,8 @@ def update_asset(request, pk):
         form = AssetCustodianForm(request.POST, instance=asset)
         if form.is_valid():
             form.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Aset "{asset.name}" diperbarui.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=assets")
 
 
 @login_required
@@ -1402,7 +1464,7 @@ def update_asset(request, pk):
 def delete_asset(request, pk):
     asset = get_object_or_404(AssetCustodian, pk=pk, wedding=request.wedding)
     asset.delete()
-    return redirect('operations-hub:operations_hub')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=assets")
 
 
 @login_required
@@ -1419,7 +1481,7 @@ def toggle_asset_status(request, pk):
     asset.save(update_fields=['status'])
     if request.htmx:
         return render(request, 'operations/partials/asset_item.html', {'asset': asset})
-    return redirect('operations-hub:operations_hub')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=assets")
 
 
 # HTMX endpoints for fabric
@@ -1432,7 +1494,8 @@ def add_fabric_entry(request):
             entry = form.save(commit=False)
             entry.wedding = request.wedding
             entry.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Penerima kain "{entry.recipient_name}" ditambahkan.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=fabric")
 
 
 @login_required
@@ -1443,7 +1506,8 @@ def update_fabric_entry(request, pk):
         form = FabricEntryForm(request.POST, instance=entry)
         if form.is_valid():
             form.save()
-    return redirect('operations-hub:operations_hub')
+            messages.success(request, f'Data penerima "{entry.recipient_name}" diperbarui.')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=fabric")
 
 
 @login_required
@@ -1451,7 +1515,7 @@ def update_fabric_entry(request, pk):
 def delete_fabric_entry(request, pk):
     entry = get_object_or_404(FabricEntry, pk=pk, wedding=request.wedding)
     entry.delete()
-    return redirect('operations-hub:operations_hub')
+    return redirect(f"{reverse('operations-hub:operations_hub')}?tab=fabric")
 
 
 @login_required

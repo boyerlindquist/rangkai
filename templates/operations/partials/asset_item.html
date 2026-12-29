@@ -23,6 +23,7 @@
           {% if asset.vehicle_info %}<span>· {{ asset.vehicle_info }}</span>{% endif %}
         </div>
       </div>
+      <div class="ops-asset-controls">
       <div class="wp-dropdown"
            x-data="customSelect({
              value: '{{ asset.status }}',
@@ -32,10 +33,10 @@
              swap: 'outerHTML',
              options: [
                { value: 'pending', label: 'Belum Disiapkan', pillClass: 'status-danger', dot: 'var(--destructive)' },
-               { value: 'loaded', label: 'Masuk Mobil', pillClass: 'status-warning', dot: 'var(--warning)' },
-               { value: 'received', label: 'Tiba di Venue', pillClass: 'status-warning', dot: 'var(--warning)' },
-               { value: 'handed', label: 'Diserahkan ke WO', pillClass: 'status-done', dot: 'var(--primary)' },
-               { value: 'packed', label: 'Diamankan Kembali', pillClass: 'status-done', dot: 'var(--primary)' }
+               { value: 'loaded', label: 'Masuk Mobil', pillClass: 'ops-status-transit', dot: 'var(--primary)' },
+               { value: 'received', label: 'Tiba di Venue', pillClass: 'ops-status-transit', dot: 'var(--primary)' },
+               { value: 'handed', label: 'Diserahkan ke WO', pillClass: 'status-done', dot: 'var(--success)' },
+               { value: 'packed', label: 'Diamankan Kembali', pillClass: 'status-done', dot: 'var(--success)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -102,6 +103,7 @@
                 aria-label="Hapus Aset">
           <i data-lucide="trash-2"></i>
         </button>
+      </div>
       </div>
     </div>
   </template>

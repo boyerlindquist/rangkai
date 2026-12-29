@@ -76,6 +76,158 @@ def workspace_context(request):
     if request.user.is_authenticated:
         wo_brand = resolve_wo_brand(wedding=wedding, viewer_profile=profile)
 
+    # Determine whether this workspace involves WO/team collaboration (hide role pills for standalone couples)
+    has_wo_collaboration = bool(
+        is_wo_manager
+        or is_wo_account
+        or is_crew
+        or is_platform_admin
+        or (wedding and getattr(wedding, 'managed_by_id', None))
+        or wo_brand
+    )
+
+    # Build Opsi 3 Interactive Page Visibility metadata for the 52px topbar pill & popover
+    page_visibility = None
+    if request.user.is_authenticated and has_wo_collaboration:
+        path = request.path or ''
+        wo_name = (wo_brand.get('name') if wo_brand else None) or 'Tim WO'
+        couple_name = str(wedding) if wedding else 'Pengantin'
+
+        if path.startswith('/wo/'):
+            page_visibility = {
+                'pill_label': 'WO Saja',
+                'tone': 'wo',
+                'icon': 'wo',
+                'rows': [
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Akses penuh', 'allowed': True},
+                    {'role': 'Pengantin', 'who': 'Semua pasangan', 'access': 'Tidak dapat melihat', 'allowed': False},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat melihat', 'allowed': False},
+                ],
+                'note': 'Portal WO hanya terlihat oleh akun agensi Anda. Data antar pasangan terisolasi penuh.',
+            }
+        elif wedding and '/budgets/invoices/' in path:
+            page_visibility = {
+                'pill_label': 'WO Saja',
+                'tone': 'wo',
+                'icon': 'wo',
+                'rows': [
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Tidak dapat melihat', 'allowed': False},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat melihat', 'allowed': False},
+                ],
+                'note': 'Draft invoice hanya terlihat oleh WO. Pengantin hanya menerima PDF resmi yang Anda kirim.',
+            }
+        elif wedding and '/savings/' in path:
+            page_visibility = {
+                'pill_label': 'Pengantin Saja',
+                'tone': 'pg',
+                'icon': 'bride',
+                'rows': [
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Akses penuh', 'allowed': True},
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Tidak dapat melihat', 'allowed': False},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat melihat', 'allowed': False},
+                ],
+                'note': 'Catatan tabungan dan kontribusi pribadi sepenuhnya tersembunyi dari tim WO & Crew.',
+            }
+        elif wedding and '/budgets/tracker/' in path:
+            if wedding.allow_wo_budget_access:
+                page_visibility = {
+                    'pill_label': 'WO + Pengantin',
+                    'tone': 'mix',
+                    'icon': 'users',
+                    'rows': [
+                        {'role': 'Pengantin', 'who': couple_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                        {'role': 'WO Manager', 'who': wo_name, 'access': 'Bisa lihat & catat DP', 'allowed': True},
+                        {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat akses', 'allowed': False},
+                    ],
+                    'note': 'Realisasi vendor & DP otomatis sinkron dengan Anggaran & Pagu Pengantin. Item Privat Pengantin tetap tersembunyi dari WO.',
+                }
+            else:
+                page_visibility = {
+                    'pill_label': 'Pengantin Saja',
+                    'tone': 'pg',
+                    'icon': 'bride',
+                    'rows': [
+                        {'role': 'Pengantin', 'who': couple_name, 'access': 'Akses penuh', 'allowed': True},
+                        {'role': 'WO Manager', 'who': wo_name, 'access': 'Dikunci oleh Pengantin', 'allowed': False},
+                        {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat akses', 'allowed': False},
+                    ],
+                    'note': 'Pengantin mengunci akses keuangan dari WO melalui menu Pengaturan.',
+                }
+        elif wedding and '/budgets/' in path:
+            page_visibility = {
+                'pill_label': 'Pengantin Saja',
+                'tone': 'pg',
+                'icon': 'bride',
+                'rows': [
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Akses penuh (Pagu & Sankey)', 'allowed': True},
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Tidak dapat melihat', 'allowed': False},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat melihat', 'allowed': False},
+                ],
+                'note': 'Plafon total, alokasi kategori, diagram Sankey, dan sumber dana sepenuhnya privat untuk Pengantin.',
+            }
+        elif wedding and ('/vendors/' in path):
+            page_visibility = {
+                'pill_label': 'WO + Pengantin',
+                'tone': 'mix',
+                'icon': 'users',
+                'rows': [
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Tidak dapat akses', 'allowed': False},
+                ],
+                'note': 'Kandidat vendor, foto pricelist, dan evaluasi langsung tersinkronisasi antara WO & Pengantin.',
+            }
+        elif wedding and '/notes/' in path:
+            if wedding.allow_wo_notes_access:
+                page_visibility = {
+                    'pill_label': 'Semua Tim',
+                    'tone': 'all',
+                    'icon': 'globe',
+                    'rows': [
+                        {'role': 'Pengantin', 'who': couple_name, 'access': 'Akses penuh', 'allowed': True},
+                        {'role': 'WO Manager', 'who': wo_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                        {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Bisa lihat & edit', 'allowed': True},
+                    ],
+                    'note': 'Pengantin membuka akses catatan untuk tim WO & Crew agar koordinasi rapat tetap sinkron.',
+                }
+            else:
+                page_visibility = {
+                    'pill_label': 'Catatan Tim',
+                    'tone': 'mix',
+                    'icon': 'users',
+                    'rows': [
+                        {'role': 'Pengantin', 'who': couple_name, 'access': 'Lihat semua catatan', 'allowed': True},
+                        {'role': 'WO Manager', 'who': wo_name, 'access': 'Hanya yang dibagikan', 'allowed': True},
+                        {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Hanya yang dibagikan', 'allowed': True},
+                    ],
+                    'note': 'Catatan pribadi Pengantin tersembunyi dari WO & Crew kecuali ditandai Bagikan ke Tim.',
+                }
+        elif wedding and any(seg in path for seg in ('/checklist/', '/calendar/', '/guests/', '/documents/', '/operations/')):
+            page_visibility = {
+                'pill_label': 'Semua Tim',
+                'tone': 'all',
+                'icon': 'globe',
+                'rows': [
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Bisa lihat & edit', 'allowed': True},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Bisa lihat & update', 'allowed': True},
+                ],
+                'note': 'Halaman kolaborasi tim penuh. Perubahan langsung terlihat oleh Pengantin, WO, dan Crew.',
+            }
+        elif wedding and path in ('/', '/dashboard/'):
+            page_visibility = {
+                'pill_label': 'Semua Tim',
+                'tone': 'all',
+                'icon': 'globe',
+                'rows': [
+                    {'role': 'Pengantin', 'who': couple_name, 'access': 'Ringkasan lengkap + Tabungan', 'allowed': True},
+                    {'role': 'WO Manager', 'who': wo_name, 'access': 'Operasional (tanpa Tabungan)', 'allowed': True},
+                    {'role': 'Crew Hari-H', 'who': 'Tim lapangan', 'access': 'Ringkasan tugas & acara', 'allowed': True},
+                ],
+                'note': 'Setiap peran otomatis hanya melihat ringkasan metrik sesuai hak aksesnya.',
+            }
+
     ctx = {
         'is_htmx_main_nav': is_htmx_main_nav,
         'wedding': wedding,
@@ -83,6 +235,8 @@ def workspace_context(request):
         'is_workspace_archived': bool(wedding and wedding.status == 'archived'),
         'account_profile': profile,
         'wo_brand': wo_brand,
+        'has_wo_collaboration': has_wo_collaboration,
+        'page_visibility': page_visibility,
         'is_platform_admin': is_platform_admin,
         'is_wo_account': is_wo_account,
         'is_wo_manager': is_wo_manager,

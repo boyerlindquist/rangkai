@@ -16,10 +16,24 @@
     return {
       status: cfg.status || 'shortlist',
       price: cfg.price !== undefined && cfg.price !== null ? String(cfg.price) : '',
+      priceMax: cfg.priceMax !== undefined && cfg.priceMax !== null ? String(cfg.priceMax) : '',
       photoPreview: cfg.photoPreview || '',
       isDraggingPhoto: false,
       removePhoto: false,
       _photoObjectUrl: null,
+      existingPricelistCount: Number(cfg.existingPricelistCount) || 0,
+      markedDeletePricelist: [],
+      pricelistFiles: [],
+      pricelistPreviews: [],
+      _pricelistObjectUrls: [],
+      parseDigits(val) {
+        const cleaned = String(val || '').replace(/[^\d]/g, '');
+        return cleaned ? String(parseInt(cleaned, 10)) : '';
+      },
+      formatNum(val) {
+        const num = parseInt(String(val || '').replace(/[^\d]/g, ''), 10);
+        return (num && !isNaN(num)) ? new Intl.NumberFormat('id-ID').format(num) : '';
+      },
       scores: {
         price: Number(cfg.scores?.price) || 3,
         quality: Number(cfg.scores?.quality) || 3,
@@ -97,16 +111,265 @@
         if (s >= 50) return 'Perlu Pertimbangan';
         return 'Kurang Sesuai';
       },
+      get remainingPricelistSlots() {
+        const activeExisting = Math.max(0, this.existingPricelistCount - this.markedDeletePricelist.length);
+        return Math.max(0, 5 - activeExisting);
+      },
+      toggleDeletePricelist(pk) {
+        if (this.markedDeletePricelist.includes(pk)) {
+          this.markedDeletePricelist = this.markedDeletePricelist.filter(x => x !== pk);
+        } else {
+          this.markedDeletePricelist = [...this.markedDeletePricelist, pk];
+        }
+      },
+      syncPricelistInput() {
+        if (this.$refs.pricelistInput && typeof DataTransfer !== 'undefined') {
+          try {
+            const dt = new DataTransfer();
+            this.pricelistFiles.forEach(f => dt.items.add(f));
+            this.$refs.pricelistInput.files = dt.files;
+          } catch (_) {}
+        }
+      },
+      onPricelistPick(e) {
+        this._pricelistObjectUrls.forEach(u => URL.revokeObjectURL(u));
+        this._pricelistObjectUrls = [];
+        const picked = Array.from((e.target && e.target.files) || []).slice(0, this.remainingPricelistSlots);
+        this.pricelistFiles = picked;
+        this.pricelistPreviews = picked.map(f => {
+          const u = URL.createObjectURL(f);
+          this._pricelistObjectUrls.push(u);
+          return u;
+        });
+        this.syncPricelistInput();
+      },
+      removeNewPricelist(idx) {
+        if (this._pricelistObjectUrls[idx]) {
+          URL.revokeObjectURL(this._pricelistObjectUrls[idx]);
+          this._pricelistObjectUrls.splice(idx, 1);
+        }
+        this.pricelistFiles.splice(idx, 1);
+        this.pricelistPreviews.splice(idx, 1);
+        this.syncPricelistInput();
+      },
       get formattedPrice() {
         const num = parseInt(String(this.price).replace(/[^\d]/g, ''), 10);
-        if (!num || isNaN(num)) return 'Kosongkan jika belum ada estimasi harga';
-        return 'Terbaca: Rp ' + new Intl.NumberFormat('id-ID').format(num);
+        const maxNum = parseInt(String(this.priceMax).replace(/[^\d]/g, ''), 10);
+        if ((!num || isNaN(num)) && (!maxNum || isNaN(maxNum))) return 'Kosongkan jika belum ada estimasi harga';
+        const fmt = n => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
+        if (num && maxNum && maxNum > num) return 'Rentang harga: ' + fmt(num) + ' - ' + fmt(maxNum);
+        return 'Harga fix: ' + fmt(num || maxNum);
       }
     };
   };
 </script>
 
 <style>
+  .vc-pl-strip {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .vc-pl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .vc-pl-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: var(--foreground);
+  }
+  .vc-pl-hint {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+  }
+  .vc-pl-thumbs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .vc-pl-thumb {
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    cursor: zoom-in;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .vc-pl-thumb:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+  }
+  .vc-pl-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pl-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 980;
+    background: rgba(9, 13, 22, 0.92);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+  }
+  .pl-lb-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    gap: 12px;
+  }
+  .pl-lb-stage {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 20px 64px;
+    min-height: 0;
+  }
+  .pl-lb-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease;
+    cursor: zoom-in;
+  }
+  .pl-lb-stage img.is-zoomed {
+    max-width: none;
+    max-height: none;
+    width: min(1400px, 175vw);
+    cursor: zoom-out;
+  }
+  .pl-lb-nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 125;
+  }
+  .pl-lb-nav:hover { background: rgba(255, 255, 255, 0.18); }
+  .pl-lb-prev { left: 16px; }
+  .pl-lb-next { right: 16px; }
+  .pl-lb-filmstrip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    overflow-x: auto;
+  }
+  .pl-lb-dot-thumb {
+    width: 46px;
+    height: 60px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    padding: 0;
+    opacity: 0.55;
+    cursor: pointer;
+    background: #111;
+    flex-shrink: 0;
+  }
+  .pl-lb-dot-thumb.is-active {
+    border-color: #fff;
+    opacity: 1;
+  }
+  .pl-lb-dot-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  @media (max-width: 640px) {
+    .pl-lb-top { padding: 12px 14px; }
+    .pl-lb-stage { padding: 12px 12px; }
+    .pl-lb-nav { width: 38px; height: 38px; }
+    .pl-lb-prev { left: 10px; }
+    .pl-lb-next { right: 10px; }
+    .pl-lb-filmstrip { padding: 10px 12px max(14px, env(safe-area-inset-bottom)); }
+  }
+</style>
+
+<style>
+  .vendor-list-body {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 24px 22px 34px;
+    min-width: 0;
+    width: 100%;
+  }
+  .vc-search-wrap {
+    width: 100%;
+    max-width: 280px;
+    position: relative;
+  }
+  .vc-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .vc-search-clear:hover {
+    background: var(--border);
+    color: var(--foreground);
+  }
+  .vc-toolbar-tabs {
+    flex-wrap: wrap;
+  }
+  @media (max-width: 768px) {
+    .vc-search-wrap {
+      max-width: 100%;
+    }
+    .vc-toolbar-tabs {
+      flex-wrap: nowrap;
+      width: 100%;
+      overflow-x: auto;
+      padding-right: 22px;
+      -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+    }
+    #vendor-list-section .cl-empty {
+      padding-bottom: 52px;
+    }
+  }
   .vendor-cards-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -128,7 +391,8 @@
       width: 100%;
     }
     .vendor-list-body {
-      padding: 14px 12px 18px !important;
+      gap: 28px;
+      padding: 16px 14px 26px !important;
     }
   }
 
@@ -147,7 +411,8 @@
     overflow: visible !important;
     border-radius: var(--radius-xl, 18px) !important;
     background: var(--card);
-    border: 1px solid var(--border);
+    border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms ease;
   }
   .vc-a:hover {
@@ -170,10 +435,10 @@
     filter: saturate(0.45) brightness(0.92);
   }
 
-  /* Top Cover Media (~42% of card) */
+  /* Top Cover Media (~42% of card) with Smooth Transparent Gradient Transition into Card */
   .vc-a-media {
     position: relative;
-    height: 154px;
+    height: 168px;
     flex-shrink: 0;
     overflow: visible;
   }
@@ -183,6 +448,23 @@
     overflow: hidden;
     border-radius: calc(var(--radius-xl, 18px) - 1px) calc(var(--radius-xl, 18px) - 1px) 0 0;
     background: var(--muted);
+  }
+  .vc-a-media-clip::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 78px;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card) 0%, transparent) 0%,
+      color-mix(in srgb, var(--card) 34%, transparent) 38%,
+      color-mix(in srgb, var(--card) 82%, transparent) 74%,
+      var(--card) 100%
+    );
   }
   .vc-a-img {
     width: 100%;
@@ -200,9 +482,8 @@
     pointer-events: none;
     background: linear-gradient(
       180deg,
-      rgba(9, 13, 22, 0.22) 0%,
-      rgba(9, 13, 22, 0) 42%,
-      rgba(9, 13, 22, 0.56) 100%
+      rgba(9, 13, 22, 0.24) 0%,
+      rgba(9, 13, 22, 0) 40%
     );
   }
 
@@ -261,37 +542,32 @@
     letter-spacing: 0.01em;
   }
 
-  /* Bottom-Left Price Chip inside Cover */
+  /* Bottom-Left Price Chip sitting seamlessly on Smooth Card Gradient */
   .vc-a-price-chip {
     position: absolute;
-    left: 10px;
-    bottom: 10px;
+    left: 12px;
+    bottom: 8px;
     z-index: 2;
-    max-width: calc(100% - 20px);
+    max-width: calc(100% - 24px);
     padding: 4px 10px;
     border-radius: 9999px;
-    background: rgba(15, 23, 42, 0.74);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #ffffff;
-    font-size: 0.79rem;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    box-shadow: 0 3px 12px -2px rgba(15, 23, 42, 0.14);
+    color: var(--foreground);
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     pointer-events: none;
   }
-  .vc-a-media-clip.is-empty .vc-a-price-chip {
-    background: color-mix(in srgb, var(--card) 92%, transparent);
-    color: var(--foreground);
-    border-color: var(--border);
-    box-shadow: var(--shadow-xs);
-  }
 
-  /* Top-Left Floating Dot-Free Status Dropdown (Outside clip wrapper!) */
+  /* Top-Left Floating Solid Status Dropdown (Theme-Matched, Crisp Contrast) */
   .vc-a-status-wrap {
     position: absolute;
     top: 10px;
@@ -302,59 +578,53 @@
   .vc-a-status-badge {
     height: 26px !important;
     min-height: 26px !important;
-    padding: 0 10px !important;
+    padding: 0 11px !important;
     border-radius: 9999px !important;
     font-size: 0.72rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.01em !important;
     gap: 5px !important;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    border: none !important;
     display: inline-flex;
     align-items: center;
     line-height: 1;
   }
   .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-done,
   .vc-a-status-badge.status-done {
-    background: color-mix(in srgb, var(--primary) 94%, transparent) !important;
-    color: var(--primary-foreground) !important;
-    border: 1px solid color-mix(in srgb, var(--primary) 45%, rgba(255, 255, 255, 0.3)) !important;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, rgba(0, 0, 0, 0.16)) !important;
+    background: var(--primary) !important;
+    color: var(--primary-foreground, #ffffff) !important;
+    box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--primary) 42%, rgba(15, 23, 42, 0.2)) !important;
   }
   .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
   .vc-a-status-badge.status-warning {
-    background: rgba(255, 251, 235, 0.9) !important;
-    color: #92400e !important;
-    border: 1px solid rgba(245, 158, 11, 0.36) !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+    background: color-mix(in srgb, var(--primary) 26%, #1e293b) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.28) !important;
   }
   .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
   .vc-a-status-badge.status-danger {
-    background: rgba(254, 242, 242, 0.9) !important;
-    color: #b91c1c !important;
-    border: 1px solid rgba(239, 68, 68, 0.34) !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+    background: #be123c !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px -2px rgba(190, 18, 60, 0.36) !important;
   }
   [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
   [data-theme="dark"] .vc-a-status-badge.status-warning {
-    background: rgba(45, 31, 10, 0.86) !important;
-    color: #fbbf24 !important;
-    border-color: rgba(251, 191, 36, 0.36) !important;
+    background: color-mix(in srgb, var(--primary) 30%, #334155) !important;
+    color: #ffffff !important;
   }
   [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
   [data-theme="dark"] .vc-a-status-badge.status-danger {
-    background: rgba(58, 16, 20, 0.86) !important;
-    color: #fca5a5 !important;
-    border-color: rgba(248, 113, 113, 0.36) !important;
+    background: #dc2626 !important;
+    color: #ffffff !important;
   }
-  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-done .wp-dropdown-chevron {
-    color: var(--primary-foreground) !important;
+  .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill .wp-dropdown-chevron {
+    color: #ffffff !important;
     opacity: 0.9;
   }
 
   /* Middle Info Block (~25% of card) */
   .vc-a-info {
-    padding: 13px 15px 11px;
+    padding: 8px 15px 11px;
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -438,7 +708,7 @@
     justify-content: space-between;
     gap: 4px;
     margin-bottom: 3px;
-    font-size: 0.69rem;
+    font-size: 0.72rem;
     line-height: 1.2;
   }
   .vc-a-crit-label {
@@ -494,19 +764,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 0.95rem;
+    font-size: 1.02rem;
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     line-height: 1;
     color: var(--primary);
-  }
-  .vc-a-ring-sub {
-    font-size: 0.52rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-    margin-top: 2px;
   }
 
   /* Slim Footer */
@@ -960,9 +1222,9 @@
     border-radius: 9999px;
     flex-shrink: 0;
   }
-  .vs-dot-warning { background: var(--warning); }
+  .vs-dot-warning { background: color-mix(in srgb, var(--primary) 26%, #1e293b); }
   .vs-dot-success { background: var(--primary); }
-  .vs-dot-danger  { background: var(--destructive); }
+  .vs-dot-danger  { background: #be123c; }
 
   /* Live Score Preview Banner */
   .vs-score-banner {
@@ -1137,7 +1399,7 @@
   @media (max-width: 640px) {
     .vs-header { padding: 16px 18px 14px; }
     .vs-body { padding: 16px 18px 20px; }
-    .vs-footer { padding: 12px 18px; }
+    .vs-footer { padding: 12px 18px max(14px, env(safe-area-inset-bottom)); }
     .vs-grid-2 { grid-template-columns: 1fr; }
     .vs-criterion {
       flex-direction: column;
@@ -1428,10 +1690,12 @@
   .vd-badge-cat { background: var(--muted); color: var(--foreground); }
   .vd-badge-sub { background: var(--muted); color: var(--muted-foreground); }
   .vd-rating {
-    flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: #b45309;
-    background: #fef3c7; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: var(--foreground);
+    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
   }
-  .vd-rating small { font-weight: 500; opacity: 0.85; }
+  .vd-rating small { font-size: 0.72rem; font-weight: 500; color: var(--muted-foreground); }
   .vd-item-addr { margin: 7px 0 0; font-size: 0.76rem; color: var(--muted-foreground); }
   .vd-item-desc { margin: 5px 0 0; font-size: 0.79rem; color: var(--foreground); opacity: 0.86; line-height: 1.4; }
   .vd-item-foot {
@@ -1508,8 +1772,36 @@
          });
        },
        hasVisibleCategory() {
-         if (!this.activeCategory) return this.groupKeys.length > 0;
-         return this.groupKeys.includes(this.activeCategory);
+         const term = this.q.trim().toLowerCase();
+         if (!term) {
+           if (!this.activeCategory) return this.groupKeys.length > 0;
+           return this.groupKeys.includes(this.activeCategory);
+         }
+         const sections = document.querySelectorAll('#vendor-list-section .vc-group-section');
+         for (const sec of sections) {
+           const secKey = sec.dataset.groupKey || '';
+           if (this.activeCategory && secKey !== this.activeCategory) continue;
+           const cards = sec.querySelectorAll('.vendor-card-item');
+           for (const card of cards) {
+             if ((card.dataset.search || '').includes(term)) return true;
+           }
+         }
+         return false;
+       },
+       groupHasMatch(groupKey) {
+         if (this.activeCategory && this.activeCategory !== groupKey) return false;
+         const term = this.q.trim().toLowerCase();
+         if (!term) return true;
+         const sections = document.querySelectorAll('#vendor-list-section .vc-group-section');
+         for (const sec of sections) {
+           if (sec.dataset.groupKey !== groupKey) continue;
+           const cards = sec.querySelectorAll('.vendor-card-item');
+           for (const card of cards) {
+             if ((card.dataset.search || '').includes(term)) return true;
+           }
+           return false;
+         }
+         return false;
        },
        openAdd(catKey) {
          this.showWeights = false;
@@ -1623,7 +1915,7 @@
         </div>
         {% if not is_crew %}
         <button type="button" class="dw-hero-pill-btn" @click="openAdd()">
-          <span>+ Tambah Kandidat Baru</span>
+          <span>+ Tambah Kandidat</span>
           <i data-lucide="arrow-up-right" style="width: 14px; height: 14px;"></i>
         </button>
         {% else %}
@@ -1639,7 +1931,7 @@
     <section id="vendor-list-section" class="bento-card is-flush" data-sm-reveal data-sm-stagger="195">
       <!-- 1. Unified Toolbar: Instant Client-Side Category Tabs (0ms, No Page Reload) | Search -->
       <div class="bento-toolbar" id="guide-vendor-cards">
-        <div class="bento-tabs" role="tablist" aria-label="Filter kategori vendor" style="flex-wrap: wrap;">
+        <div class="bento-tabs vc-toolbar-tabs" role="tablist" aria-label="Filter kategori vendor">
           <button type="button"
                   role="tab"
                   class="bento-tab"
@@ -1656,13 +1948,22 @@
           {% endfor %}
         </div>
 
-        <div class="cl-search-wrap" style="max-width: 240px;" x-show="!showWeights">
+        <div class="cl-search-wrap vc-search-wrap" x-show="!showWeights">
           <i data-lucide="search" class="cl-search-icon"></i>
           <input type="search"
                  class="cl-search-input"
                  x-model="q"
-                 placeholder="Cari nama vendor atau catatan..."
+                 style="padding-right: 34px;"
+                 placeholder="Cari vendor atau catatan..."
                  aria-label="Cari kandidat vendor">
+          <button type="button"
+                  class="vc-search-clear"
+                  x-show="q.length > 0"
+                  x-cloak
+                  @click="q = ''"
+                  aria-label="Hapus pencarian">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
       </div>
 
@@ -1912,15 +2213,12 @@
     </div>
 
     <!-- 3. Unified Vendor List Body (Hidden while editing weights) -->
-    <div class="vendor-list-body"
-         x-show="!showWeights"
-         :style="showWeights ? 'display: none;' : 'display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px; min-width: 0; width: 100%;'"
-         style="display: flex; flex-direction: column; gap: 24px; padding: 18px 20px 22px; min-width: 0; width: 100%;">
+    <div class="vendor-list-body" x-show="!showWeights">
       {% for grp in vendor_group_list %}
-      <div style="min-width: 0; width: 100%;" x-show="!activeCategory || activeCategory === '{{ grp.key }}'">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle);">
+      <div class="vc-group-section" data-group-key="{{ grp.key }}" style="min-width: 0; width: 100%;" x-show="groupHasMatch('{{ grp.key }}')">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--border-subtle);">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <h3 style="margin: 0; font-size: 0.96rem; font-weight: 600; color: var(--foreground);">{{ grp.label }}</h3>
+            <h3 style="margin: 0; font-size: 0.98rem; font-weight: 650; color: var(--foreground);">{{ grp.label }}</h3>
             <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ grp.vendors|length }} vendor</span>
           </div>
         </div>
@@ -1934,22 +2232,25 @@
 
       <div class="cl-empty" x-show="!hasVisibleCategory()" x-cloak>
         <i data-lucide="store" style="width: 32px; height: 32px; color: var(--muted-foreground);"></i>
-        <p class="cl-empty-title" x-text="activeCategory ? ('Belum ada kandidat vendor di kategori ' + (categoryLabels[activeCategory] || '')) : 'Belum ada kandidat vendor'"></p>
-        <p class="cl-empty-sub">Tambahkan kandidat vendor untuk mulai membandingkan harga, kualitas, fasilitas, dan reputasi.</p>
-        {% if not is_crew %}
+        <p class="cl-empty-title" x-text="q.trim() ? ('Tidak ada vendor yang cocok untuk: ' + q.trim()) : (activeCategory ? ('Belum ada kandidat vendor di kategori ' + (categoryLabels[activeCategory] || '')) : 'Belum ada kandidat vendor')"></p>
+        <p class="cl-empty-sub" x-text="q.trim() ? 'Coba ubah kata kunci pencarian atau pilih kategori Semua.' : 'Tambahkan kandidat vendor untuk mulai membandingkan harga, kualitas, fasilitas, dan reputasi.'"></p>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;">
+          <button type="button" x-show="q.trim()" data-slot="button" data-variant="outline" data-size="sm" @click="q = ''">
+            <span>Reset Pencarian</span>
+          </button>
+          {% if not is_crew %}
           {% if directory_total_count %}
-          <a href="{% url 'vendors:directory_explore' %}" data-slot="button" data-variant="default" data-size="sm">
+          <a href="{% url 'vendors:directory_explore' %}" x-show="!q.trim()" data-slot="button" data-variant="default" data-size="sm">
             <i data-lucide="database"></i>
             <span>Cari dari {{ directory_total_count|intcomma }} Vendor Terkurasi</span>
           </a>
           {% endif %}
-          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="openAdd(activeCategory)">
+          <button type="button" x-show="!q.trim()" data-slot="button" data-variant="outline" data-size="sm" @click="openAdd(activeCategory)">
             <i data-lucide="plus"></i>
             <span>Input Manual</span>
           </button>
+          {% endif %}
         </div>
-        {% endif %}
       </div>
     </div>
   </section>
@@ -2042,6 +2343,82 @@
     </div>
   </aside>
   {% endif %}
+
+  <!-- Fullscreen Pricelist Lightbox Slider Modal -->
+  <div class="pl-lightbox"
+       x-data="{
+         open: false,
+         vendorName: '',
+         images: [],
+         idx: 0,
+         zoomed: false,
+         touchStartX: 0,
+         openWith(detail) {
+           this.vendorName = detail.vendorName || 'Pricelist Vendor';
+           this.images = detail.images || [];
+           this.idx = Math.min(Math.max(0, Number(detail.index) || 0), Math.max(0, this.images.length - 1));
+           this.zoomed = false;
+           this.open = this.images.length > 0;
+         },
+         close() { this.open = false; this.zoomed = false; },
+         prev() { if (!this.images.length) return; this.zoomed = false; this.idx = (this.idx - 1 + this.images.length) % this.images.length; },
+         next() { if (!this.images.length) return; this.zoomed = false; this.idx = (this.idx + 1) % this.images.length; },
+         onTouchStart(e) { this.touchStartX = e.changedTouches[0].screenX; },
+         onTouchEnd(e) {
+           if (this.zoomed) return;
+           const dx = e.changedTouches[0].screenX - this.touchStartX;
+           if (dx > 45) this.prev();
+           else if (dx < -45) this.next();
+         }
+       }"
+       @open-pricelist-lightbox.window="openWith($event.detail)"
+       @keydown.escape.window="if (open) close()"
+       @keydown.arrow-left.window="if (open) prev()"
+       @keydown.arrow-right.window="if (open) next()"
+       x-show="open"
+       x-transition.opacity.duration.150ms
+       x-cloak
+       role="dialog"
+       aria-modal="true"
+       aria-label="Preview Pricelist Vendor">
+    <div class="pl-lb-top">
+      <div style="min-width:0;">
+        <div style="font-weight:700;font-size:0.96rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" x-text="vendorName"></div>
+        <div style="font-size:0.78rem;color:rgba(255,255,255,0.68);" class="tabular-nums" x-text="'Halaman ' + (idx + 1) + ' dari ' + images.length"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button"
+                @click="zoomed = !zoomed"
+                style="border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#fff;padding:6px 12px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;">
+          <span x-text="zoomed ? 'Reset Zoom' : 'Perbesar (Zoom)'"></span>
+        </button>
+        <button type="button"
+                @click="close()"
+                style="border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#fff;width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"
+                aria-label="Tutup lightbox">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="pl-lb-stage" @click.self="close()" @touchstart="onTouchStart($event)" @touchend="onTouchEnd($event)">
+      <button type="button" class="pl-lb-nav pl-lb-prev" x-show="images.length > 1" @click.stop="prev()" aria-label="Slide sebelumnya">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <img :src="images[idx]" :alt="vendorName + ' pricelist ' + (idx + 1)" :class="{ 'is-zoomed': zoomed }" @click.stop="zoomed = !zoomed">
+      <button type="button" class="pl-lb-nav pl-lb-next" x-show="images.length > 1" @click.stop="next()" aria-label="Slide berikutnya">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
+
+    <div class="pl-lb-filmstrip" x-show="images.length > 1">
+      <template x-for="(imgSrc, i) in images" :key="i">
+        <button type="button" class="pl-lb-dot-thumb" :class="{ 'is-active': i === idx }" @click="idx = i; zoomed = false">
+          <img :src="imgSrc" :alt="'Slide ' + (i + 1)">
+        </button>
+      </template>
+    </div>
+  </div>
 
 </div>
 {% endblock %}

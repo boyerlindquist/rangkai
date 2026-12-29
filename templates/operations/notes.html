@@ -320,14 +320,21 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+  .notes-bar-left > * {
+    width: auto !important;
+    flex: 0 0 auto;
+  }
 
   .notes-back-btn {
     display: none;
   }
 
   .notes-cat-select {
+    width: auto !important;
+    min-width: 145px;
+    max-width: 100%;
     height: 32px;
-    padding: 0 10px;
+    padding: 0 28px 0 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--background);
@@ -409,8 +416,12 @@
     font-size: 1.45rem;
     font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.25;
+    line-height: 1.3;
     padding: 0;
+    resize: none;
+    overflow: hidden;
+    display: block;
+    box-sizing: border-box;
   }
 
   .notes-title-input:focus {
@@ -718,6 +729,21 @@
       overflow-y: visible;
       padding: 18px 16px 40px;
     }
+    .notes-editor-bar {
+      padding: 10px 14px;
+      gap: 8px;
+    }
+    .notes-bar-left {
+      flex: 1 1 auto;
+      gap: 6px;
+    }
+    .notes-bar-right {
+      margin-left: auto;
+      gap: 6px;
+    }
+    .notes-title-input {
+      font-size: 1.2rem;
+    }
   }
 </style>
 
@@ -783,7 +809,17 @@ window.rangkaiNotesApp = function () {
       this.$nextTick(() => {
         if (window.lucide) lucide.createIcons();
         this.renderEditorFromDraft();
+        this.resizeTitle();
         if (this.$refs.editorBody) this.$refs.editorBody.scrollTop = 0;
+      });
+    },
+
+    resizeTitle() {
+      this.$nextTick(() => {
+        const el = this.$refs.titleInput;
+        if (!el || el.tagName !== 'TEXTAREA') return;
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
       });
     },
 
@@ -1082,6 +1118,7 @@ window.rangkaiNotesApp = function () {
       this.$nextTick(() => {
         if (window.lucide) lucide.createIcons();
         this.renderEditorFromDraft();
+        this.resizeTitle();
         if (this.$refs.editorBody) this.$refs.editorBody.scrollTop = 0;
       });
     },
@@ -1402,7 +1439,7 @@ window.rangkaiNotesApp = function () {
           <div class="notes-editor-body" x-ref="editorBody">
             <div class="notes-editor-inner">
               <template x-if="canEdit">
-                <input type="text" x-ref="titleInput" class="notes-title-input" x-model="draftTitle" @input="scheduleSave()" placeholder="Judul catatan..." />
+                <textarea rows="1" x-ref="titleInput" class="notes-title-input" x-model="draftTitle" @input="resizeTitle(); scheduleSave()" @keydown.enter.prevent="$refs.docEditor?.focus()" placeholder="Judul catatan..."></textarea>
               </template>
               <template x-if="!canEdit">
                 <h2 class="notes-title-input" style="margin:0;" x-text="draftTitle || 'Catatan Tanpa Judul'"></h2>

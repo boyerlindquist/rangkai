@@ -4,6 +4,10 @@
 {% block breadcrumb %}Direktori Vendor{% endblock %}
 
 {% block header_actions %}
+<button type="button" data-slot="button" data-variant="default" data-size="sm" @click="$dispatch('open-contribute-vendor')">
+  <i data-lucide="plus"></i>
+  <span>Kontribusi Vendor</span>
+</button>
 <a href="{% url 'vendors:compare' %}" data-slot="button" data-variant="outline" data-size="sm">
   <i data-lucide="store"></i>
   <span>Shortlist Saya (<span id="dex-header-shortlist-count" class="tabular-nums">{{ workspace_shortlist_count }}</span>)</span>
@@ -22,10 +26,10 @@
   /* Filter & Search Hub */
   .dex-filter-card {
     background: var(--card);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: var(--radius-xl, 20px);
     padding: 16px 18px 14px;
-    box-shadow: var(--shadow-xs, 0 1px 2px rgba(17, 24, 28, 0.04));
+    box-shadow: var(--shadow-bento);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -119,56 +123,172 @@
     border-color: var(--primary);
     color: var(--primary);
   }
-  .dex-wa-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: currentColor;
-    opacity: 0.55;
-  }
-  .dex-wa-toggle.is-active .dex-wa-dot {
-    opacity: 1;
-  }
 
-  /* Category Tabs Rail */
-  .dex-cat-rail {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  @media (max-width: 640px) {
-    .dex-cat-rail {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: none;
-    }
-    .dex-cat-rail::-webkit-scrollbar { display: none; }
-  }
-  .dex-cat-pill {
+  /* Category Tabs Rail: Tactile Sliding Pill Bar (hooks into RangkaiTactile) */
+  .dex-cat-rail.bento-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--background);
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--muted) 88%, var(--background));
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: relative;
+  }
+  .dex-cat-rail.bento-tabs::-webkit-scrollbar { display: none; }
+  [data-theme="dark"] .dex-cat-rail.bento-tabs {
+    background: color-mix(in srgb, var(--background) 78%, var(--muted));
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
+  }
+  .dex-cat-rail.bento-tabs > .tactile-glide-thumb {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 4%, #f4f6f8) 100%);
+    box-shadow:
+      0 3px 10px -2px rgba(15, 23, 42, 0.12),
+      0 1px 3px rgba(15, 23, 42, 0.06),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  }
+  [data-theme="dark"] .dex-cat-rail.bento-tabs > .tactile-glide-thumb {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+    box-shadow:
+      0 4px 12px -2px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .dex-cat-pill.bento-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 7.5px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
     color: var(--muted-foreground);
-    font-size: 0.8rem;
+    font-family: inherit;
+    font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: all 140ms ease;
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    transition: color 150ms ease;
   }
-  .dex-cat-pill:hover {
+  .dex-cat-pill.bento-tab:hover {
     color: var(--foreground);
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   }
-  .dex-cat-pill.is-active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--primary-foreground);
+  .dex-cat-pill.bento-tab.is-active {
+    color: var(--foreground);
+    font-weight: 650;
+  }
+  @media (max-width: 768px) {
+    .dex-cat-rail.bento-tabs {
+      width: 100%;
+      padding-right: 22px;
+      -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+    }
+    .dex-cat-pill.bento-tab {
+      padding: 7px 13px;
+      font-size: 0.8rem;
+    }
+  }
+
+  /* Centered Floating Contribute Modal + Pinpoint Map Picker */
+  .dex-contrib-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 970;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .dex-contrib-card {
+    background: var(--card);
+    border: none;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 580px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 28px 68px -12px rgba(15, 23, 42, 0.34);
+  }
+  .dex-contrib-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dex-contrib-span-2 {
+    grid-column: span 2;
+  }
+  .dex-pin-search-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .dex-pin-search-row input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    font-size: 0.82rem;
+  }
+  .dex-pin-map-box {
+    position: relative;
+    height: 215px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .dex-pin-map-canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .dex-pin-hint-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 5;
+    width: fit-content;
+    max-width: calc(100% - 20px);
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.82);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  @media (max-width: 640px) {
+    .dex-contrib-backdrop {
+      padding: 12px;
+    }
+    .dex-contrib-card {
+      padding: 18px 16px;
+      border-radius: 20px;
+      max-height: 92vh;
+    }
+    .dex-contrib-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 11px;
+    }
+    .dex-contrib-span-2 {
+      grid-column: span 1;
+    }
+    .dex-pin-map-box {
+      height: 195px;
+    }
   }
 
   /* Subtle HTMX Loading Bar inside Filter Card */
@@ -308,10 +428,10 @@
   /* Left: Google Search Results List */
   .dex-list-card {
     background: var(--card);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: var(--radius-xl, 20px);
     overflow: hidden;
-    box-shadow: var(--shadow-xs, 0 1px 2px rgba(17, 24, 28, 0.04));
+    box-shadow: var(--shadow-bento);
   }
   .dex-list-meta {
     display: flex;
@@ -346,8 +466,8 @@
   /* Individual Google Search Row */
   .dex-row {
     position: relative;
-    padding: 16px 18px 15px 20px;
-    border-bottom: 1px solid var(--border);
+    padding: 16px 18px 15px 18px;
+    border-bottom: 1px solid var(--border-subtle, var(--border));
     cursor: pointer;
     transition: background-color 140ms ease;
     display: flex;
@@ -357,25 +477,11 @@
   .dex-row:last-of-type {
     border-bottom: 0;
   }
-  .dex-row::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    width: 3.5px;
-    border-radius: 0 4px 4px 0;
-    background: transparent;
-    transition: background-color 150ms ease;
-  }
   .dex-row:hover {
     background: color-mix(in srgb, var(--muted) 55%, var(--card));
   }
   .dex-row.is-selected {
-    background: color-mix(in srgb, var(--primary) 6%, var(--card));
-  }
-  .dex-row.is-selected::before {
-    background: var(--primary);
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
   }
 
   /* Row Top: Breadcrumb Path + Rating */
@@ -417,19 +523,23 @@
     font-size: 0.76rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #b45309;
-    background: rgba(245, 158, 11, 0.13);
-    padding: 2px 8px;
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--primary) 9%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
+    padding: 2px 9px;
     border-radius: 999px;
     white-space: nowrap;
   }
-  [data-theme="dark"] .dex-rating-pill {
-    color: #fbbf24;
-    background: rgba(251, 191, 36, 0.15);
+  .dex-rating-pill svg {
+    width: 12px;
+    height: 12px;
+    color: var(--primary);
+    flex-shrink: 0;
   }
   .dex-rating-pill small {
+    font-size: 0.72rem;
     font-weight: 500;
-    opacity: 0.85;
+    color: var(--muted-foreground);
   }
 
   /* Row Title (Google Search Headline) */
@@ -592,9 +702,9 @@
     top: 68px;
     max-height: calc(100vh - 86px);
     background: var(--card);
-    border: 1px solid var(--border);
+    border: none;
     border-radius: var(--radius-xl, 20px);
-    box-shadow: var(--shadow-sm, 0 4px 16px rgba(17, 24, 28, 0.06));
+    box-shadow: var(--shadow-bento);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -621,15 +731,15 @@
   }
   .dex-map-attrib {
     position: absolute;
-    bottom: 6px;
-    left: 8px;
+    top: 10px;
+    left: 10px;
     z-index: 410;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--card) 74%, transparent);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 84%, transparent);
     color: var(--muted-foreground);
-    font-size: 9.5px;
-    line-height: 1.4;
+    font-size: 0.6875rem;
+    line-height: 1.35;
     pointer-events: none;
     backdrop-filter: blur(4px);
   }
@@ -1006,12 +1116,41 @@
       display: inline-flex;
     }
   }
+  .dex-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .dex-mobile-sheet .dex-preview-foot {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
   @media (max-width: 640px) {
     .dex-filter-card {
       padding: 13px 13px 11px;
     }
     .dex-row {
-      padding: 14px 14px 13px 16px;
+      padding: 14px 14px 13px 14px;
+    }
+    .dex-row-foot {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .dex-row-links {
+      gap: 6px;
+    }
+    .dex-row-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .dex-row-actions .dex-mobile-map-btn,
+    .dex-row-actions .dex-shortlist-btn {
+      justify-content: center;
+      min-height: 34px;
+      width: 100%;
     }
   }
 </style>
@@ -1123,6 +1262,10 @@
         };
         mq.addEventListener('change', syncMq);
         syncMq();
+
+        this.$watch('mobileSheetOpen', (val) => {
+          document.body.style.overflow = val ? 'hidden' : '';
+        });
 
         this.syncFromPayload();
         this.$nextTick(() => {
@@ -1462,6 +1605,16 @@
         <strong>{{ total_catalog_count|intcomma }}</strong> vendor &middot; {{ cities|length }} kota
       </span>
     </div>
+    <div class="bento-actions">
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="$dispatch('open-contribute-vendor')">
+        <i data-lucide="plus"></i>
+        <span>Kontribusi Vendor</span>
+      </button>
+      <a href="{% url 'vendors:compare' %}" data-slot="button" data-variant="outline" data-size="sm">
+        <i data-lucide="store"></i>
+        <span>Shortlist (<span class="tabular-nums">{{ workspace_shortlist_count }}</span>)</span>
+      </a>
+    </div>
   </header>
 
   <!-- Unified Google-Style Search & Filter Card -->
@@ -1487,7 +1640,7 @@
                  x-model="q"
                  @input.debounce.340ms="page = 1; $nextTick(() => htmx.trigger($el.form, 'submit'))"
                  @keydown.enter.prevent="page = 1; htmx.trigger($el.form, 'submit')"
-                 placeholder="Cari nama venue, hotel, catering, MUA, alamat, atau @instagram..."
+                 placeholder="Cari venue, catering, MUA, atau @ig..."
                  aria-label="Cari vendor wedding">
           <button type="button"
                   class="dex-clear-btn"
@@ -1520,24 +1673,24 @@
           <option value="reviews" {% if selected_sort == 'reviews' %}selected{% endif %}>Ulasan Terbanyak</option>
         </select>
 
-        <!-- 1-Click WA Toggle -->
+        <!-- Filter: Punya WhatsApp (No Dot) -->
         <button type="button"
                 class="dex-wa-toggle"
                 :class="{ 'is-active': waOnly }"
                 :aria-pressed="waOnly.toString()"
                 @click="applyFilter({ waOnly: !waOnly })"
-                title="Hanya tampilkan vendor dengan tombol Chat WhatsApp 1-klik">
-          <span class="dex-wa-dot"></span>
-          <span>WA 1-Klik</span>
+                title="Hanya tampilkan vendor yang memiliki nomor WhatsApp aktif">
+          <i data-lucide="message-circle" style="width:14px;height:14px;flex-shrink:0;"></i>
+          <span>Ada WhatsApp</span>
         </button>
       </div>
     </form>
 
-    <!-- Category Pills Rail -->
-    <div class="dex-cat-rail" role="tablist" aria-label="Filter kategori vendor">
+    <!-- Tactile Category Sliding Pill Rail -->
+    <div class="dex-cat-rail bento-tabs" role="tablist" aria-label="Filter kategori vendor">
       <button type="button"
               role="tab"
-              class="dex-cat-pill"
+              class="dex-cat-pill bento-tab"
               :class="{ 'is-active': category === '' }"
               @click="applyFilter({ category: '' })">
         Semua Kategori
@@ -1545,7 +1698,7 @@
       {% for code, label in dir_categories %}
       <button type="button"
               role="tab"
-              class="dex-cat-pill"
+              class="dex-cat-pill bento-tab"
               :class="{ 'is-active': category === '{{ code }}' }"
               @click="applyFilter({ category: '{{ code }}' })">
         {{ label }}
@@ -1607,14 +1760,17 @@
           <div class="dex-map-controls" aria-label="Kontrol zoom peta">
             <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('mobile', 1)" title="Perbesar" aria-label="Perbesar peta">+</button>
             <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('mobile', -1)" title="Perkecil" aria-label="Perkecil peta">&minus;</button>
-            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('mobile')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">⌖</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('mobile')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+            </button>
           </div>
         </div>
 
         <div class="dex-preview-body">
           <div class="dex-preview-stat-row" x-show="activeVendor.rating || activeVendor.followers_label || activeVendor.subsegment">
             <span class="dex-rating-pill" x-show="activeVendor.rating">
-              ★ <span x-text="activeVendor.rating"></span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <span x-text="activeVendor.rating"></span>
               <small x-show="activeVendor.review_count > 0" x-text="'(' + formatReviews(activeVendor.review_count) + ' ulasan)'"></small>
             </span>
             <span class="dex-pill-sub" x-show="activeVendor.subsegment" x-text="activeVendor.subsegment"></span>
@@ -1657,5 +1813,236 @@
       </div>
     </template>
   </aside>
+
+  <!-- Modal Kontribusi Data Vendor (Centered Viewport Overlay + Interactive Map Pinpoint Picker) -->
+  <template x-teleport="body">
+    <div x-data="{
+           open: false,
+           citySel: '{{ selected_city|default:'surabaya' }}',
+           lat: '',
+           lng: '',
+           pinSearch: '',
+           searchingPin: false,
+           pinMap: null,
+           pinMarker: null,
+           cityCenters: {
+             jakarta: [-6.2088, 106.8456],
+             surabaya: [-7.2575, 112.7521],
+             bandung: [-6.9175, 107.6191],
+             yogyakarta: [-7.7956, 110.3695],
+             bali: [-8.4095, 115.1889],
+             semarang: [-6.9667, 110.4167],
+             medan: [3.5952, 98.6722],
+             makassar: [-5.1477, 119.4327],
+             malang: [-7.9666, 112.6326],
+             solo: [-7.5755, 110.8243],
+             tangerang: [-6.1783, 106.6319],
+             bekasi: [-6.2383, 106.9756],
+             depok: [-6.4025, 106.7942],
+             bogor: [-6.5971, 106.8060]
+           },
+           openModal() {
+             this.open = true;
+             document.body.style.overflow = 'hidden';
+             this.$nextTick(() => {
+               if (window.lucide) lucide.createIcons();
+               setTimeout(() => this.initPinMap(), 80);
+             });
+           },
+           closeModal() {
+             this.open = false;
+             document.body.style.overflow = '';
+           },
+           async initPinMap() {
+             const el = this.$refs.pinMapEl;
+             if (!el) return;
+             try {
+               const maplibregl = await window._rangkaiLoadMapLibre();
+               const center = this.cityCenters[this.citySel] || [-7.2575, 112.7521];
+               if (this.pinMap) {
+                 this.pinMap.resize();
+                 return;
+               }
+               const map = new maplibregl.Map({
+                 container: el,
+                 style: 'https://tiles.openfreemap.org/styles/positron',
+                 center: [this.lng ? Number(this.lng) : center[1], this.lat ? Number(this.lat) : center[0]],
+                 zoom: this.lat ? 15 : 12,
+                 attributionControl: false,
+                 dragRotate: false,
+                 pitchWithRotate: false
+               });
+               this.pinMap = map;
+               map.on('click', (e) => {
+                 this.dropPin(e.lngLat.lat, e.lngLat.lng);
+               });
+               if (this.lat && this.lng) {
+                 this.dropPin(Number(this.lat), Number(this.lng));
+               }
+             } catch (err) {}
+           },
+           async dropPin(newLat, newLng) {
+             this.lat = Number(newLat).toFixed(6);
+             this.lng = Number(newLng).toFixed(6);
+             if (!this.pinMap) return;
+             try {
+               const maplibregl = await window._rangkaiLoadMapLibre();
+               if (!this.pinMarker) {
+                 this.pinMarker = new maplibregl.Marker({ draggable: true, color: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#107a57' })
+                   .setLngLat([Number(newLng), Number(newLat)])
+                   .addTo(this.pinMap);
+                 this.pinMarker.on('dragend', () => {
+                   const ll = this.pinMarker.getLngLat();
+                   this.lat = ll.lat.toFixed(6);
+                   this.lng = ll.lng.toFixed(6);
+                 });
+               } else {
+                 this.pinMarker.setLngLat([Number(newLng), Number(newLat)]);
+               }
+             } catch (err) {}
+           },
+           clearPin() {
+             this.lat = '';
+             this.lng = '';
+             if (this.pinMarker) {
+               try { this.pinMarker.remove(); } catch (e) {}
+               this.pinMarker = null;
+             }
+           },
+           flyToCity() {
+             const c = this.cityCenters[this.citySel];
+             if (c && this.pinMap && !this.lat) {
+               this.pinMap.flyTo({ center: [c[1], c[0]], zoom: 12, duration: 500 });
+             }
+           },
+           async searchPinLocation() {
+             const q = (this.pinSearch || '').trim();
+             if (!q) return;
+             this.searchingPin = true;
+             try {
+               const cityHint = this.citySel && this.citySel !== '__custom__' ? (' ' + this.citySel) : '';
+               const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=' + encodeURIComponent(q + cityHint));
+               const data = await res.json();
+               if (data && data.length > 0) {
+                 const hitLat = parseFloat(data[0].lat);
+                 const hitLng = parseFloat(data[0].lon);
+                 if (this.pinMap) {
+                   this.pinMap.flyTo({ center: [hitLng, hitLat], zoom: 15.5, duration: 600 });
+                 }
+                 this.dropPin(hitLat, hitLng);
+               } else if (window.showWpToast) {
+                 window.showWpToast('Lokasi tidak ditemukan. Coba klik langsung di peta untuk taruh pin.', 'info');
+               }
+             } catch (e) {
+               if (window.showWpToast) window.showWpToast('Gagal mencari lokasi. Silakan klik langsung di peta.', 'info');
+             } finally {
+               this.searchingPin = false;
+             }
+           }
+         }"
+         @open-contribute-vendor.window="openModal()"
+         @keydown.escape.window="if (open) closeModal()"
+         x-show="open"
+         x-cloak
+         class="dex-contrib-backdrop"
+         @click.self="closeModal()">
+      <div class="dex-contrib-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;">Kontribusi Data Vendor Baru</h3>
+            <p style="margin:3px 0 0;font-size:0.8rem;color:var(--muted-foreground);">
+              Vendor yang kamu tambahkan langsung bisa kamu pakai &amp; shortlist sekarang juga. Data dipublikasikan secara <strong>anonim</strong> setelah lolos kurasi.
+            </p>
+          </div>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="closeModal()">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <form method="post" action="{% url 'vendors:directory_contribute' %}">
+          {% csrf_token %}
+          <input type="hidden" name="latitude" :value="lat">
+          <input type="hidden" name="longitude" :value="lng">
+          <div class="dex-contrib-grid">
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;">
+              <label>Nama Vendor *</label>
+              <input type="text" name="name" class="wp-input" required placeholder="Misal: Redvelvet Decor Surabaya">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Kategori *</label>
+              <select name="category" class="wp-input" required>
+                {% for code, label in dir_categories %}
+                <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Kota *</label>
+              <select name="city_slug" class="wp-input" x-model="citySel" @change="flyToCity()" required>
+                {% for c in cities %}
+                <option value="{{ c.slug }}">{{ c.name }}</option>
+                {% endfor %}
+                <option value="__custom__">Kota Lainnya...</option>
+              </select>
+            </div>
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;" x-show="citySel === '__custom__'">
+              <label>Tulis Nama Kota *</label>
+              <input type="text" name="custom_city" class="wp-input" placeholder="Misal: Semarang / Malang / Makassar">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>No. WhatsApp / Telepon</label>
+              <input type="text" name="phone" class="wp-input" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Instagram Handle</label>
+              <input type="text" name="instagram_handle" class="wp-input" placeholder="@namavendor">
+            </div>
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;">
+              <label>Segmen / Spesialisasi (Opsional)</label>
+              <input type="text" name="subsegment" class="wp-input" placeholder="Misal: Ballroom Hotel / Intimate Decor">
+            </div>
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;">
+              <label>Alamat / Area (Opsional)</label>
+              <input type="text" name="address" class="wp-input" placeholder="Area atau alamat lengkap vendor">
+            </div>
+
+            <!-- Interactive Map Pinpoint Picker -->
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <label style="margin:0;">Titik Lokasi di Peta <span style="font-weight:400;color:var(--muted-foreground);">(opsional, biar pinpoint akurat)</span></label>
+                <div x-show="lat && lng" x-cloak style="display:inline-flex;align-items:center;gap:6px;font-size:0.74rem;">
+                  <span class="tabular-nums" style="color:var(--primary);font-weight:650;" x-text="lat + ', ' + lng"></span>
+                  <button type="button" @click="clearPin()" style="border:none;background:transparent;color:var(--destructive);font-size:0.73rem;font-weight:600;cursor:pointer;padding:0;">Hapus Pin</button>
+                </div>
+              </div>
+              <div class="dex-pin-search-row">
+                <input type="text" class="wp-input" x-model="pinSearch" @keydown.enter.prevent="searchPinLocation()"
+                       placeholder="Cari gedung / area...">
+                <button type="button" data-slot="button" data-variant="outline" data-size="sm" :disabled="searchingPin" @click="searchPinLocation()" style="flex-shrink:0;">
+                  <span x-text="searchingPin ? 'Mencari...' : 'Cari di Peta'"></span>
+                </button>
+              </div>
+              <div class="dex-pin-map-box">
+                <div x-ref="pinMapEl" class="dex-pin-map-canvas"></div>
+                <div class="dex-pin-hint-bar" x-text="lat && lng ? 'Pin terpasang · Geser atau klik peta untuk ubah' : 'Klik peta untuk pasang pinpoint'"></div>
+              </div>
+            </div>
+
+            <div class="form-group dex-contrib-span-2" style="margin-bottom:0;">
+              <label>Catatan Singkat (Opsional)</label>
+              <textarea name="description" class="wp-input" rows="2" placeholder="Kisaran harga, kapasitas, keunggulan..."></textarea>
+            </div>
+            <label class="dex-contrib-span-2" style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;line-height:1.4;cursor:pointer;margin-top:2px;">
+              <input type="checkbox" name="also_shortlist" value="1" checked style="margin-top:2px;flex-shrink:0;">
+              <span>Langsung masukkan juga ke <strong>Shortlist Evaluasi Vendor</strong> di project aktif</span>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+            <button type="button" data-slot="button" data-variant="ghost" @click="closeModal()">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default">Simpan &amp; Kontribusi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
 </div>
 {% endblock %}

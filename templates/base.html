@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=4">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Rangkai.click — Workspace Perencanaan Pernikahan Terpadu">
+  <meta property="og:image:alt" content="Rangkai.click | Workspace Perencanaan Pernikahan Terpadu">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://rangkai.click{% static 'img/og-rangkai.png' %}?v=4">
   {% endblock %}
@@ -226,10 +226,218 @@
   <!-- Design System (Soft Tactile Bento · Emerald Edition) -->
   <link rel="stylesheet" href="{% static 'css/design-tokens.css' %}?v=92">
   <link rel="stylesheet" href="{% static 'css/main.css' %}?v=79">
-  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=128">
+  <link rel="stylesheet" href="{% static 'css/shadcn-ui.css' %}?v=130">
   {% if user.is_authenticated %}
   <link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=2">
   {% endif %}
+
+  <style>
+    /* Opsi 2: Elevated Tactile Chip Role Pills & Interactive Topbar Visibility Capsule */
+    .sb-role-pill {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 1.5px 6.5px;
+      border-radius: 999px;
+      line-height: 1.25;
+      flex-shrink: 0;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .sb-role-pill.is-wo {
+      background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 5%, #f4f6f9) 100%);
+      color: var(--primary);
+      box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .sb-role-pill.is-client {
+      background: var(--muted);
+      color: var(--muted-foreground);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .sb-role-pill.is-private {
+      background: linear-gradient(180deg, #ffffff 0%, #f1faf7 100%);
+      color: #0f766e;
+      box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    [data-theme="dark"] .sb-role-pill.is-wo {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .sb-role-pill.is-private {
+      background: linear-gradient(180deg, rgba(45, 212, 191, 0.18) 0%, rgba(15, 118, 110, 0.14) 100%);
+      color: #2dd4bf;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .sidebar-nav a.ui-folder-sublink:has(.sb-role-pill),
+    .ui-rail-popover-card a.ui-folder-sublink:has(.sb-role-pill) {
+      gap: 4px;
+      padding-right: 6px;
+      font-size: 0.78rem;
+    }
+    .sidebar-nav a.ui-folder-sublink:has(.sb-role-pill) .ui-folder-subarrow,
+    .ui-rail-popover-card a.ui-folder-sublink:has(.sb-role-pill) .ui-folder-subarrow {
+      display: none;
+    }
+    button.ui-folder-sublink.is-role-locked {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 6px 0 10px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--sidebar-muted, var(--muted-foreground));
+      opacity: 0.74;
+      cursor: pointer;
+      transition: opacity 140ms ease, background 140ms ease;
+    }
+    button.ui-folder-sublink.is-role-locked .ui-folder-subtext {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    button.ui-folder-sublink.is-role-locked:hover {
+      opacity: 0.94;
+      background: color-mix(in srgb, var(--muted) 65%, transparent);
+    }
+
+    /* Interactive Site-Header Elevated Tactile Chip (Opsi 2) */
+    .vis-hdr-wrap {
+      position: relative;
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .vis-hdr-pill {
+      border: none;
+      background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
+      color: var(--foreground);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 11px 4px 4.5px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.11), 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 120ms ease, box-shadow 140ms ease;
+    }
+    .vis-hdr-pill:hover {
+      box-shadow: 0 5px 14px -3px rgba(15, 23, 42, 0.15), 0 1px 3px rgba(15, 23, 42, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+    }
+    .vis-hdr-pill:active {
+      transform: scale(0.975);
+    }
+    [data-theme="dark"] .vis-hdr-pill {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+      box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+    .vis-hdr-ico {
+      width: 23px;
+      height: 23px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vis-hdr-ico.is-wo {
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+    }
+    .vis-hdr-ico.is-pg {
+      background: rgba(15, 118, 110, 0.12);
+      color: #0f766e;
+    }
+    .vis-hdr-ico.is-mix {
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+      color: var(--foreground);
+    }
+    .vis-hdr-ico.is-all {
+      background: var(--muted);
+      color: var(--muted-foreground);
+    }
+    [data-theme="dark"] .vis-hdr-ico.is-pg {
+      background: rgba(45, 212, 191, 0.16);
+      color: #2dd4bf;
+    }
+    @media (max-width: 560px) {
+      .vis-hdr-pill { padding: 3.5px 9px 3.5px 4px; font-size: 0.75rem; gap: 5px; }
+      .vis-hdr-ico { width: 21px; height: 21px; }
+    }
+    .vis-hdr-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 65;
+      width: min(332px, calc(100vw - 24px));
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .vis-pop-eyebrow {
+      font-size: 0.6875rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted-foreground);
+    }
+    .vis-pop-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--foreground);
+    }
+    .vis-pop-who {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+    .vis-pop-access {
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      text-align: right;
+    }
+    .vis-pop-access.is-can { color: #0f766e; }
+    .vis-pop-access.is-no { color: var(--muted-foreground); font-weight: 600; opacity: 0.8; }
+    [data-theme="dark"] .vis-pop-access.is-can { color: #2dd4bf; }
+    .vis-pop-note {
+      font-size: 0.75rem;
+      line-height: 1.48;
+      color: var(--muted-foreground);
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+    .vis-pop-link {
+      font-size: 0.75rem;
+      font-weight: 650;
+      color: var(--primary);
+      text-decoration: none;
+      align-self: flex-start;
+    }
+    .vis-pop-link:hover { text-decoration: underline; }
+  </style>
 
   {% block extra_css %}{% endblock %}
 
@@ -407,6 +615,7 @@
           railTooltipTop: 80,
           railTooltipLeft: 74,
           _railFlyoutTimer: null,
+          _railOpenedAt: 0,
           get rail() { return this.collapsed && !this.isMobile; },
           detectFolderForPath(path) {
             if (!path) return '';
@@ -431,6 +640,7 @@
           toggleFolder(key, el) {
             if (this.rail) {
               if (this.railFlyout === key) {
+                if (Date.now() - this._railOpenedAt < 380) return;
                 this.closeRailFlyoutNow();
               } else {
                 this.openRailFlyout(key, el);
@@ -451,6 +661,9 @@
             const estHeight = 196;
             this.railFlyoutTop = Math.max(12, Math.min(window.innerHeight - estHeight, rect.top));
             this.railFlyoutLeft = Math.round(railRight + 10);
+            if (this.railFlyout !== key) {
+              this._railOpenedAt = Date.now();
+            }
             this.railFlyout = key;
           },
           openRailTooltip(label, el) {
@@ -504,6 +717,17 @@
             window.addEventListener('sidebar-route-changed', () => {
               this.closeRailFlyoutNow();
               this.syncActiveFolder(true);
+              this.$nextTick(() => {
+                if (window.syncSidebarGlide) {
+                  window.syncSidebarGlide(false);
+                  setTimeout(() => window.syncSidebarGlide(false), 260);
+                }
+              });
+            });
+            window.addEventListener('themeChanged', (e) => {
+              if (e && e.detail && e.detail.theme) {
+                this.isDark = e.detail.theme === 'dark';
+              }
             });
             window.addEventListener('toggle-drawer', () => { this.drawerOpen = !this.drawerOpen; });
             window.addEventListener('close-drawer', () => { this.drawerOpen = false; this.closeRailFlyoutNow(); });
@@ -751,13 +975,14 @@
               <div class="ui-folder-collapse" x-show="!rail" :class="{ 'is-open': openFolders.finance }">
                 <div class="ui-folder-collapse-inner">
                   <div class="ui-folder-tree">
+                    {% if is_wo_manager %}
                     {% if can_access_finance or is_finance_locked_for_wo %}
                     <div class="ui-folder-node">
-                      <a href="{% url 'finances:dashboard' %}"
-                        class="ui-folder-sublink {% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}"
-                        title="{% if is_finance_locked_for_wo %}Anggaran &amp; Kas (Perlu izin Pengantin){% else %}Anggaran &amp; Kas{% endif %}"
+                      <a href="{% url 'finances:payment_tracker' %}"
+                        class="ui-folder-sublink {% if '/budgets/tracker/' in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}"
+                        title="{% if is_finance_locked_for_wo %}Tracker Pembayaran (Perlu izin Pengantin){% else %}Tracker Pembayaran{% endif %}"
                         @click="drawerOpen = false">
-                        <span class="ui-folder-subtext">Anggaran &amp; Kas</span>
+                        <span class="ui-folder-subtext">Tracker Pembayaran</span>
                         {% if is_finance_locked_for_wo %}
                         <i data-lucide="lock" class="ui-nav-lock" aria-hidden="true"></i>
                         {% else %}
@@ -770,12 +995,12 @@
                       </a>
                     </div>
                     {% endif %}
-                    {% if can_access_savings %}
                     <div class="ui-folder-node">
-                      <a href="{% url 'finances:savings_tracker' %}"
-                        class="ui-folder-sublink {% if '/savings/' in request.path %}active{% endif %}"
+                      <a href="{% url 'finances:wo_invoices' %}"
+                        class="ui-folder-sublink {% if '/invoices/' in request.path %}active{% endif %}"
                         @click="drawerOpen = false">
-                        <span class="ui-folder-subtext">Tabungan Bersama</span>
+                        <span class="ui-folder-subtext">Invoice Klien</span>
+                        <span class="sb-role-pill is-wo">WO</span>
                         <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
                           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                           aria-hidden="true">
@@ -783,6 +1008,86 @@
                         </svg>
                       </a>
                     </div>
+                    <div class="ui-folder-node">
+                      <button type="button"
+                        class="ui-folder-sublink is-role-locked"
+                        title="Anggaran &amp; Pagu (plafon, sumber dana &amp; Sankey) khusus untuk Pengantin"
+                        @click="window.showWpToast && window.showWpToast('Anggaran & Pagu (plafon, sumber dana & diagram Sankey) khusus untuk Pengantin demi privasi finansial pasangan.', 'info')">
+                        <span class="ui-folder-subtext">Anggaran &amp; Pagu</span>
+                        <span class="sb-role-pill is-client">Pengantin</span>
+                      </button>
+                    </div>
+                    <div class="ui-folder-node">
+                      <button type="button"
+                        class="ui-folder-sublink is-role-locked"
+                        title="Tabungan Bersama khusus untuk Pengantin demi privasi finansial pasangan"
+                        @click="window.showWpToast && window.showWpToast('Tabungan Bersama khusus untuk Pengantin (Owner & Co-Owner) demi privasi finansial pasangan.', 'info')">
+                        <span class="ui-folder-subtext">Tabungan Bersama</span>
+                        <span class="sb-role-pill is-client">Pengantin</span>
+                      </button>
+                    </div>
+                    {% else %}
+                    {% if can_access_finance %}
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:dashboard' %}"
+                        class="ui-folder-sublink {% if '/budgets/' in request.path and '/tracker/' not in request.path and '/savings/' not in request.path and '/invoices/' not in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Anggaran &amp; Pagu</span>
+                        {% if has_wo_collaboration %}
+                        <span class="sb-role-pill is-private">Privat</span>
+                        {% endif %}
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:payment_tracker' %}"
+                        class="ui-folder-sublink {% if '/budgets/tracker/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Tracker Pembayaran</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    {% endif %}
+                    {% if is_platform_admin %}
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:wo_invoices' %}"
+                        class="ui-folder-sublink {% if '/invoices/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Invoice Klien</span>
+                        <span class="sb-role-pill is-wo">WO</span>
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    {% endif %}
+                    {% if can_access_savings %}
+                    <div class="ui-folder-node">
+                      <a href="{% url 'finances:savings_tracker' %}"
+                        class="ui-folder-sublink {% if '/savings/' in request.path %}active{% endif %}"
+                        @click="drawerOpen = false">
+                        <span class="ui-folder-subtext">Tabungan Bersama</span>
+                        {% if has_wo_collaboration %}
+                        <span class="sb-role-pill is-private">Privat</span>
+                        {% endif %}
+                        <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                          aria-hidden="true">
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </a>
+                    </div>
+                    {% endif %}
                     {% endif %}
                   </div>
                 </div>
@@ -1031,10 +1336,57 @@
 
         {% if can_access_finance or can_access_savings or is_finance_locked_for_wo %}
         <div class="ui-folder-tree is-popover" x-show="railFlyout === 'finance'">
+          {% if is_wo_manager %}
           {% if can_access_finance or is_finance_locked_for_wo %}
           <div class="ui-folder-node">
-            <a href="{% url 'finances:dashboard' %}" class="ui-folder-sublink {% if '/budgets/' in request.path and '/savings/' not in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}" @click="closeRailFlyoutNow()">
-              <span class="ui-folder-subtext">Anggaran &amp; Kas</span>
+            <a href="{% url 'finances:payment_tracker' %}" class="ui-folder-sublink {% if '/budgets/tracker/' in request.path %}active{% endif %}{% if is_finance_locked_for_wo %} is-locked{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Tracker Pembayaran</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          {% endif %}
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:wo_invoices' %}" class="ui-folder-sublink {% if '/invoices/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Invoice Klien</span>
+              <span class="sb-role-pill is-wo">WO</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <button type="button" class="ui-folder-sublink is-role-locked"
+              @click="closeRailFlyoutNow(); window.showWpToast && window.showWpToast('Anggaran & Pagu (plafon, sumber dana & diagram Sankey) khusus untuk Pengantin demi privasi finansial pasangan.', 'info')">
+              <span class="ui-folder-subtext">Anggaran &amp; Pagu</span>
+              <span class="sb-role-pill is-client">Pengantin</span>
+            </button>
+          </div>
+          <div class="ui-folder-node">
+            <button type="button" class="ui-folder-sublink is-role-locked"
+              @click="closeRailFlyoutNow(); window.showWpToast && window.showWpToast('Tabungan Bersama khusus untuk Pengantin (Owner & Co-Owner) demi privasi finansial pasangan.', 'info')">
+              <span class="ui-folder-subtext">Tabungan Bersama</span>
+              <span class="sb-role-pill is-client">Pengantin</span>
+            </button>
+          </div>
+          {% else %}
+          {% if can_access_finance %}
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:dashboard' %}" class="ui-folder-sublink {% if '/budgets/' in request.path and '/tracker/' not in request.path and '/savings/' not in request.path and '/invoices/' not in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Anggaran &amp; Pagu</span>
+              {% if has_wo_collaboration %}<span class="sb-role-pill is-private">Privat</span>{% endif %}
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:payment_tracker' %}" class="ui-folder-sublink {% if '/budgets/tracker/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Tracker Pembayaran</span>
+              <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+          </div>
+          {% endif %}
+          {% if is_platform_admin %}
+          <div class="ui-folder-node">
+            <a href="{% url 'finances:wo_invoices' %}" class="ui-folder-sublink {% if '/invoices/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
+              <span class="ui-folder-subtext">Invoice Klien</span>
+              <span class="sb-role-pill is-wo">WO</span>
               <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </a>
           </div>
@@ -1043,9 +1395,11 @@
           <div class="ui-folder-node">
             <a href="{% url 'finances:savings_tracker' %}" class="ui-folder-sublink {% if '/savings/' in request.path %}active{% endif %}" @click="closeRailFlyoutNow()">
               <span class="ui-folder-subtext">Tabungan Bersama</span>
+              {% if has_wo_collaboration %}<span class="sb-role-pill is-private">Privat</span>{% endif %}
               <svg class="ui-folder-subarrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </a>
           </div>
+          {% endif %}
           {% endif %}
         </div>
         {% endif %}
@@ -1120,6 +1474,48 @@
               </ol>
             </nav>
           </div>
+
+          {% if page_visibility %}
+          <div class="vis-hdr-wrap" x-data="{ visOpen: false }" @click.outside="visOpen = false" @keydown.escape.window="visOpen = false">
+            <button type="button" class="vis-hdr-pill"
+                    @click="visOpen = !visOpen" :aria-expanded="visOpen.toString()"
+                    title="Klik untuk melihat siapa saja yang bisa mengakses halaman ini">
+              <span class="vis-hdr-ico is-{{ page_visibility.tone }}" aria-hidden="true">
+                {% if page_visibility.icon == 'wo' %}
+                <!-- Clipboard Check (WO Coordinator) -->
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+                {% elif page_visibility.icon == 'bride' %}
+                <!-- Heart (Pengantin Saja) -->
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.4-1.4 2.8-3 2.8-5.2A5 5 0 0 0 16.8 4c-1.7 0-2.9.6-4.8 2.4C10.1 4.6 8.9 4 7.2 4a5 5 0 0 0-5 4.8c0 2.2 1.4 3.8 2.8 5.2l7 6.8 7-6.8Z"/></svg>
+                {% elif page_visibility.icon == 'users' %}
+                <!-- Users (WO + Pengantin) -->
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                {% else %}
+                <!-- Globe (Semua Tim) -->
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                {% endif %}
+              </span>
+              <span>{{ page_visibility.pill_label }}</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0.55;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="vis-hdr-popover" x-show="visOpen" x-transition.opacity.duration.120ms x-cloak>
+              <div class="vis-pop-eyebrow">Akses Halaman Ini</div>
+              {% for r in page_visibility.rows %}
+              <div class="vis-pop-row">
+                <div>
+                  <strong>{{ r.role }}</strong>
+                  <span class="vis-pop-who">({{ r.who }})</span>
+                </div>
+                <span class="vis-pop-access {% if r.allowed %}is-can{% else %}is-no{% endif %}">{{ r.access }}</span>
+              </div>
+              {% endfor %}
+              <div class="vis-pop-note">{{ page_visibility.note }}</div>
+              <a href="{% url 'core:guide' %}#panduan-peran" class="vis-pop-link" @click="visOpen = false" hx-boost="false">
+                Lihat matriks hak akses lengkap &rarr;
+              </a>
+            </div>
+          </div>
+          {% endif %}
         </header>
 
         {% if user.is_authenticated and wedding %}
@@ -1155,9 +1551,7 @@
         {% endif %}
 
         {% if is_workspace_archived and '/platform-admin/' not in request.path and '/wo/' not in request.path %}
-        <div class="ui-admin-banner"
-          style="background:var(--warning-soft);border-bottom:1px solid var(--warning-border);color:var(--warning);"
-          hx-boost="false">
+        <div class="ui-admin-banner is-archived" hx-boost="false">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             <i data-lucide="archive" style="width:15px;height:15px;flex-shrink:0;"></i>
             <span><strong>Mode Arsip (Lihat Saja):</strong> Project <strong>{{ wedding }}</strong> telah diarsipkan.
@@ -1176,6 +1570,7 @@
   {% if not is_htmx_main_nav %}
     </div>
 
+    {% if wedding %}
     <!-- Mobile Bottom Navigation (4 primary destinations + Menu Sheet) -->
     <nav class="bottom-nav" data-slot="bottom-nav" aria-label="Navigasi utama" hx-boost="true" hx-target=".main-content"
       hx-select=".main-content" hx-swap="outerHTML" hx-sync="this:replace">
@@ -1188,6 +1583,11 @@
       <a href="{% url 'operations-hub:operations_hub' %}"
         class="{% if '/operations/' in request.path %}active{% endif %}">
         <i data-lucide="settings-2"></i><span>Logistik</span>
+      </a>
+      {% elif is_wo_manager %}
+      <a href="{% url 'finances:payment_tracker' %}"
+        class="{% if '/budgets/tracker/' in request.path %}active{% endif %}">
+        <i data-lucide="list-checks"></i><span>Tracker</span>
       </a>
       {% else %}
       <a href="{% url 'finances:dashboard' %}"
@@ -1206,6 +1606,7 @@
         <i data-lucide="panel-left"></i><span>Menu</span>
       </button>
     </nav>
+    {% endif %}
 
     <!-- Interactive Guided Tutorial ("Tur Praktik") Floating Dock (persists across hx-boost swaps) -->
     {% include "partials/tutorial_dock.html" %}
@@ -1597,10 +1998,11 @@
       if (window.innerWidth <= 768 && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select')) document.body.classList.add('kbd-open');
     });
     document.addEventListener('focusout', function () { document.body.classList.remove('kbd-open'); });
-    // Initialize icons, bottom-nav bulge (+ ResizeObserver), sidebar glide & tactile tabs on DOM ready
+    // Initialize icons, bottom-nav bulge (+ ResizeObserver), sidebar glide (+ folder observers) & tactile tabs on DOM ready
     document.addEventListener('DOMContentLoaded', function () {
       if (window.lucide) lucide.createIcons();
       window.syncBottomNavBulge(false);
+      window.syncSidebarActiveFromPath();
       window.syncSidebarGlide(false);
       window.RangkaiTactile.mountAll(document);
       var bNav = document.querySelector('.bottom-nav[data-slot="bottom-nav"]');
@@ -1610,9 +2012,31 @@
         });
         bNavRo.observe(bNav);
       }
+      var sNav = document.querySelector('.sidebar-nav');
+      if (sNav) {
+        if (window.ResizeObserver) {
+          var sNavRo = new ResizeObserver(function () {
+            window.syncSidebarGlide(false);
+          });
+          sNavRo.observe(sNav);
+          sNav.querySelectorAll('.ui-folder-collapse, .ui-folder-collapse-inner').forEach(function (el) {
+            sNavRo.observe(el);
+          });
+        }
+        sNav.addEventListener('transitionend', function () {
+          window.syncSidebarGlide(false);
+        });
+      }
     });
     document.addEventListener('alpine:initialized', function () {
       window.RangkaiTactile.mountAll(document);
+      window.syncSidebarActiveFromPath();
+      window.syncSidebarGlide(false);
+      setTimeout(function () { window.syncSidebarGlide(false); }, 120);
+      setTimeout(function () { window.syncSidebarGlide(false); }, 280);
+    });
+    window.addEventListener('load', function () {
+      window.syncSidebarGlide(false);
     });
 
     // Normalize Indonesian phone numbers (08xx -> 628xx) and open WhatsApp chat
@@ -1658,7 +2082,9 @@
       function resolveSkeletonKey(urlPath) {
         var p = String(urlPath || '').split('?')[0].split('#')[0];
         if (p.indexOf('/savings/') !== -1) return { key: 'savings', crumb: 'Tabungan Bersama' };
-        if (p.indexOf('/budgets/') !== -1) return { key: 'budgets', crumb: 'Anggaran & Kas' };
+        if (p.indexOf('/budgets/tracker/') !== -1) return { key: 'budgets', crumb: 'Tracker Pembayaran' };
+        if (p.indexOf('/budgets/invoices/') !== -1) return { key: 'budgets', crumb: 'Invoice Klien' };
+        if (p.indexOf('/budgets/') !== -1) return { key: 'budgets', crumb: 'Anggaran & Pagu' };
         if (p.indexOf('/vendors/explore/') !== -1) return { key: 'vendors', crumb: 'Direktori Vendor' };
         if (p.indexOf('/vendors/') !== -1) return { key: 'vendors', crumb: 'Vendor' };
         if (p.indexOf('/details/') !== -1) return { key: 'details', crumb: 'Berkas & Seserahan' };
@@ -2443,7 +2869,7 @@
       <ol class="rangkai-pwa-steps">
         <li>Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah Safari.</li>
         <li>Geser ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
-        <li>Ketuk <strong>Tambah</strong> — Rangkai siap dibuka langsung seperti aplikasi.</li>
+        <li>Ketuk <strong>Tambah</strong>, lalu Rangkai siap dibuka langsung seperti aplikasi.</li>
       </ol>
       <button type="button" class="rangkai-pwa-ok"
         onclick="window.RangkaiPWA && window.RangkaiPWA.closeIosModal()">Mengerti</button>

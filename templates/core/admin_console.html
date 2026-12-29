@@ -154,6 +154,10 @@
         <span>Outreach WO</span>
         <span class="bento-card-count tabular-nums">{{ outreach_stats.total }}</span>
       </button>
+      <button type="button" class="bento-tab" :class="{ 'is-active': tab === 'vendors' }" @click="tab = 'vendors'">
+        <span>Kurasi Vendor</span>
+        {% if pending_vendors_count %}<span class="bento-card-count tabular-nums" style="background:rgba(245,158,11,0.18);color:#b45309;">{{ pending_vendors_count }}</span>{% endif %}
+      </button>
     </div>
   </div>
 
@@ -1319,6 +1323,116 @@
         </tbody>
       </table>
     </div>
+  </div>
+
+  <!-- TAB 7: Kurasi Kontribusi Vendor -->
+  <div x-show="tab === 'vendors'" x-cloak hx-boost="false">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:1.05rem;">Antrean Kurasi Vendor Kontribusi Komunitas</h2>
+        <p style="margin:3px 0 0;font-size:0.8rem;color:var(--muted-foreground);">
+          Kontribusi vendor langsung bisa dipakai oleh pengirimnya. Setujui untuk tayang global secara anonim, atau tolak &amp; hapus jika datanya tidak valid.
+        </p>
+      </div>
+      <span data-slot="badge" data-variant="{% if pending_vendors_count %}amber{% else %}secondary{% endif %}">
+        {{ pending_vendors_count }} Menunggu Kurasi
+      </span>
+    </div>
+
+    <div class="portal-table-wrap" style="margin-bottom:20px;">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th>Vendor &amp; Segmen</th>
+            <th>Kota &amp; Kategori</th>
+            <th>Kontak &amp; IG</th>
+            <th>Pengirim (Internal Admin)</th>
+            <th style="text-align:right;">Aksi Kurasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pv in pending_vendors %}
+          <tr>
+            <td>
+              <strong>{{ pv.name }}</strong>
+              {% if pv.subsegment %}<div style="font-size:0.75rem;color:var(--muted-foreground);">{{ pv.subsegment }}</div>{% endif %}
+              {% if pv.address %}<div style="font-size:0.74rem;color:var(--muted-foreground);">{{ pv.address|truncatechars:70 }}</div>{% endif %}
+              {% if pv.description %}<div style="font-size:0.74rem;color:var(--muted-foreground);margin-top:2px;">{{ pv.description|truncatechars:100 }}</div>{% endif %}
+            </td>
+            <td>
+              <div><strong>{{ pv.city_name }}</strong></div>
+              <div style="font-size:0.76rem;color:var(--muted-foreground);">{{ pv.get_category_display }}</div>
+            </td>
+            <td style="font-size:0.8rem;">
+              {% if pv.phone %}<div class="font-mono">{{ pv.phone }}</div>{% endif %}
+              {% if pv.instagram_handle %}<div>@{{ pv.instagram_handle }}</div>{% endif %}
+              {% if not pv.phone and not pv.instagram_handle %}<span style="color:var(--muted-foreground);">-</span>{% endif %}
+            </td>
+            <td style="font-size:0.78rem;color:var(--muted-foreground);">
+              <div>{{ pv.submitted_by.username|default:"Anonim" }}</div>
+              <div>{{ pv.created_at|date:"d M Y H:i" }}</div>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <div style="display:inline-flex;gap:6px;">
+                <form method="post" action="{% url 'core:admin_vendor_moderate' pv.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve">
+                  <button type="submit" data-slot="button" data-variant="default" data-size="sm">
+                    <i data-lucide="check"></i> Setujui (Live)
+                  </button>
+                </form>
+                <form method="post" action="{% url 'core:admin_vendor_moderate' pv.pk %}" style="margin:0;" onsubmit="return confirm('Tolak dan hapus vendor {{ pv.name|escapejs }}?')">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="reject">
+                  <button type="submit" data-slot="button" data-variant="outline" data-size="sm" style="color:var(--destructive);">
+                    <i data-lucide="trash-2"></i> Tolak
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--muted-foreground);padding:26px;">
+              Tidak ada kontribusi vendor yang menunggu kurasi saat ini.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if approved_community_vendors %}
+    <h3 style="font-size:0.9rem;margin:0 0 10px;color:var(--muted-foreground);">Kontribusi yang Sudah Disetujui ({{ approved_community_vendors|length }})</h3>
+    <div class="portal-table-wrap">
+      <table class="portal-table">
+        <thead>
+          <tr>
+            <th>Vendor</th>
+            <th>Kota &amp; Kategori</th>
+            <th>Kontak</th>
+            <th style="text-align:right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for av in approved_community_vendors %}
+          <tr>
+            <td><strong>{{ av.name }}</strong>{% if av.subsegment %} <span style="font-size:0.76rem;color:var(--muted-foreground);">&middot; {{ av.subsegment }}</span>{% endif %}</td>
+            <td>{{ av.city_name }} &middot; {{ av.get_category_display }}</td>
+            <td class="font-mono" style="font-size:0.78rem;">{{ av.phone|default:"-" }} {% if av.instagram_handle %}&middot; @{{ av.instagram_handle }}{% endif %}</td>
+            <td style="text-align:right;">
+              <form method="post" action="{% url 'core:admin_vendor_moderate' av.pk %}" style="margin:0;display:inline;" onsubmit="return confirm('Hapus vendor {{ av.name|escapejs }} dari direktori?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" style="color:var(--destructive);">Hapus</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
   </div>
 </div>
 

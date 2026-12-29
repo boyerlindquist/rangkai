@@ -16,6 +16,36 @@
 {% endblock %}
 
 {% block content %}
+<style>
+  [data-sm-page="guests"] .status-pill.guest-pill-vvip {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+    border-color: transparent !important;
+  }
+  [data-sm-page="guests"] .status-pill.guest-pill-pending,
+  [data-sm-page="guests"] .wp-dropdown-trigger.wp-dropdown-pill.guest-pill-pending {
+    background: var(--secondary) !important;
+    color: var(--muted-foreground) !important;
+    border-color: transparent !important;
+  }
+  @media (max-width: 640px) {
+    [data-sm-page="guests"] .cl-toolbar-right {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    [data-sm-page="guests"] .cl-toolbar-right .cl-tabs-list {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    [data-sm-page="guests"] .cl-toolbar-right .cl-tabs-list::-webkit-scrollbar {
+      display: none;
+    }
+  }
+</style>
 <div class="bento-page"
      data-sm-page="guests"
      x-data="{
@@ -232,9 +262,9 @@
                   <div style="font-size: 0.75rem; color: var(--success); font-weight: 600;">Prasmanan (Buffet)</div>
                   <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--success); margin-top: 2px;" x-text="buffetPortions + ' porsi'"></div>
                 </div>
-                <div style="background: var(--warning-soft); padding: 10px 12px; border-radius: var(--radius-md);">
-                  <div style="font-size: 0.75rem; color: var(--warning); font-weight: 600;">Total Gubukan</div>
-                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--warning); margin-top: 2px;" x-text="stallTotal + ' porsi'"></div>
+                <div style="background: var(--primary-soft); padding: 10px 12px; border-radius: var(--radius-md);">
+                  <div style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Total Gubukan</div>
+                  <div class="font-mono tabular-nums" style="font-size: 1.05rem; font-weight: 700; color: var(--primary); margin-top: 2px;" x-text="stallTotal + ' porsi'"></div>
                 </div>
               </div>
 
@@ -262,11 +292,7 @@
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span style="font-size: 0.82rem; font-weight: 600; color: var(--foreground);">
-                  {% if q.relation_side == 'groom_family' %}Keluarga Pria
-                  {% elif q.relation_side == 'bride_family' %}Keluarga Wanita
-                  {% elif q.relation_side == 'groom_friend' %}Teman Pria
-                  {% elif q.relation_side == 'bride_friend' %}Teman Wanita
-                  {% endif %}
+                  {{ q.label }}
                 </span>
                 <span class="font-mono tabular-nums" style="font-size: 0.78rem; color: var(--muted-foreground);">{{ q.count }} undangan &middot; {{ q.pax }} pax</span>
               </div>
@@ -557,7 +583,7 @@
             return Math.round(this.estAdultPax * (1 + (this.vipBuffer / 100)));
           },
           get buffetPortions() {
-            return Math.round(this.bufferPax * 0.6);
+            return this.bufferPax;
           },
           get stallTotal() {
             return Math.round(this.bufferPax * this.stallPerPax);

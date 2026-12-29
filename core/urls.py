@@ -73,10 +73,12 @@ urlpatterns = [
     path('wo/topup/', views.wo_topup_checkout_view, name='wo_topup_checkout'),
     path('wo/project/<int:pk>/toggle-status/', views.wo_toggle_project_status_view, name='wo_toggle_project_status'),
     path('brand-logo/<int:profile_id>/', views.brand_logo_view, name='brand_logo'),
+    path('brand-signature/<int:profile_id>/', views.brand_signature_view, name='brand_signature'),
 
     # Platform Admin Console (ALL access)
     path('platform-admin/', views.admin_console_view, name='admin_console'),
     path('platform-admin/outreach/<int:pk>/update/', views.admin_outreach_update_view, name='admin_outreach_update'),
+    path('platform-admin/vendor/<int:pk>/moderate/', views.admin_vendor_moderate_view, name='admin_vendor_moderate'),
 
     # Workspace Settings & Role-Bound Invitations
     path('settings/', views.settings_view, name='settings'),

@@ -1,0 +1,1784 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Tracker Pembayaran | Rangkai{% endblock %}
+{% block breadcrumb %}Tracker Pembayaran{% endblock %}
+
+{% block header_actions %}
+{% if not is_wo_view %}
+<a href="{% url 'finances:dashboard' %}"
+   hx-get="{% url 'finances:dashboard' %}"
+   hx-target=".main-content"
+   hx-select=".main-content"
+   hx-swap="outerHTML show:top"
+   hx-push-url="true"
+   data-slot="button" data-variant="outline" data-size="sm">
+  <i data-lucide="git-branch"></i>
+  <span>Anggaran &amp; Pagu</span>
+</a>
+{% endif %}
+{% if is_wo_manager or is_platform_admin %}
+<a href="{% url 'finances:wo_invoices' %}"
+   hx-get="{% url 'finances:wo_invoices' %}"
+   hx-target=".main-content"
+   hx-select=".main-content"
+   hx-swap="outerHTML show:top"
+   hx-push-url="true"
+   data-slot="button" data-variant="outline" data-size="sm">
+  <i data-lucide="file-text"></i>
+  <span>Invoice Klien</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Tracker Pembayaran · Soft Tactile Bento System ── */
+  .op-toolbar-card {
+    background: var(--card);
+    border: none;
+    border-radius: 20px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow-card, 0 4px 20px -4px rgba(15, 23, 42, 0.06));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .op-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .op-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+  .op-filter-select-wrap {
+    min-width: 156px;
+    flex: 0 1 auto;
+  }
+  .op-filter-select-wrap .wp-dropdown-trigger,
+  .op-filter-select-wrap select.wp-input {
+    height: 36px;
+    font-size: 0.8rem;
+    border-radius: 10px;
+  }
+  .op-filter-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  /* Tactile Sliding Pill Switcher (hooks into RangkaiTactile spring glide engine) */
+  .op-view-tabs.bento-tabs {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 3px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--muted) 88%, var(--background));
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  [data-theme="dark"] .op-view-tabs.bento-tabs {
+    background: color-mix(in srgb, var(--background) 78%, var(--muted));
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
+  }
+  .op-view-tabs.bento-tabs > .tactile-glide-thumb {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 4%, #f4f6f8) 100%);
+    box-shadow:
+      0 3px 10px -2px rgba(15, 23, 42, 0.12),
+      0 1px 3px rgba(15, 23, 42, 0.06),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  }
+  [data-theme="dark"] .op-view-tabs.bento-tabs > .tactile-glide-thumb {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+    box-shadow:
+      0 4px 12px -2px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .op-view-tabs .bento-tab {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+    transition: color 160ms ease;
+  }
+  .op-view-tabs .bento-tab.is-active {
+    color: var(--foreground);
+    font-weight: 650;
+  }
+
+  /* Soft Search Input */
+  .op-search-box {
+    position: relative;
+    min-width: 220px;
+    flex: 1 1 240px;
+    max-width: 320px;
+  }
+  .op-search-box input.wp-input {
+    padding-left: 36px !important;
+    padding-right: 30px !important;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    background: color-mix(in srgb, var(--muted) 70%, var(--card));
+    border-color: transparent;
+  }
+  .op-search-box input.wp-input:focus {
+    background: var(--card);
+    border-color: var(--primary);
+  }
+
+  /* Clean Soft Status Pills (Zero yellow, zero status dots) */
+  .op-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 650;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .op-badge-settled {
+    background: color-mix(in srgb, var(--success, #0f766e) 12%, transparent);
+    color: var(--success, #0f766e);
+  }
+  .op-badge-dp {
+    background: color-mix(in srgb, var(--primary) 11%, transparent);
+    color: var(--primary);
+  }
+  .op-badge-partial {
+    background: color-mix(in srgb, var(--primary) 8%, var(--muted));
+    color: var(--primary);
+  }
+  .op-badge-unpaid {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+  .op-badge-overdue {
+    background: color-mix(in srgb, var(--destructive) 12%, transparent);
+    color: var(--destructive);
+  }
+  .op-badge-private {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    padding: 2px 7px;
+  }
+  [data-theme="dark"] .op-badge-settled { color: #34d399; }
+  [data-theme="dark"] .op-badge-overdue { color: #f87171; }
+
+  /* Quick Fill Chips inside Pay Modal */
+  .op-quick-chip {
+    border: none;
+    background: var(--muted);
+    color: var(--foreground);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+  .op-quick-chip:hover {
+    background: color-mix(in srgb, var(--primary) 14%, var(--muted));
+    color: var(--primary);
+  }
+
+  /* Soft Tactile Table Container */
+  .op-table-card {
+    background: var(--card);
+    border: none;
+    border-radius: 20px;
+    box-shadow: var(--shadow-card, 0 4px 20px -4px rgba(15, 23, 42, 0.06));
+    overflow: hidden;
+  }
+  .op-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .op-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .op-table th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    padding: 13px 16px;
+    background: color-mix(in srgb, var(--muted) 42%, var(--card));
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    white-space: nowrap;
+  }
+  .op-table th.num, .op-table td.num { text-align: right; }
+  .op-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    vertical-align: middle;
+  }
+  .op-table tbody tr:last-child td { border-bottom: none; }
+  .op-table tbody tr {
+    transition: background-color 120ms ease;
+  }
+  .op-table tbody tr:hover {
+    background: color-mix(in srgb, var(--muted) 58%, transparent);
+  }
+  .op-table tfoot td {
+    padding: 13px 16px;
+    background: color-mix(in srgb, var(--muted) 50%, var(--card));
+    border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    font-size: 0.83rem;
+    font-weight: 700;
+  }
+
+  /* Tactile Bayar Action Button */
+  .op-pay-trigger {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: none;
+    background: color-mix(in srgb, var(--primary) 11%, var(--card));
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+  .op-pay-trigger:hover {
+    background: var(--primary);
+    color: var(--primary-foreground, #ffffff);
+  }
+
+  /* Borderless Soft Tactile Category Cards (Per Kategori view) */
+  .op-cat-card {
+    background: var(--card);
+    border: none;
+    border-radius: 20px;
+    box-shadow: var(--shadow-card, 0 4px 20px -4px rgba(15, 23, 42, 0.06));
+    overflow: hidden;
+    margin-bottom: 14px;
+    transition: box-shadow 160ms ease;
+  }
+  .op-cat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    flex-wrap: wrap;
+    transition: background-color 140ms ease;
+  }
+  .op-cat-head:hover {
+    background: color-mix(in srgb, var(--muted) 48%, transparent);
+  }
+  .op-cat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 10%, var(--muted));
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .op-cat-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* Subtle Borderless Info Strip */
+  .op-info-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--primary) 6%, var(--card));
+    box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.05);
+    font-size: 0.81rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Selection Bar for Invoice */
+  .op-selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+
+  /* Floating Overlay Modals */
+  .op-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(5px);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .op-modal-card {
+    background: var(--card);
+    border: none;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 28px 64px -12px rgba(15, 23, 42, 0.28);
+  }
+  .op-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .op-modal-span-2 {
+    grid-column: 1 / -1;
+  }
+  .op-pay-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .op-pay-summary-box {
+    background: var(--muted);
+    border-radius: 12px;
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .op-pay-summary-lbl {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+  }
+  .op-pay-summary-val {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--foreground);
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+  }
+  .op-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .op-modal-footer.is-split {
+    justify-content: space-between;
+  }
+  .op-cat-stats {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .op-cat-stat-item {
+    text-align: right;
+  }
+  .op-filter-meta {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    .op-toolbar-card {
+      padding: 12px 14px;
+      border-radius: 18px;
+    }
+    .op-view-tabs.bento-tabs {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .op-search-box {
+      max-width: none;
+      min-width: 0;
+      flex: 1 1 100%;
+      width: 100%;
+    }
+    .op-filter-label {
+      width: 100%;
+    }
+    .op-filter-select-wrap {
+      min-width: 0 !important;
+      flex: 1 1 calc(50% - 4px);
+    }
+    .op-filter-meta {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+      padding-top: 4px;
+    }
+    .op-cat-head {
+      padding: 14px 16px;
+      gap: 12px;
+    }
+    .op-cat-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .op-cat-stat-item {
+      text-align: left;
+      background: color-mix(in srgb, var(--muted) 45%, var(--card));
+      padding: 8px 11px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .op-cat-stats > .op-cat-stat-item:nth-child(3) {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .op-cat-stat-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+  }
+  @media (max-width: 520px) {
+    .op-modal-backdrop {
+      padding: 12px;
+    }
+    .op-modal-card {
+      padding: 18px 16px;
+      border-radius: 18px;
+    }
+    .op-modal-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .op-pay-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .op-pay-summary-grid > :last-child {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .op-pay-summary-val {
+      font-size: 0.84rem;
+    }
+    .op-modal-footer.is-split {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .op-modal-footer.is-split .op-modal-footer-btns {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+    }
+    .op-modal-footer.is-split .op-modal-footer-btns [data-slot="button"] {
+      justify-content: center;
+    }
+  }
+
+  .op-reset-btn {
+    border: none;
+    background: color-mix(in srgb, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 650;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    transition: background 140ms ease;
+  }
+  .op-reset-btn:hover {
+    background: color-mix(in srgb, var(--destructive) 16%, transparent);
+  }
+</style>
+
+<div class="bento-page"
+     data-sm-page="payment-tracker"
+     x-data="{
+  viewMode: {% if focus_cat_pk %}'category'{% elif focus_item_pk %}'item'{% else %}localStorage.getItem('wp_wo_budget_view') || 'item'{% endif %},
+  categoryFilter: '',
+  statusFilter: 'all',
+  payerFilter: '',
+  privacyFilter: 'all',
+  sortBy: 'default',
+  searchQuery: '',
+  selectedIds: [],
+  allItemIds: [{% for item in all_items %}{{ item.pk }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  itemsMeta: [
+    {% for item in all_items %}
+    {
+      pk: {{ item.pk }},
+      catPk: '{{ item.category.pk }}',
+      catName: '{{ item.category.name|escapejs }}',
+      name: '{{ item.name|escapejs }}',
+      vendor: '{{ item.vendor_name|default:''|escapejs }}',
+      notes: '{{ item.notes|default:''|escapejs }}',
+      status: '{{ item.payment_status }}',
+      isOverdue: {% if item.op_is_overdue %}true{% else %}false{% endif %},
+      {% if not is_wo_view %}
+      payer: '{{ item.payer|default:'joint' }}',
+      isPrivate: {% if item.is_private_to_couple %}true{% else %}false{% endif %},
+      {% else %}
+      payer: '',
+      isPrivate: false,
+      {% endif %}
+      deal: {{ item.op_deal }},
+      paid: {{ item.op_paid }},
+      remaining: {{ item.op_remaining }}
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  focusCatPk: {{ focus_cat_pk|default:'null' }},
+  focusItemPk: {{ focus_item_pk|default:'null' }},
+  autoOpenAdd: {% if auto_open_add %}true{% else %}false{% endif %},
+  init() {
+    if (this.focusCatPk) {
+      this.viewMode = 'category';
+      this.openCats[String(this.focusCatPk)] = true;
+      this.$nextTick(() => {
+        const el = document.getElementById('op-cat-' + this.focusCatPk);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      if (this.autoOpenAdd) {
+        this.openAddForCat(String(this.focusCatPk));
+      }
+    } else if (this.autoOpenAdd) {
+      this.openAddForCat('');
+    }
+    if (this.focusItemPk) {
+      setTimeout(() => {
+        const btn = document.getElementById('op-edit-btn-' + this.focusItemPk);
+        if (btn) btn.click();
+      }, 80);
+    }
+    this.$nextTick(() => {
+      this.syncViewTabs(false);
+    });
+    this.$watch('sortBy', () => {
+      this.sortItemTable();
+    });
+  },
+  syncViewTabs(animate) {
+    this.$nextTick(() => {
+      const bar = this.$refs.viewTabsBar;
+      if (window.RangkaiTactile && bar) {
+        if (!bar.querySelector('.tactile-glide-thumb')) {
+          window.RangkaiTactile.mountAll(document);
+        }
+        window.RangkaiTactile.syncContainer(bar, Boolean(animate));
+      }
+    });
+  },
+  setView(m) {
+    this.viewMode = m;
+    try { localStorage.setItem('wp_wo_budget_view', m); } catch(e) {}
+    this.syncViewTabs(true);
+  },
+  get hasActiveFilters() {
+    return Boolean(
+      this.categoryFilter ||
+      this.statusFilter !== 'all' ||
+      this.payerFilter ||
+      this.privacyFilter !== 'all' ||
+      this.sortBy !== 'default' ||
+      (this.searchQuery || '').trim()
+    );
+  },
+  resetFilters() {
+    this.categoryFilter = '';
+    this.statusFilter = 'all';
+    this.payerFilter = '';
+    this.privacyFilter = 'all';
+    this.sortBy = 'default';
+    this.searchQuery = '';
+    this.$nextTick(() => {
+      document.querySelectorAll('.op-filter-row select').forEach(el => {
+        el.dispatchEvent(new Event('change'));
+      });
+    });
+  },
+  matchesMeta(it) {
+    if (this.categoryFilter && String(it.catPk) !== String(this.categoryFilter)) return false;
+    if (this.statusFilter === 'unpaid_group' && it.status === 'settled') return false;
+    else if (this.statusFilter === 'overdue' && !it.isOverdue) return false;
+    else if (['unpaid', 'dp_paid', 'partial', 'settled'].includes(this.statusFilter) && it.status !== this.statusFilter) return false;
+    if (this.payerFilter) {
+      const normPayer = ['joint', 'groom', 'bride', 'groom_family', 'bride_family'].includes(it.payer) ? it.payer : 'joint';
+      if (normPayer !== this.payerFilter) return false;
+    }
+    if (this.privacyFilter === 'private' && !it.isPrivate) return false;
+    if (this.privacyFilter === 'shared' && it.isPrivate) return false;
+    const q = (this.searchQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    return (it.name + ' ' + it.vendor + ' ' + it.catName + ' ' + it.notes).toLowerCase().includes(q);
+  },
+  matchesRowPk(pk) {
+    const it = this.itemsMeta.find(x => x.pk === pk);
+    return it ? this.matchesMeta(it) : true;
+  },
+  catMatchesFilter(catPk) {
+    if (this.categoryFilter && String(catPk) !== String(this.categoryFilter)) return false;
+    if (!this.hasActiveFilters) return true;
+    const catItems = this.itemsMeta.filter(x => String(x.catPk) === String(catPk));
+    if (catItems.length === 0) return !this.searchQuery && this.statusFilter === 'all' && !this.payerFilter && this.privacyFilter === 'all';
+    return catItems.some(it => this.matchesMeta(it));
+  },
+  get filteredItems() {
+    return this.itemsMeta.filter(it => this.matchesMeta(it));
+  },
+  get filteredDeal() {
+    return this.filteredItems.reduce((s, x) => s + (x.deal || 0), 0);
+  },
+  get filteredPaid() {
+    return this.filteredItems.reduce((s, x) => s + (x.paid || 0), 0);
+  },
+  get filteredRemaining() {
+    return this.filteredItems.reduce((s, x) => s + (x.remaining || 0), 0);
+  },
+  sortItemTable() {
+    const tbody = this.$refs.itemTbody;
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll('tr[data-item-pk]'));
+    const mode = this.sortBy;
+    rows.sort((a, b) => {
+      if (mode === 'due_asc') {
+        return (a.dataset.sortDue || '9999-12-31').localeCompare(b.dataset.sortDue || '9999-12-31');
+      }
+      if (mode === 'deal_desc') {
+        return (Number(b.dataset.sortDeal) || 0) - (Number(a.dataset.sortDeal) || 0);
+      }
+      if (mode === 'rem_desc') {
+        return (Number(b.dataset.sortRem) || 0) - (Number(a.dataset.sortRem) || 0);
+      }
+      if (mode === 'name_asc') {
+        return (a.dataset.sortName || '').localeCompare(b.dataset.sortName || '');
+      }
+      return (Number(a.dataset.sortDefault) || 0) - (Number(b.dataset.sortDefault) || 0);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  },
+  toggleSelectItem(id) {
+    if (this.selectedIds.includes(id)) this.selectedIds = this.selectedIds.filter(x => x !== id);
+    else this.selectedIds = [...this.selectedIds, id];
+  },
+  toggleSelectAll() {
+    const visibleIds = this.filteredItems.map(x => x.pk);
+    const allSelected = visibleIds.length > 0 && visibleIds.every(id => this.selectedIds.includes(id));
+    if (allSelected) {
+      this.selectedIds = this.selectedIds.filter(id => !visibleIds.includes(id));
+    } else {
+      const merged = new Set([...this.selectedIds, ...visibleIds]);
+      this.selectedIds = Array.from(merged);
+    }
+  },
+  get isAllVisibleSelected() {
+    const visibleIds = this.filteredItems.map(x => x.pk);
+    return visibleIds.length > 0 && visibleIds.every(id => this.selectedIds.includes(id));
+  },
+  openInvoiceFromSelection() {
+    if (this.selectedIds.length === 0) return;
+    window.location.href = '{% url 'finances:wo_invoices' %}?import_ids=' + this.selectedIds.join(',');
+  },
+  openAddModal: false,
+  openAddCatModal: false,
+  addCatPk: '{{ focus_cat_pk|default:categories.0.pk|default:'' }}',
+  addDeal: 0,
+  addPaid: 0,
+  payModalOpen: false,
+  editModalOpen: false,
+  payItem: {
+    pk: null,
+    name: '',
+    vendor_name: '',
+    category_pk: '',
+    actual_cost: 0,
+    paid_amount: 0,
+    add_payment: 0,
+    due_date: '',
+    payment_status: 'dp_paid',
+    payer: 'joint',
+    is_private_to_couple: false,
+    notes: '',
+    action_url: ''
+  },
+  editItem: {
+    pk: null,
+    name: '',
+    vendor_name: '',
+    category_pk: '',
+    actual_cost: 0,
+    paid_amount: 0,
+    due_date: '',
+    payment_status: 'unpaid',
+    payer: 'joint',
+    is_private_to_couple: false,
+    notes: '',
+    action_url: ''
+  },
+  openCats: { {% for oc in op_categories %}'{{ oc.cat.pk }}': {% if focus_cat_pk %}{% if oc.cat.pk == focus_cat_pk %}true{% else %}false{% endif %}{% elif oc.count > 0 %}true{% else %}false{% endif %}{% if not forloop.last %},{% endif %}{% endfor %} },
+  syncModalSelects() {
+    this.$nextTick(() => {
+      document.querySelectorAll('.op-modal-card select').forEach(el => {
+        el.dispatchEvent(new Event('change'));
+      });
+    });
+  },
+  openAddForCat(catPk) {
+    if (catPk) this.addCatPk = String(catPk);
+    else if (this.categoryFilter) this.addCatPk = String(this.categoryFilter);
+    this.addDeal = 0;
+    this.addPaid = 0;
+    this.openAddModal = true;
+    this.syncModalSelects();
+  },
+  openPayModal(d) {
+    const validPayers = ['joint', 'groom', 'bride', 'groom_family', 'bride_family'];
+    const safePayer = validPayers.includes(d.payer) ? d.payer : 'joint';
+    Object.assign(this.payItem, d, { add_payment: 0, payer: safePayer });
+    this.editModalOpen = false;
+    this.payModalOpen = true;
+    this.syncModalSelects();
+  },
+  openEditModal(d) {
+    const validPayers = ['joint', 'groom', 'bride', 'groom_family', 'bride_family'];
+    const safePayer = validPayers.includes(d.payer) ? d.payer : 'joint';
+    Object.assign(this.editItem, d, { payer: safePayer });
+    this.payModalOpen = false;
+    this.editModalOpen = true;
+    this.$nextTick(() => {
+      this.editItem.payment_status = d.payment_status || 'unpaid';
+      this.editItem.category_pk = String(d.category_pk || '');
+      this.editItem.payer = safePayer;
+      this.syncModalSelects();
+    });
+  },
+  parseDigits(val) {
+    const cleaned = String(val || '').replace(/[^\d]/g, '');
+    return cleaned ? parseInt(cleaned, 10) : 0;
+  },
+  formatNum(n) {
+    const num = Number(n || 0);
+    return num > 0 ? num.toLocaleString('id-ID') : '';
+  },
+  formatRp(n) {
+    return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+  },
+  async confirmSubmit(evt, opts) {
+    const form = evt.target;
+    const ok = window.rangkaiConfirm
+      ? await window.rangkaiConfirm(opts)
+      : true;
+    if (ok) form.submit();
+  }
+}">
+
+  <!-- 1. Soft Tactile Bento Header -->
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Tracker Pembayaran</h1>
+      <span class="bento-pill-meta tabular-nums">
+        <span>Operasional Vendor &amp; Tagihan</span>
+        <span>&middot;</span>
+        <strong>{{ total_items_count }} item</strong>
+      </span>
+    </div>
+    <div class="bento-actions" style="flex-wrap: wrap;">
+      {% if not is_wo_view %}
+      <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="outline">
+        <i data-lucide="git-branch"></i>
+        <span>Anggaran &amp; Pagu</span>
+      </a>
+      {% endif %}
+      {% if is_wo_manager or is_platform_admin %}
+      <a href="{% url 'finances:wo_invoices' %}?import_all=1" data-slot="button" data-variant="outline">
+        <i data-lucide="file-text"></i>
+        <span>Buat Invoice Semua</span>
+      </a>
+      {% endif %}
+      <button type="button" data-slot="button" data-variant="outline" @click="openAddCatModal = true">
+        <i data-lucide="folder-plus"></i>
+        <span>Kategori</span>
+      </button>
+      <button type="button" data-slot="button" data-variant="default" @click="openAddForCat('')">
+        <i data-lucide="plus"></i>
+        <span>Tambah Item</span>
+      </button>
+    </div>
+  </header>
+
+  {% if is_wo_view %}
+  <div class="op-info-strip" data-sm-reveal data-sm-stagger="30">
+    <i data-lucide="shield-check" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+    <span>Mode Operasional WO menampilkan rincian deal, DP, sisa tagihan, dan tenggat pembayaran vendor. Tabungan, plafon pribadi, dan item privat pengantin disembunyikan otomatis.</span>
+  </div>
+  {% endif %}
+
+  <!-- 2. 4-Column Expressive Soft Tactile Bento KPI Strip (Solid -> White Hatched -> Solid Hero -> White Status) -->
+  <section class="bento-kpi-grid" aria-label="Ringkasan pembayaran operasional">
+    <!-- KPI 1: Sudah Terbayar (Solid Theme Radial-Ring Card) -->
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="45">
+      <div class="dw-kpi-dark-left">
+        <span class="bento-kpi-label">Sudah Terbayar (DP)</span>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums" style="font-size: clamp(1.02rem, 1.38vw, 1.32rem); white-space: nowrap;" data-sm-count="{{ total_paid|default:0 }}" data-sm-fmt="rp" data-sm-delay="85" data-sm-dur="560">Rp {{ total_paid|intcomma }}</span>
+        </div>
+        <div class="bento-kpi-sub tabular-nums">{{ settled_count }} dari {{ total_items_count }} item lunas</div>
+      </div>
+      {% include "partials/dw_radial_ring.html" with pct=paid_pct|default:0 %}
+    </div>
+
+    <!-- KPI 2: Total Nilai Deal (Crisp White + Hatched Bar) -->
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="95" style="justify-content: space-between; gap: 10px;">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Total Nilai Deal</span>
+        <span class="dw-pill-ink tabular-nums">{{ total_items_count }} pos</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ total_deal|default:0 }}" data-sm-fmt="rp" data-sm-delay="120" data-sm-dur="560">Rp {{ total_deal|intcomma }}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="dw-hatch-track">
+          <div class="dw-hatch-fill" data-sm-width="{{ paid_pct|default:0 }}" style="width: {{ paid_pct|default:0 }}%;"></div>
+        </div>
+        <div class="bento-kpi-sub tabular-nums">Terbayar <strong>{{ paid_pct }}%</strong> dari total kesepakatan</div>
+      </div>
+    </div>
+
+    <!-- KPI 3: Sisa Belum Dibayar (Solid Theme Hero Card) -->
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="145">
+      <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="84" cy="40" r="38" stroke="currentColor" stroke-width="10"/>
+        <circle cx="84" cy="40" r="18" stroke="currentColor" stroke-width="8"/>
+      </svg>
+      <div class="bento-kpi-top" style="position: relative; z-index: 2;">
+        <span class="bento-kpi-label">Sisa Belum Dibayar</span>
+        <span class="dw-hero-badge tabular-nums">{{ unpaid_count }} belum lunas</span>
+      </div>
+      <div style="position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+        <div class="bento-kpi-num-row" style="margin-top: 2px;">
+          <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ total_remaining|default:0 }}" data-sm-fmt="rp" data-sm-delay="165" data-sm-dur="560">Rp {{ total_remaining|intcomma }}</span>
+        </div>
+        <div class="dw-hero-static-pill tabular-nums" style="padding: 6px 10px;">
+          <span>Pelunasan tersisa ke vendor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI 4: Jatuh Tempo (Crisp White Status Card) -->
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="195" style="justify-content: space-between; gap: 10px;">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Jatuh Tempo</span>
+        {% if overdue_count > 0 %}
+        <span class="bento-delta is-down tabular-nums">{{ overdue_count }} lewat jadwal</span>
+        {% else %}
+        <span class="bento-delta is-up">Aman</span>
+        {% endif %}
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem; {% if overdue_count > 0 %}color: var(--destructive);{% endif %}"{% if overdue_count > 0 %} data-sm-count="{{ overdue_amount|default:0 }}" data-sm-fmt="rp" data-sm-delay="210" data-sm-dur="560"{% endif %}>
+          {% if overdue_count > 0 %}Rp {{ overdue_amount|intcomma }}{% else %}0 Tagihan{% endif %}
+        </span>
+      </div>
+      <div class="bento-kpi-sub tabular-nums">
+        {% if upcoming_count > 0 %}<strong>{{ upcoming_count }} item</strong> jatuh tempo 14 hari ke depan{% else %}Tidak ada tagihan mendesak{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Borderless Soft Tactile Toolbar + Multi-Criteria Table Filters -->
+  <section class="op-toolbar-card" data-sm-reveal data-sm-stagger="235" aria-label="Filter dan tampilan tracker pembayaran">
+    <div class="op-toolbar-row">
+      <!-- Tactile Sliding Pill View Switcher -->
+      <div class="op-view-tabs bento-tabs" x-ref="viewTabsBar" role="tablist" aria-label="Mode tampilan tracker pembayaran">
+        <button type="button" class="bento-tab" :class="{ 'is-active': viewMode === 'item' }" @click="setView('item')">
+          <i data-lucide="list" style="width: 14px; height: 14px;"></i>
+          <span>Per Item (Detail)</span>
+        </button>
+        <button type="button" class="bento-tab" :class="{ 'is-active': viewMode === 'category' }" @click="setView('category')">
+          <i data-lucide="layers" style="width: 14px; height: 14px;"></i>
+          <span>Per Kategori</span>
+        </button>
+      </div>
+
+      <!-- Search Box -->
+      <div class="op-search-box">
+        <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted-foreground); pointer-events: none;"></i>
+        <input type="text" x-model="searchQuery" class="wp-input" placeholder="Cari item, vendor, kategori, catatan...">
+        <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''"
+                aria-label="Hapus pencarian"
+                style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 3px; display: inline-flex;">
+          <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Controls Row: Kategori, Status, PJ (Pengantin), Privasi (Pengantin+WO), Urutkan -->
+    <div class="op-filter-row">
+      <span class="op-filter-label">
+        <i data-lucide="sliders-horizontal" style="width: 13px; height: 13px;"></i>
+        <span>Filter:</span>
+      </span>
+
+      <div class="op-filter-select-wrap">
+        <select class="wp-input" x-model="categoryFilter" aria-label="Filter berdasarkan kategori">
+          <option value="">Semua Kategori ({{ categories|length }})</option>
+          {% for cat in categories %}
+          <option value="{{ cat.pk }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="op-filter-select-wrap">
+        <select class="wp-input" x-model="statusFilter" aria-label="Filter berdasarkan status pembayaran">
+          <option value="all">Semua Status ({{ total_items_count }})</option>
+          <option value="unpaid_group">Belum Lunas ({{ unpaid_count }})</option>
+          <option value="overdue">Lewat Jadwal ({{ overdue_count }})</option>
+          <option value="unpaid">Belum Dibayar</option>
+          <option value="dp_paid">DP Dibayar</option>
+          <option value="partial">Sebagian Dibayar</option>
+          <option value="settled">Lunas ({{ settled_count }})</option>
+        </select>
+      </div>
+
+      {% if not is_wo_view %}
+      <div class="op-filter-select-wrap">
+        <select class="wp-input" x-model="payerFilter" aria-label="Filter berdasarkan penanggung jawab">
+          <option value="">Semua PJ / Sumber</option>
+          {% for code, label in payer_choices %}
+          <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if has_wo_collaboration %}
+      <div class="op-filter-select-wrap" style="min-width: 142px;">
+        <select class="wp-input" x-model="privacyFilter" aria-label="Filter berdasarkan privasi WO">
+          <option value="all">Semua Visibilitas</option>
+          <option value="shared">Tampil di WO</option>
+          <option value="private">Privat Pengantin</option>
+        </select>
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <div class="op-filter-select-wrap" x-show="viewMode === 'item'" style="min-width: 170px;">
+        <select class="wp-input" x-model="sortBy" aria-label="Urutkan daftar item">
+          <option value="default">Urut: Prioritas Jadwal</option>
+          <option value="due_asc">Urut: Deadline Terdekat</option>
+          <option value="deal_desc">Urut: Harga Deal Tertinggi</option>
+          <option value="rem_desc">Urut: Sisa Tagihan Terbesar</option>
+          <option value="name_asc">Urut: Nama Item (A-Z)</option>
+        </select>
+      </div>
+
+      <div class="op-filter-meta">
+        <span class="tabular-nums" style="font-size: 0.78rem; color: var(--muted-foreground);">
+          Menampilkan <strong style="color: var(--foreground);" x-text="filteredItems.length"></strong> dari {{ total_items_count }} item
+        </span>
+        <button type="button" class="op-reset-btn" x-show="hasActiveFilters" x-cloak @click="resetFilters()">
+          <i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i>
+          <span>Reset Filter</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contextual Selection Bar for Invoice Creation (WO / Admin) -->
+  {% if is_wo_manager or is_platform_admin %}
+  <div class="op-selection-bar" x-show="selectedIds.length > 0" x-cloak>
+    <div style="font-size: 0.84rem; font-weight: 650; color: var(--foreground);">
+      <span x-text="selectedIds.length + ' item dipilih'"></span> untuk langsung dibuatkan Invoice Klien (otomatis sinkron DP).
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectedIds = []">Batal Pilih</button>
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openInvoiceFromSelection()">
+        <i data-lucide="file-text"></i> Buat Invoice dari Pilihan
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 4A. VIEW A: PER ITEM (DETAIL TABLE) -->
+  <section class="op-table-card" x-show="viewMode === 'item'" data-sm-reveal data-sm-stagger="275">
+    {% if all_items %}
+    <div class="op-table-wrap">
+      <table class="op-table">
+        <thead>
+          <tr>
+            {% if is_wo_manager or is_platform_admin %}
+            <th style="width: 38px; padding-right: 4px;">
+              <input type="checkbox"
+                     :checked="isAllVisibleSelected"
+                     @change="toggleSelectAll()"
+                     title="Pilih semua item yang tampil untuk buat invoice"
+                     style="cursor: pointer;">
+            </th>
+            {% endif %}
+            <th>Item &amp; Kategori</th>
+            <th>Vendor</th>
+            <th class="num">Harga Deal</th>
+            <th class="num">Terbayar (DP)</th>
+            <th class="num">Sisa</th>
+            <th>Deadline</th>
+            <th>Status</th>
+            <th style="text-align: right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody x-ref="itemTbody">
+          {% for item in all_items %}
+          <tr data-item-pk="{{ item.pk }}"
+              data-sort-default="{{ forloop.counter }}"
+              data-sort-deal="{{ item.op_deal }}"
+              data-sort-rem="{{ item.op_remaining }}"
+              data-sort-due="{{ item.due_date|date:'Y-m-d'|default:'9999-12-31' }}"
+              data-sort-name="{{ item.name|lower|escapejs }}"
+              x-show="matchesRowPk({{ item.pk }})">
+            {% if is_wo_manager or is_platform_admin %}
+            <td style="width: 38px; padding-right: 4px;">
+              <input type="checkbox"
+                     :checked="selectedIds.includes({{ item.pk }})"
+                     @change="toggleSelectItem({{ item.pk }})"
+                     style="cursor: pointer;">
+            </td>
+            {% endif %}
+            <td>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <strong style="color: var(--foreground); font-weight: 650;">{{ item.name }}</strong>
+                {% if not is_wo_view and item.is_private_to_couple %}
+                <span class="op-badge op-badge-private" title="Tersembunyi dari WO Manager">
+                  <i data-lucide="lock" style="width: 11px; height: 11px;"></i> Privat
+                </span>
+                {% endif %}
+              </div>
+              <div style="font-size: 0.76rem; color: var(--muted-foreground); margin-top: 2px;">
+                {{ item.category.name }}{% if not is_wo_view and item.payer != 'joint' %} &middot; PJ: {{ item.get_payer_display }}{% endif %}{% if item.notes %} &middot; {{ item.notes|truncatechars:48 }}{% endif %}
+              </div>
+            </td>
+            <td style="color: var(--muted-foreground);">{{ item.vendor_name|default:"-" }}</td>
+            <td class="num tabular-nums" style="font-weight: 600; white-space: nowrap;">Rp{{ item.op_deal|intcomma }}</td>
+            <td class="num tabular-nums" style="white-space: nowrap; color: {% if item.op_paid > 0 %}var(--primary){% else %}var(--muted-foreground){% endif %}; font-weight: {% if item.op_paid > 0 %}600{% else %}400{% endif %};">
+              Rp{{ item.op_paid|intcomma }}
+            </td>
+            <td class="num tabular-nums" style="white-space: nowrap; font-weight: 600; {% if item.op_remaining > 0 %}color: var(--foreground);{% else %}color: var(--muted-foreground);{% endif %}">
+              Rp{{ item.op_remaining|intcomma }}
+            </td>
+            <td style="white-space: nowrap; font-size: 0.81rem; {% if item.op_is_overdue %}color: var(--destructive); font-weight: 600;{% else %}color: var(--muted-foreground);{% endif %}">
+              {% if item.due_date %}{{ item.due_date|date:"d M Y" }}{% else %}-{% endif %}
+              {% if item.op_is_overdue %}<div style="font-size: 0.72rem;">Lewat Jadwal</div>{% endif %}
+            </td>
+            <td>
+              {% if item.payment_status == 'settled' %}
+                <span class="op-badge op-badge-settled">Lunas</span>
+              {% elif item.op_is_overdue %}
+                <span class="op-badge op-badge-overdue">Overdue</span>
+              {% elif item.payment_status == 'dp_paid' %}
+                <span class="op-badge op-badge-dp">DP Dibayar</span>
+              {% elif item.payment_status == 'partial' %}
+                <span class="op-badge op-badge-partial">Sebagian</span>
+              {% else %}
+                <span class="op-badge op-badge-unpaid">Belum Bayar</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <div style="display: inline-flex; align-items: center; gap: 4px;">
+                {% if item.payment_status != 'settled' %}
+                <button type="button"
+                        id="op-pay-btn-{{ item.pk }}"
+                        class="op-pay-trigger"
+                        title="Catat cicilan / DP masuk"
+                        @click="openPayModal({
+                          pk: {{ item.pk }},
+                          name: '{{ item.name|escapejs }}',
+                          vendor_name: '{{ item.vendor_name|default:''|escapejs }}',
+                          category_pk: '{{ item.category.pk }}',
+                          actual_cost: {{ item.op_deal }},
+                          paid_amount: {{ item.op_paid }},
+                          due_date: '{{ item.due_date|date:'Y-m-d'|default:'' }}',
+                          payment_status: '{{ item.payment_status }}',
+                          payer: '{{ item.payer|default:'joint' }}',
+                          is_private_to_couple: {% if item.is_private_to_couple %}true{% else %}false{% endif %},
+                          notes: '{{ item.notes|default:''|escapejs }}',
+                          action_url: '{% url 'finances:record_payment' item.pk %}'
+                        })">
+                  <i data-lucide="wallet" style="width: 13px; height: 13px;"></i>
+                  <span>+ Bayar</span>
+                </button>
+                {% endif %}
+                <button type="button"
+                        id="op-edit-btn-{{ item.pk }}"
+                        data-slot="button" data-variant="ghost" data-size="icon-sm"
+                        title="Edit detail item"
+                        aria-label="Edit {{ item.name }}"
+                        @click="openEditModal({
+                          pk: {{ item.pk }},
+                          name: '{{ item.name|escapejs }}',
+                          vendor_name: '{{ item.vendor_name|default:''|escapejs }}',
+                          category_pk: '{{ item.category.pk }}',
+                          actual_cost: {{ item.op_deal }},
+                          paid_amount: {{ item.op_paid }},
+                          due_date: '{{ item.due_date|date:'Y-m-d'|default:'' }}',
+                          payment_status: '{{ item.payment_status }}',
+                          payer: '{{ item.payer|default:'joint' }}',
+                          is_private_to_couple: {% if item.is_private_to_couple %}true{% else %}false{% endif %},
+                          notes: '{{ item.notes|default:''|escapejs }}',
+                          action_url: '{% url 'finances:record_payment' item.pk %}'
+                        })">
+                  <i data-lucide="pencil"></i>
+                </button>
+                {% if item.payment_status != 'settled' %}
+                <form method="post"
+                      action="{% url 'finances:toggle_status' item.pk %}?settle=1&from_operational=1"
+                      style="margin: 0; display: inline;"
+                      @submit.prevent="confirmSubmit($event, {
+                        title: 'Lunaskan Tagihan Ini?',
+                        message: 'Tandai &quot;{{ item.name|escapejs }}&quot; sebagai Lunas penuh sebesar Rp{{ item.op_deal|intcomma }}? Sisa Rp{{ item.op_remaining|intcomma }} akan langsung tercatat terbayar.',
+                        confirmText: 'Ya, Lunaskan',
+                        variant: 'default'
+                      })">
+                  {% csrf_token %}
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--primary);" title="Lunaskan Penuh">
+                    <i data-lucide="check-check"></i>
+                  </button>
+                </form>
+                {% endif %}
+                {% if not is_wo_view and has_wo_collaboration %}
+                <form method="post"
+                      action="{% url 'finances:toggle_privacy' item.pk %}?from_operational=1"
+                      style="margin: 0; display: inline;"
+                      @submit.prevent="confirmSubmit($event, {
+                        title: '{% if item.is_private_to_couple %}Tampilkan ke WO?{% else %}Sembunyikan dari WO?{% endif %}',
+                        message: '{% if item.is_private_to_couple %}Item &quot;{{ item.name|escapejs }}&quot; akan kembali terlihat oleh WO di Tracker Pembayaran agar bisa dikelola bersama.{% else %}Item &quot;{{ item.name|escapejs }}&quot; akan dijadikan Privat Pasangan dan disembunyikan dari tampilan WO, namun tetap tercatat di Anggaran &amp; Pagu Anda.{% endif %}',
+                        confirmText: '{% if item.is_private_to_couple %}Ya, Tampilkan ke WO{% else %}Ya, Jadikan Privat{% endif %}',
+                        variant: 'default'
+                      })">
+                  {% csrf_token %}
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm"
+                          style="color: {% if item.is_private_to_couple %}var(--primary){% else %}var(--muted-foreground){% endif %};"
+                          title="{% if item.is_private_to_couple %}Privat dari WO (klik untuk tampilkan ke WO){% else %}Tampil di WO (klik untuk sembunyikan dari WO){% endif %}">
+                    <i data-lucide="{% if item.is_private_to_couple %}lock{% else %}unlock{% endif %}"></i>
+                  </button>
+                </form>
+                {% endif %}
+                <form method="post"
+                      action="{% url 'finances:delete_item' item.pk %}?from_operational=1"
+                      style="margin: 0; display: inline;"
+                      @submit.prevent="confirmSubmit($event, {
+                        title: 'Hapus Item Tagihan?',
+                        message: 'Item &quot;{{ item.name|escapejs }}&quot; (Rp{{ item.op_deal|intcomma }}) akan dihapus permanen dari Tracker Pembayaran dan Anggaran &amp; Pagu.',
+                        confirmText: 'Ya, Hapus Permanen',
+                        variant: 'destructive'
+                      })">
+                  {% csrf_token %}
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus item">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot x-show="filteredItems.length > 0">
+          <tr>
+            {% if is_wo_manager or is_platform_admin %}<td></td>{% endif %}
+            <td colspan="2" style="color: var(--muted-foreground);">
+              <span x-text="hasActiveFilters ? ('Subtotal (' + filteredItems.length + ' item terfilter)') : ('Total Keseluruhan (' + filteredItems.length + ' item)')"></span>
+            </td>
+            <td class="num tabular-nums" style="color: var(--foreground); white-space: nowrap;" x-text="formatRp(filteredDeal)"></td>
+            <td class="num tabular-nums" style="color: var(--primary); white-space: nowrap;" x-text="formatRp(filteredPaid)"></td>
+            <td class="num tabular-nums" style="color: var(--foreground); white-space: nowrap;" x-text="formatRp(filteredRemaining)"></td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Empty Filter Result State -->
+    <div x-show="filteredItems.length === 0" x-cloak style="padding: 44px 20px; text-align: center;">
+      <p style="font-weight: 650; color: var(--foreground); margin-bottom: 6px;">Tidak ada item yang cocok dengan filter</p>
+      <p style="font-size: 0.83rem; color: var(--muted-foreground); margin-bottom: 14px;">Coba ubah filter kategori, status, atau kata kunci pencarian.</p>
+      <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="resetFilters()">
+        <i data-lucide="rotate-ccw"></i> Reset Semua Filter
+      </button>
+    </div>
+    {% else %}
+    <div style="padding: 48px 20px; text-align: center;">
+      <p style="font-weight: 650; color: var(--foreground); margin-bottom: 6px;">Belum ada item tagihan operasional</p>
+      <p style="font-size: 0.84rem; color: var(--muted-foreground); margin-bottom: 16px;">Mulai catat deal vendor, nominal DP, sisa pembayaran, dan deadline pelunasan di sini.</p>
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddForCat('')">
+        <i data-lucide="plus"></i> Tambah Item Pertama
+      </button>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- 4B. VIEW B: PER KATEGORI -->
+  <section x-show="viewMode === 'category'" x-cloak>
+    {% for oc in op_categories %}
+    <div class="op-cat-card" id="op-cat-{{ oc.cat.pk }}" x-show="catMatchesFilter({{ oc.cat.pk }})">
+      <div class="op-cat-head" @click="openCats['{{ oc.cat.pk }}'] = !openCats['{{ oc.cat.pk }}']">
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 240px;">
+          <span class="op-cat-icon">{{ oc.cat.icon_html|safe }}</span>
+          <div>
+            <div style="font-weight: 650; font-size: 0.94rem; color: var(--foreground); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span>{{ oc.cat.name }}</span>
+              <span class="dw-pill-ink tabular-nums" style="font-size: 0.72rem;">{{ oc.count }} item</span>
+              {% if oc.overdue_count > 0 %}
+              <span class="op-badge op-badge-overdue">{{ oc.overdue_count }} overdue</span>
+              {% endif %}
+            </div>
+            <div class="dw-hatch-track" style="width: 170px; margin-top: 7px;">
+              <div class="dw-hatch-fill" style="width: {{ oc.paid_pct }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="op-cat-stats">
+          <div class="op-cat-stat-item">
+            <div style="font-size: 0.72rem; color: var(--muted-foreground);">Total Deal</div>
+            <div class="tabular-nums" style="font-weight: 700; font-size: 0.86rem;">Rp{{ oc.deal|intcomma }}</div>
+          </div>
+          <div class="op-cat-stat-item">
+            <div style="font-size: 0.72rem; color: var(--muted-foreground);">Terbayar</div>
+            <div class="tabular-nums" style="font-weight: 700; font-size: 0.86rem; color: var(--primary);">Rp{{ oc.paid|intcomma }}</div>
+          </div>
+          <div class="op-cat-stat-item">
+            <div style="font-size: 0.72rem; color: var(--muted-foreground);">Sisa</div>
+            <div class="tabular-nums" style="font-weight: 700; font-size: 0.86rem;">Rp{{ oc.remaining|intcomma }}</div>
+          </div>
+          <div class="op-cat-stat-actions" style="display: inline-flex; align-items: center; gap: 8px;">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click.stop="openAddForCat('{{ oc.cat.pk }}')">
+              <i data-lucide="plus"></i> Item
+            </button>
+            <span style="width: 28px; height: 28px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); display: inline-flex; align-items: center; justify-content: center;">
+              <i data-lucide="chevron-down" style="width: 15px; height: 15px; transition: transform 0.16s;" :style="openCats['{{ oc.cat.pk }}'] ? '' : 'transform: rotate(-90deg);'"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div x-show="openCats['{{ oc.cat.pk }}']" x-cloak style="border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);">
+        {% if oc.items %}
+        <div class="op-table-wrap">
+          <table class="op-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Vendor</th>
+                <th class="num">Deal</th>
+                <th class="num">Terbayar</th>
+                <th class="num">Sisa</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th style="text-align: right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in oc.items %}
+              <tr x-show="matchesRowPk({{ item.pk }})">
+                <td>
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <strong style="font-weight: 600;">{{ item.name }}</strong>
+                    {% if not is_wo_view and item.is_private_to_couple %}
+                    <span class="op-badge op-badge-private"><i data-lucide="lock" style="width: 10px; height: 10px;"></i> Privat</span>
+                    {% endif %}
+                  </div>
+                  {% if not is_wo_view and item.payer != 'joint' %}
+                  <div style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 2px;">PJ: {{ item.get_payer_display }}</div>
+                  {% endif %}
+                </td>
+                <td style="color: var(--muted-foreground);">{{ item.vendor_name|default:"-" }}</td>
+                <td class="num tabular-nums">Rp{{ item.op_deal|intcomma }}</td>
+                <td class="num tabular-nums" style="color: var(--primary); font-weight: 600;">Rp{{ item.op_paid|intcomma }}</td>
+                <td class="num tabular-nums" style="font-weight: 600;">Rp{{ item.op_remaining|intcomma }}</td>
+                <td style="white-space: nowrap; font-size: 0.8rem; {% if item.op_is_overdue %}color: var(--destructive); font-weight: 600;{% else %}color: var(--muted-foreground);{% endif %}">
+                  {% if item.due_date %}{{ item.due_date|date:"d M Y" }}{% else %}-{% endif %}
+                </td>
+                <td>
+                  {% if item.payment_status == 'settled' %}<span class="op-badge op-badge-settled">Lunas</span>
+                  {% elif item.op_is_overdue %}<span class="op-badge op-badge-overdue">Overdue</span>
+                  {% elif item.payment_status == 'dp_paid' %}<span class="op-badge op-badge-dp">DP Dibayar</span>
+                  {% elif item.payment_status == 'partial' %}<span class="op-badge op-badge-partial">Sebagian</span>
+                  {% else %}<span class="op-badge op-badge-unpaid">Belum Bayar</span>{% endif %}
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <div style="display: inline-flex; align-items: center; gap: 4px;">
+                    {% if item.payment_status != 'settled' %}
+                    <button type="button" class="op-pay-trigger"
+                            title="Catat cicilan / DP masuk"
+                            @click="openPayModal({
+                              pk: {{ item.pk }},
+                              name: '{{ item.name|escapejs }}',
+                              vendor_name: '{{ item.vendor_name|default:''|escapejs }}',
+                              category_pk: '{{ oc.cat.pk }}',
+                              actual_cost: {{ item.op_deal }},
+                              paid_amount: {{ item.op_paid }},
+                              due_date: '{{ item.due_date|date:'Y-m-d'|default:'' }}',
+                              payment_status: '{{ item.payment_status }}',
+                              payer: '{{ item.payer|default:'joint' }}',
+                              is_private_to_couple: {% if item.is_private_to_couple %}true{% else %}false{% endif %},
+                              notes: '{{ item.notes|default:''|escapejs }}',
+                              action_url: '{% url 'finances:record_payment' item.pk %}'
+                            })">
+                      <i data-lucide="wallet" style="width: 12px; height: 12px;"></i>
+                      <span>+ Bayar</span>
+                    </button>
+                    {% endif %}
+                    <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm"
+                            title="Edit detail item"
+                            aria-label="Edit {{ item.name }}"
+                            @click="openEditModal({
+                              pk: {{ item.pk }},
+                              name: '{{ item.name|escapejs }}',
+                              vendor_name: '{{ item.vendor_name|default:''|escapejs }}',
+                              category_pk: '{{ oc.cat.pk }}',
+                              actual_cost: {{ item.op_deal }},
+                              paid_amount: {{ item.op_paid }},
+                              due_date: '{{ item.due_date|date:'Y-m-d'|default:'' }}',
+                              payment_status: '{{ item.payment_status }}',
+                              payer: '{{ item.payer|default:'joint' }}',
+                              is_private_to_couple: {% if item.is_private_to_couple %}true{% else %}false{% endif %},
+                              notes: '{{ item.notes|default:''|escapejs }}',
+                              action_url: '{% url 'finances:record_payment' item.pk %}'
+                            })">
+                      <i data-lucide="pencil"></i>
+                    </button>
+                    {% if item.payment_status != 'settled' %}
+                    <form method="post"
+                          action="{% url 'finances:toggle_status' item.pk %}?settle=1&from_operational=1"
+                          style="margin: 0; display: inline;"
+                          @submit.prevent="confirmSubmit($event, {
+                            title: 'Lunaskan Tagihan Ini?',
+                            message: 'Tandai &quot;{{ item.name|escapejs }}&quot; sebagai Lunas penuh sebesar Rp{{ item.op_deal|intcomma }}? Sisa Rp{{ item.op_remaining|intcomma }} akan langsung tercatat terbayar.',
+                            confirmText: 'Ya, Lunaskan',
+                            variant: 'default'
+                          })">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--primary);" title="Lunaskan Penuh">
+                        <i data-lucide="check-check"></i>
+                      </button>
+                    </form>
+                    {% endif %}
+                    {% if not is_wo_view and has_wo_collaboration %}
+                    <form method="post"
+                          action="{% url 'finances:toggle_privacy' item.pk %}?from_operational=1"
+                          style="margin: 0; display: inline;"
+                          @submit.prevent="confirmSubmit($event, {
+                            title: '{% if item.is_private_to_couple %}Tampilkan ke WO?{% else %}Sembunyikan dari WO?{% endif %}',
+                            message: '{% if item.is_private_to_couple %}Item &quot;{{ item.name|escapejs }}&quot; akan kembali terlihat oleh WO di Tracker Pembayaran agar bisa dikelola bersama.{% else %}Item &quot;{{ item.name|escapejs }}&quot; akan dijadikan Privat Pasangan dan disembunyikan dari tampilan WO, namun tetap tercatat di Anggaran &amp; Pagu Anda.{% endif %}',
+                            confirmText: '{% if item.is_private_to_couple %}Ya, Tampilkan ke WO{% else %}Ya, Jadikan Privat{% endif %}',
+                            variant: 'default'
+                          })">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm"
+                              style="color: {% if item.is_private_to_couple %}var(--primary){% else %}var(--muted-foreground){% endif %};"
+                              title="{% if item.is_private_to_couple %}Privat dari WO (klik untuk tampilkan ke WO){% else %}Tampil di WO (klik untuk sembunyikan dari WO){% endif %}">
+                        <i data-lucide="{% if item.is_private_to_couple %}lock{% else %}unlock{% endif %}"></i>
+                      </button>
+                    </form>
+                    {% endif %}
+                    <form method="post"
+                          action="{% url 'finances:delete_item' item.pk %}?from_operational=1"
+                          style="margin: 0; display: inline;"
+                          @submit.prevent="confirmSubmit($event, {
+                            title: 'Hapus Item Tagihan?',
+                            message: 'Item &quot;{{ item.name|escapejs }}&quot; (Rp{{ item.op_deal|intcomma }}) akan dihapus permanen dari Tracker Pembayaran dan Anggaran &amp; Pagu.',
+                            confirmText: 'Ya, Hapus Permanen',
+                            variant: 'destructive'
+                          })">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus item">
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div style="padding: 18px 20px; font-size: 0.82rem; color: var(--muted-foreground); display: flex; justify-content: space-between; align-items: center;">
+          <span>Belum ada item di kategori {{ oc.cat.name }}.</span>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="openAddForCat('{{ oc.cat.pk }}')">+ Tambah Item</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="op-table-card" x-show="filteredItems.length === 0 && hasActiveFilters" x-cloak style="padding: 44px 20px; text-align: center;">
+      <p style="font-weight: 650; color: var(--foreground); margin-bottom: 6px;">Tidak ada kategori atau item yang cocok</p>
+      <p style="font-size: 0.83rem; color: var(--muted-foreground); margin-bottom: 14px;">Coba reset filter untuk melihat seluruh daftar tagihan.</p>
+      <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="resetFilters()">
+        <i data-lucide="rotate-ccw"></i> Reset Semua Filter
+      </button>
+    </div>
+  </section>
+
+  <!-- MODAL 1: TAMBAH ITEM TAGIHAN -->
+  <div class="op-modal-backdrop" x-show="openAddModal" x-cloak @click.self="openAddModal = false" @keydown.escape.window="openAddModal = false">
+    <div class="op-modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.05rem;">Tambah Item Tagihan Vendor</h3>
+          <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--muted-foreground);">Otomatis tersinkronisasi ke Tracker Pembayaran &amp; Anggaran workspace.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="openAddModal = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" action="{% url 'finances:add_item' %}">
+        {% csrf_token %}
+        <input type="hidden" name="from_operational" value="1">
+        <div class="op-modal-grid">
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Kategori *</label>
+            <select name="category" class="wp-input" x-model="addCatPk" required>
+              {% for cat in categories %}
+              <option value="{{ cat.pk }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Nama Item / Pekerjaan *</label>
+            <input type="text" name="name" class="wp-input" placeholder="Misal: Paket Dekorasi Ballroom / DP Katering" required>
+          </div>
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Nama Vendor</label>
+            <input type="text" name="vendor_name" class="wp-input" placeholder="Misal: Redvelvet Decor">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Harga Deal (Rp)</label>
+            <input type="hidden" name="actual_cost" :value="addDeal">
+            <input type="text" inputmode="numeric" class="wp-input tabular-nums"
+                   :value="formatNum(addDeal)"
+                   @input="addDeal = parseDigits($event.target.value); $event.target.value = formatNum(addDeal)"
+                   placeholder="0">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Sudah Terbayar / DP (Rp)</label>
+            <input type="hidden" name="paid_amount" :value="addPaid">
+            <input type="text" inputmode="numeric" class="wp-input tabular-nums"
+                   :value="formatNum(addPaid)"
+                   @input="addPaid = parseDigits($event.target.value); $event.target.value = formatNum(addPaid)"
+                   placeholder="0">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Deadline Pembayaran</label>
+            <input type="date" name="due_date" class="wp-input">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Status Pembayaran</label>
+            <select name="payment_status" class="wp-input">
+              {% for code, label in payment_status_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if not is_wo_view %}
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Penanggung Jawab / Sumber Bayar <span style="font-weight: 500; color: var(--muted-foreground);">(Privat Pengantin)</span></label>
+            <select name="payer" class="wp-input">
+              {% for code, label in payer_choices %}
+              <option value="{{ code }}" {% if code == 'joint' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if has_wo_collaboration %}
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; color: var(--foreground);">
+              <input type="checkbox" name="is_private_to_couple" value="1" style="width: 15px; height: 15px;">
+              <span>Sembunyikan item ini dari WO (Privat Pasangan, misal mahar / cincin)</span>
+            </label>
+          </div>
+          {% endif %}
+          {% endif %}
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Catatan (Opsional)</label>
+            <textarea name="notes" class="wp-input" rows="2" placeholder="Termin DP II H-30, pelunasan H-14..."></textarea>
+          </div>
+        </div>
+        <div class="op-modal-footer">
+          <button type="button" data-slot="button" data-variant="ghost" @click="openAddModal = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default">Simpan Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CATAT PEMBAYARAN / DP (SINGLE PURPOSE, ZERO TABS) -->
+  <div class="op-modal-backdrop" x-show="payModalOpen" x-cloak @click.self="payModalOpen = false" @keydown.escape.window="payModalOpen = false">
+    <div class="op-modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.05rem;">Catat Pembayaran</h3>
+          <p style="margin: 3px 0 0; font-size: 0.82rem; color: var(--muted-foreground);" x-text="payItem.name + (payItem.vendor_name ? ' · ' + payItem.vendor_name : '')"></p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="payModalOpen = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="op-pay-summary-grid">
+        <div class="op-pay-summary-box">
+          <div class="op-pay-summary-lbl">Harga Deal</div>
+          <div class="op-pay-summary-val tabular-nums" x-text="formatRp(payItem.actual_cost)"></div>
+        </div>
+        <div class="op-pay-summary-box">
+          <div class="op-pay-summary-lbl">Sudah Dibayar</div>
+          <div class="op-pay-summary-val tabular-nums" style="color: var(--primary);" x-text="formatRp(payItem.paid_amount)"></div>
+        </div>
+        <div class="op-pay-summary-box">
+          <div class="op-pay-summary-lbl">Sisa Tagihan</div>
+          <div class="op-pay-summary-val tabular-nums" x-text="formatRp(Math.max(0, (payItem.actual_cost || 0) - (payItem.paid_amount || 0)))"></div>
+        </div>
+      </div>
+
+      <form method="post" :action="payItem.action_url">
+        {% csrf_token %}
+        <input type="hidden" name="pay_mode" value="add">
+        <input type="hidden" name="add_payment" :value="payItem.add_payment || 0">
+        <div class="op-modal-grid">
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Nominal Pembayaran Masuk (Rp) *</label>
+            <input type="text" inputmode="numeric" class="wp-input tabular-nums"
+                   style="font-size: 1rem; font-weight: 650;"
+                   :value="formatNum(payItem.add_payment)"
+                   @input="payItem.add_payment = parseDigits($event.target.value); $event.target.value = formatNum(payItem.add_payment)"
+                   placeholder="Misal: 5.000.000" required>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;"
+                 x-show="Math.max(0, (payItem.actual_cost || 0) - (payItem.paid_amount || 0)) > 0">
+              <button type="button" class="op-quick-chip"
+                      @click="payItem.add_payment = Math.round(Math.max(0, (payItem.actual_cost || 0) - (payItem.paid_amount || 0)) / 2)">
+                50% Sisa
+              </button>
+              <button type="button" class="op-quick-chip"
+                      @click="payItem.add_payment = Math.max(0, (payItem.actual_cost || 0) - (payItem.paid_amount || 0))">
+                Lunaskan Sisa (<span class="tabular-nums" x-text="formatRp(Math.max(0, (payItem.actual_cost || 0) - (payItem.paid_amount || 0)))"></span>)
+              </button>
+            </div>
+            <div style="font-size: 0.76rem; color: var(--muted-foreground); margin-top: 6px;">
+              Total terbayar setelah disimpan:
+              <strong class="tabular-nums" style="color: var(--primary);" x-text="formatRp((payItem.paid_amount || 0) + (payItem.add_payment || 0))"></strong>
+              <span x-show="(payItem.actual_cost || 0) > 0 && ((payItem.paid_amount || 0) + (payItem.add_payment || 0)) >= (payItem.actual_cost || 0)"
+                    style="color: var(--primary); font-weight: 650;">(Otomatis Lunas)</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Deadline Berikutnya</label>
+            <input type="date" name="due_date" class="wp-input" x-model="payItem.due_date">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Status Setelah Bayar</label>
+            <select name="payment_status" class="wp-input" x-model="payItem.payment_status">
+              {% for code, label in payment_status_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Catatan Pembayaran</label>
+            <textarea name="notes" class="wp-input" rows="2" x-model="payItem.notes" placeholder="Misal: Transfer DP II via BCA..."></textarea>
+          </div>
+        </div>
+        <div class="op-modal-footer is-split">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm"
+                  style="color: var(--muted-foreground); padding-left: 6px; justify-content: flex-start;"
+                  @click="openEditModal(payItem)">
+            <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+            <span>Edit Detail Item</span>
+          </button>
+          <div class="op-modal-footer-btns" style="display: flex; gap: 8px;">
+            <button type="button" data-slot="button" data-variant="ghost" @click="payModalOpen = false">Batal</button>
+            <button type="submit" data-slot="button" data-variant="default">Simpan Pembayaran</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: EDIT DETAIL ITEM (DEDICATED DIRECT FORM) -->
+  <div class="op-modal-backdrop" x-show="editModalOpen" x-cloak @click.self="editModalOpen = false" @keydown.escape.window="editModalOpen = false">
+    <div class="op-modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.05rem;">Edit Item Tagihan</h3>
+          <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--muted-foreground);">Perubahan langsung tersinkronisasi ke Tracker Pembayaran &amp; Anggaran.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="editModalOpen = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" :action="editItem.action_url">
+        {% csrf_token %}
+        <input type="hidden" name="pay_mode" value="set">
+        <input type="hidden" name="actual_cost" :value="editItem.actual_cost || 0">
+        <input type="hidden" name="paid_amount" :value="editItem.paid_amount || 0">
+
+        <div class="op-modal-grid">
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Kategori *</label>
+            <select name="category" class="wp-input" x-model="editItem.category_pk" required>
+              {% for cat in categories %}
+              <option value="{{ cat.pk }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Nama Item / Pekerjaan *</label>
+            <input type="text" name="name" class="wp-input" x-model="editItem.name" required>
+          </div>
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Nama Vendor</label>
+            <input type="text" name="vendor_name" class="wp-input" x-model="editItem.vendor_name" placeholder="Opsional">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Harga Deal (Rp)</label>
+            <input type="text" inputmode="numeric" class="wp-input tabular-nums"
+                   :value="formatNum(editItem.actual_cost)"
+                   @input="editItem.actual_cost = parseDigits($event.target.value); $event.target.value = formatNum(editItem.actual_cost)"
+                   placeholder="0">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Total Terbayar Saat Ini (Rp)</label>
+            <input type="text" inputmode="numeric" class="wp-input tabular-nums"
+                   :value="formatNum(editItem.paid_amount)"
+                   @input="editItem.paid_amount = parseDigits($event.target.value); $event.target.value = formatNum(editItem.paid_amount)"
+                   placeholder="0">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Deadline Pembayaran</label>
+            <input type="date" name="due_date" class="wp-input" x-model="editItem.due_date">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Status Pembayaran</label>
+            <select name="payment_status" class="wp-input" x-model="editItem.payment_status">
+              {% for code, label in payment_status_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if not is_wo_view %}
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Penanggung Jawab / Sumber Bayar <span style="font-weight: 500; color: var(--muted-foreground);">(Privat Pengantin)</span></label>
+            <select name="payer" class="wp-input" x-model="editItem.payer">
+              {% for code, label in payer_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if has_wo_collaboration %}
+          <input type="hidden" name="is_private_to_couple_present" value="1">
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; color: var(--foreground);">
+              <input type="checkbox" name="is_private_to_couple" value="1" x-model="editItem.is_private_to_couple" style="width: 15px; height: 15px;">
+              <span>Sembunyikan item ini dari WO (Privat Pasangan)</span>
+            </label>
+          </div>
+          {% endif %}
+          {% endif %}
+          <div class="form-group op-modal-span-2" style="margin-bottom: 0;">
+            <label>Catatan</label>
+            <textarea name="notes" class="wp-input" rows="2" x-model="editItem.notes"></textarea>
+          </div>
+        </div>
+        <div class="op-modal-footer">
+          <button type="button" data-slot="button" data-variant="ghost" @click="editModalOpen = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: TAMBAH KATEGORI POS BARU (WO & PENGANTIN) -->
+  <div class="op-modal-backdrop" x-show="openAddCatModal" x-cloak @click.self="openAddCatModal = false" @keydown.escape.window="openAddCatModal = false">
+    <div class="op-modal-card" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.05rem;">Tambah Kategori Pos</h3>
+          <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--muted-foreground);">Buat kategori baru untuk mengelompokkan item tagihan vendor.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="openAddCatModal = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form method="post" action="{% url 'finances:add_category' %}">
+        {% csrf_token %}
+        <input type="hidden" name="from_operational" value="1">
+        <input type="hidden" name="icon" value='<i data-lucide="folder"></i>'>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Nama Kategori *</label>
+          <input type="text" name="name" class="wp-input" placeholder="Misal: Entertainment &amp; MC, Souvenir, Dekorasi" required>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;">
+          <button type="button" data-slot="button" data-variant="ghost" @click="openAddCatModal = false">Batal</button>
+          <button type="submit" data-slot="button" data-variant="default">Simpan Kategori</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

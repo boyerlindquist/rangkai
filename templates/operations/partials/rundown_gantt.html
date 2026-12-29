@@ -1,0 +1,55 @@
+{% if gantt and gantt.rows %}
+<div class="ops-gantt-wrap" x-data="{ openGantt: true }">
+  <div class="ops-gantt-topbar">
+    <div class="ops-gantt-topbar-left">
+      <i data-lucide="gantt-chart" style="width: 14px; height: 14px; color: var(--primary);"></i>
+      <span class="ops-gantt-heading">Timeline Grafik Sesi</span>
+      <span class="ops-gantt-span tabular-nums">{{ gantt.span_label }}</span>
+    </div>
+    <button type="button" class="ops-gantt-toggle" @click="openGantt = !openGantt">
+      <span x-text="openGantt ? 'Sembunyikan' : 'Tampilkan'"></span>
+      <i data-lucide="chevron-down" style="width: 13px; height: 13px; transition: transform 180ms ease;" :style="openGantt ? 'transform: rotate(180deg);' : ''"></i>
+    </button>
+  </div>
+
+  <div class="ops-gantt-scroll" x-show="openGantt" x-transition>
+    <div class="ops-gantt-table" style="--gantt-hours: {{ gantt.total_hours }};">
+      <div class="ops-gantt-head">
+        <div class="ops-gantt-label-col ops-gantt-head-label">Agenda</div>
+        <div class="ops-gantt-axis">
+          {% for h in gantt.hour_cols %}
+          <div class="ops-gantt-hour-cell tabular-nums">{{ h.label }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="ops-gantt-body">
+        {% for row in gantt.rows %}
+        <div class="ops-gantt-row {% if forloop.counter|divisibleby:2 %}is-even{% endif %}"
+             data-search="{{ row.activity|lower }} {{ row.location|default:''|lower }} {{ row.vendor_name|default:''|lower }} {{ row.pic|default:''|lower }}"
+             x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
+          <div class="ops-gantt-label-col">
+            <div class="ops-gantt-item-name" title="{{ row.activity }}">{{ row.activity }}</div>
+            <div class="ops-gantt-item-time tabular-nums">{{ row.time_display }}{% if row.pic %} &middot; {{ row.pic }}{% endif %}</div>
+          </div>
+          <div class="ops-gantt-track">
+            <div class="ops-gantt-gridlines" aria-hidden="true">
+              {% for h in gantt.hour_cols %}
+              <div class="ops-gantt-gridcol"></div>
+              {% endfor %}
+            </div>
+            <div class="ops-gantt-bar {% if row.is_milestone %}is-milestone{% endif %}"
+                 style="left: {{ row.left_pct }}%; width: {{ row.width_pct }}%;"
+                 title="{{ row.activity }} ({{ row.time_display }}){% if row.pic %} | PIC: {{ row.pic }}{% endif %}{% if row.vendor_name %} | Vendor: {{ row.vendor_name }}{% endif %}{% if row.location %} | {{ row.location }}{% endif %}">
+              {% if row.show_inline_label %}
+              <span class="ops-gantt-bar-lbl tabular-nums">{{ row.bar_label }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

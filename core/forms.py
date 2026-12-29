@@ -389,25 +389,86 @@ class WOBrandingForm(forms.ModelForm):
         label='Hapus logo saat ini',
         required=False,
     )
+    invoice_signature_file = forms.FileField(
+        label='Tanda Tangan / Stempel WO (PNG transparan, opsional)',
+        required=False,
+        widget=forms.ClearableFileInput(attrs={
+            'accept': 'image/png,image/jpeg,image/webp',
+            'class': 'wp-input',
+        }),
+    )
+    invoice_signature_drawn = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+    remove_signature = forms.BooleanField(
+        label='Hapus tanda tangan saat ini',
+        required=False,
+    )
 
     class Meta:
         model = AccountProfile
-        fields = ['organization_name', 'brand_tagline', 'brand_contact', 'brand_accent']
+        fields = [
+            'organization_name', 'brand_tagline', 'brand_contact',
+            'brand_address', 'brand_email', 'brand_instagram',
+            'bank_name', 'bank_account_number', 'bank_account_holder',
+            'invoice_signer_name', 'default_invoice_tnc', 'brand_accent',
+        ]
         widgets = {
             'organization_name': forms.TextInput(attrs={
                 'class': 'wp-input',
-                'placeholder': 'Contoh: Odylop Wedding Planner',
+                'placeholder': 'Contoh: Redvelvet Wedding Planner',
                 'maxlength': '120',
             }),
             'brand_tagline': forms.TextInput(attrs={
                 'class': 'wp-input',
-                'placeholder': 'Contoh: Wedding Planner & Organizer · Bandung',
+                'placeholder': 'Contoh: Wedding Planner & Organizer · Surabaya',
                 'maxlength': '120',
             }),
             'brand_contact': forms.TextInput(attrs={
                 'class': 'wp-input',
-                'placeholder': 'Contoh: WA 0812-3456-7890 · @namawonya',
+                'placeholder': 'Contoh: 0822-2722-0749',
                 'maxlength': '120',
+            }),
+            'brand_address': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: Jl. Baratajaya II No. 32, Surabaya',
+                'maxlength': '250',
+            }),
+            'brand_email': forms.EmailInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: hello@namawo.com',
+                'maxlength': '150',
+            }),
+            'brand_instagram': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: @namawonya',
+                'maxlength': '100',
+            }),
+            'bank_name': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: BCA / Mandiri / BNI',
+                'maxlength': '80',
+            }),
+            'bank_account_number': forms.TextInput(attrs={
+                'class': 'wp-input font-mono',
+                'placeholder': 'Contoh: 1300242584',
+                'maxlength': '60',
+            }),
+            'bank_account_holder': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Contoh: Dwi Andrey Prayogo',
+                'maxlength': '120',
+            }),
+            'invoice_signer_name': forms.TextInput(attrs={
+                'class': 'wp-input',
+                'placeholder': 'Nama penandatangan di bawah invoice',
+                'maxlength': '120',
+            }),
+            'default_invoice_tnc': forms.Textarea(attrs={
+                'class': 'wp-input',
+                'rows': 5,
+                'placeholder': 'Kosongkan untuk pakai template standar WO Indonesia, atau tulis Term & Condition default WO Anda...',
             }),
             'brand_accent': forms.HiddenInput(),
         }
@@ -423,3 +484,42 @@ class WOBrandingForm(forms.ModelForm):
         if not f:
             return ''
         return process_brand_logo_upload(f)
+
+    def clean_invoice_signature_file(self):
+        f = self.cleaned_data.get('invoice_signature_file')
+        if not f:
+            return ''
+        return process_brand_logo_upload(f)
+
+    def clean_invoice_signature_drawn(self):
+        raw = (self.cleaned_data.get('invoice_signature_drawn') or '').strip()
+        if not raw:
+            return ''
+        if not raw.startswith('data:image/png;base64,'):
+            raise forms.ValidationError('Format tanda tangan manual tidak valid.')
+        try:
+            b64_part = raw.split(',', 1)[1]
+            raw_bytes = base64.b64decode(b64_part)
+            if len(raw_bytes) > 2 * 1024 * 1024:
+                raise forms.ValidationError('Ukuran gambar tanda tangan terlalu besar.')
+            img = Image.open(io.BytesIO(raw_bytes))
+            img = img.convert('RGBA')
+            bbox = img.getbbox()
+            if bbox:
+                pad = 12
+                w, h = img.size
+                img = img.crop((
+                    max(0, bbox[0] - pad),
+                    max(0, bbox[1] - pad),
+                    min(w, bbox[2] + pad),
+                    min(h, bbox[3] + pad),
+                ))
+            img.thumbnail((600, 260), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format='PNG', optimize=True)
+            out_b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+            return f'data:image/png;base64,{out_b64}'
+        except forms.ValidationError:
+            raise
+        except Exception:
+            raise forms.ValidationError('Gagal memproses gambar tanda tangan manual.')

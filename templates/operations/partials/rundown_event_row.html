@@ -1,0 +1,139 @@
+<div x-data="{ editingEvent: false }"
+     data-search="{{ event.activity|lower }} {{ event.location|default:''|lower }} {{ event.vendor_name|default:''|lower }} {{ event.pic|default:''|lower }} {{ event.sub_tasks|default:''|lower }} {{ event.notes|default:''|lower }}"
+     x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
+  <div class="arch-tl-item" style="border-radius: 14px; padding: 14px 12px;" x-show="!editingEvent">
+    <div class="arch-tl-time">
+      <span class="arch-tl-clock tabular-nums">{{ event.time_display }}</span>
+      {% if event.duration_minutes %}
+      <span class="bento-delta is-neutral" style="width: fit-content; margin-top: 3px;">{{ event.duration_minutes }} menit</span>
+      {% endif %}
+    </div>
+
+    <div class="arch-tl-rail" aria-hidden="true">
+      <span class="arch-tl-dot"></span>
+    </div>
+
+    <div class="arch-tl-body">
+      <div class="arch-tl-title">{{ event.activity }}</div>
+      {% if event.sub_task_entries %}
+      <div class="rd-subtasks">
+        {% for entry in event.sub_task_entries %}
+          {% if entry.is_bullet %}
+          <div class="rd-sub-bullet"><span class="rd-sub-mark" aria-hidden="true">&bull;</span><span>{{ entry.text }}</span></div>
+          {% else %}
+          <div class="rd-sub-plain">{{ entry.text }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="arch-tl-meta" style="flex-wrap: wrap; gap: 10px;">
+        {% if event.location %}
+        <span>
+          <i data-lucide="map-pin" style="width: 13px; height: 13px;"></i>
+          {{ event.location }}
+        </span>
+        {% endif %}
+        {% if event.vendor_name %}
+        <span>
+          <i data-lucide="store" style="width: 13px; height: 13px;"></i>
+          Vendor: <strong>{{ event.vendor_name }}</strong>
+        </span>
+        {% endif %}
+        {% if event.pic %}
+        <span>
+          PIC: <strong>{{ event.pic }}</strong>
+        </span>
+        {% endif %}
+      </div>
+      {% if event.notes %}
+      <div class="arch-tl-notes">{{ event.notes }}</div>
+      {% endif %}
+    </div>
+
+    {% if not is_crew %}
+    <div class="arch-tl-actions">
+      <button type="button"
+              data-slot="button"
+              data-variant="ghost"
+              data-size="icon-sm"
+              style="color: var(--muted-foreground);"
+              @click="editingEvent = true"
+              title="Edit Agenda"
+              aria-label="Edit Agenda">
+        <i data-lucide="pencil"></i>
+      </button>
+      <form method="post" action="{% url 'operations-hub:delete_rundown' event.pk %}" style="margin: 0; display: inline;"
+            data-confirm="Hapus agenda '{{ event.activity }}' dari rundown?"
+            data-confirm-title="Hapus Agenda?"
+            data-confirm-ok="Ya, Hapus"
+            data-confirm-variant="destructive">
+        {% csrf_token %}
+        <button type="submit"
+                data-slot="button"
+                data-variant="ghost"
+                data-size="icon-sm"
+                class="cl-action-danger"
+                title="Hapus Agenda"
+                aria-label="Hapus Agenda">
+          <i data-lucide="trash-2"></i>
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not is_crew %}
+  <div x-show="editingEvent" x-cloak class="arch-drawer" style="border-radius: 14px; margin: 6px 0;">
+    <form method="post" action="{% url 'operations-hub:update_rundown' event.pk %}">
+      {% csrf_token %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Sesi</label>
+          <select name="session" class="wp-input">
+            <option value="">-- Jadwal Utama --</option>
+            {% for s in rundown_sessions %}
+            <option value="{{ s.pk }}" {% if event.session_id == s.pk %}selected{% endif %}>{{ s.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Mulai *</label>
+          <input type="time" name="start_time" class="wp-input" value="{{ event.start_time|time:'H:i' }}" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Selesai (Opsional)</label>
+          <input type="time" name="end_time" class="wp-input" value="{% if event.end_time %}{{ event.end_time|time:'H:i' }}{% endif %}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+          <label>Judul Agenda *</label>
+          <input type="text" name="activity" class="wp-input" value="{{ event.activity }}" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Lokasi</label>
+          <input type="text" name="location" class="wp-input" value="{{ event.location }}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Vendor Terkait</label>
+          <input type="text" name="vendor_name" class="wp-input" value="{{ event.vendor_name }}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>PIC Teknis</label>
+          <input type="text" name="pic" class="wp-input" value="{{ event.pic }}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+          <label>Rincian Tugas (Awali "- " untuk bullet point, atau tulis biasa)</label>
+          <textarea name="sub_tasks" class="wp-input" rows="3" placeholder="Tulis bebas per baris. Awali dengan &quot;- &quot; jika ingin tampil sebagai bullet point.">{{ event.sub_tasks }}</textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+          <label>Catatan / Cue</label>
+          <input type="text" name="notes" class="wp-input" value="{{ event.notes }}">
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px;">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingEvent = false">Batal</button>
+        <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>

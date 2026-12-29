@@ -87,7 +87,56 @@ class AccountProfile(models.Model):
         'Kontak Brand WO (WA / IG / Web)',
         max_length=120,
         blank=True,
-        help_text='Ditampilkan pada header/footer dokumen Rundown cetak.',
+        help_text='Ditampilkan pada header/footer dokumen Rundown & Invoice cetak.',
+    )
+    brand_address = models.CharField(
+        'Alamat Kantor / Studio WO',
+        max_length=250,
+        blank=True,
+        help_text='Ditampilkan pada kop surat Invoice & Buku Panduan Acara.',
+    )
+    brand_email = models.EmailField(
+        'Email Resmi WO',
+        max_length=150,
+        blank=True,
+    )
+    brand_instagram = models.CharField(
+        'Instagram WO',
+        max_length=100,
+        blank=True,
+        help_text='Contoh: @redvelvet.weddingplanner',
+    )
+    bank_name = models.CharField(
+        'Nama Bank Pembayaran',
+        max_length=80,
+        blank=True,
+        help_text='Contoh: BCA, Mandiri, BNI',
+    )
+    bank_account_number = models.CharField(
+        'Nomor Rekening',
+        max_length=60,
+        blank=True,
+    )
+    bank_account_holder = models.CharField(
+        'Atas Nama Rekening',
+        max_length=120,
+        blank=True,
+    )
+    invoice_signer_name = models.CharField(
+        'Nama Penandatangan Invoice',
+        max_length=120,
+        blank=True,
+        help_text='Nama owner / PIC yang tercetak di kolom Dibuat Oleh.',
+    )
+    invoice_signature_data = models.TextField(
+        'Tanda Tangan / Stempel WO (Data URI)',
+        blank=True,
+        help_text='Gambar PNG tanda tangan / stempel opsional untuk PDF Invoice.',
+    )
+    default_invoice_tnc = models.TextField(
+        'Default Term & Condition Invoice',
+        blank=True,
+        help_text='Otomatis terisi saat membuat invoice baru (bisa di-custom per invoice).',
     )
     brand_accent = models.CharField(
         'Warna Aksen Brand',
@@ -150,6 +199,29 @@ class AccountProfile(models.Model):
         ts = int(self.updated_at.timestamp()) if self.updated_at else 1
         return f'/brand-logo/{self.pk}/?v={ts}'
 
+    @property
+    def has_invoice_signature(self):
+        return bool(self.invoice_signature_data and self.invoice_signature_data.startswith('data:image/'))
+
+    @property
+    def invoice_signature_url(self):
+        if not self.has_invoice_signature or not self.pk:
+            return ''
+        ts = int(self.updated_at.timestamp()) if self.updated_at else 1
+        return f'/brand-signature/{self.pk}/?v={ts}'
+
+    @property
+    def formatted_bank_info(self):
+        parts = []
+        if self.bank_name:
+            parts.append(self.bank_name.strip())
+        if self.bank_account_number:
+            parts.append(self.bank_account_number.strip())
+        base = ' '.join(parts)
+        if self.bank_account_holder:
+            return f"{base} a.n. {self.bank_account_holder.strip()}".strip()
+        return base
+
     def to_brand_dict(self):
         """Return structured whitelabel branding dictionary for templates & PDF exports."""
         name = (self.organization_name or '').strip()
@@ -167,6 +239,17 @@ class AccountProfile(models.Model):
             'initials': initials,
             'tagline': (self.brand_tagline or '').strip(),
             'contact': (self.brand_contact or '').strip(),
+            'address': (self.brand_address or '').strip(),
+            'email': (self.brand_email or '').strip(),
+            'instagram': (self.brand_instagram or '').strip(),
+            'bank_name': (self.bank_name or '').strip(),
+            'bank_account_number': (self.bank_account_number or '').strip(),
+            'bank_account_holder': (self.bank_account_holder or '').strip(),
+            'formatted_bank_info': self.formatted_bank_info,
+            'signer_name': (self.invoice_signer_name or '').strip(),
+            'signature_url': self.invoice_signature_url,
+            'signature_data': self.invoice_signature_data if self.has_invoice_signature else '',
+            'default_tnc': (self.default_invoice_tnc or '').strip(),
             'accent': self.brand_accent or 'emerald',
             'logo_url': self.brand_logo_url,
             'logo_data': self.brand_logo_data if self.has_brand_logo else '',

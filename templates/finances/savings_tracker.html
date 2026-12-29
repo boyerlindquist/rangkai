@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load humanize %}
-{% block title %}Tabungan Bersama — Rangkai{% endblock %}
+{% block title %}Tabungan Bersama | Rangkai{% endblock %}
 {% block breadcrumb %}Tabungan Bersama{% endblock %}
 
 {% block header_actions %}
@@ -221,7 +221,7 @@
     line-height: 1.2;
   }
   .sv-bulk-month-date {
-    font-size: 0.67rem;
+    font-size: 0.72rem;
     color: var(--muted-foreground);
   }
   .sv-bulk-month-input {
@@ -404,6 +404,58 @@
     gap: 6px;
     margin-top: 8px;
   }
+  /* Soft Tactile Bento Workspace Card (No Harsh Wireframe Outline) */
+  .sv-workspace-card {
+    background: var(--card);
+    border: none !important;
+    border-radius: 20px !important;
+    box-shadow: var(--shadow-card, 0 4px 20px -4px rgba(15, 23, 42, 0.06)) !important;
+    overflow: hidden;
+  }
+  .sv-add-form-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.2fr 1.5fr auto;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  @media (max-width: 920px) {
+    .sv-add-form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sv-add-form-grid .sv-add-form-actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+  }
+  @media (max-width: 560px) {
+    .sv-add-form-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .sv-dep-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .sv-dep-pill.is-pria {
+    background: color-mix(in srgb, var(--primary) 11%, transparent);
+    color: var(--primary);
+  }
+  .sv-dep-pill.is-wanita {
+    background: color-mix(in srgb, var(--success, #0f766e) 12%, transparent);
+    color: var(--success, #0f766e);
+  }
+  .sv-dep-pill.is-joint {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  [data-theme="dark"] .sv-dep-pill.is-wanita { color: #34d399; }
+
   @media (max-width: 1024px) {
     .sv-workspace-split {
       grid-template-columns: 1fr;
@@ -414,10 +466,66 @@
       border-bottom: 1px solid var(--border);
     }
     .sv-ledger-pane {
-      height: 420px;
+      height: auto;
+      max-height: 520px;
     }
     .sv-ledger-date-cell {
       max-width: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .sv-chart-pane {
+      height: 300px;
+      padding: 14px 14px 12px;
+    }
+    .sv-ledger-scroll thead {
+      display: none;
+    }
+    .sv-ledger-scroll table[data-slot="table"],
+    .sv-ledger-scroll tbody {
+      display: block;
+      width: 100%;
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "date amount"
+        "meta actions";
+      gap: 6px 10px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] > td {
+      padding: 0 !important;
+      border: 0 !important;
+      display: block;
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] > td:nth-child(1) {
+      grid-area: date;
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] > td:nth-child(2) {
+      grid-area: meta;
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] > td:nth-child(3) {
+      grid-area: amount;
+      text-align: right;
+    }
+    .sv-ledger-scroll tbody tr[data-slot="table-row"] > td:nth-child(4) {
+      grid-area: actions;
+      text-align: right;
+    }
+    .sv-ledger-scroll tbody tr:not([data-slot="table-row"]) {
+      display: block;
+      width: 100%;
+    }
+    .sv-ledger-scroll tbody tr:not([data-slot="table-row"]) > td {
+      display: block;
+      width: 100%;
+    }
+    .sv-ledger-edit-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
@@ -643,7 +751,7 @@
     <div class="bento-head-left">
       <h1 class="bento-title">Tabungan Bersama</h1>
     </div>
-    <div class="bento-actions hide-on-mobile">
+    <div class="bento-actions" style="flex-wrap: wrap;">
       <a href="{% url 'finances:dashboard' %}"
          hx-get="{% url 'finances:dashboard' %}"
          hx-target=".main-content"
@@ -741,13 +849,13 @@
     </div>
   </div>
 
-  <!-- Unified Savings Workspace Card -->
-  <section data-slot="card" data-flush="true" id="guide-savings-target" data-sm-reveal data-sm-stagger="235" x-data="{ showGoalForm: false, showAddDeposit: false, showBulkDeposit: false, showChart: true }">
+  <!-- Unified Savings Workspace Card (Soft Tactile Bento Elevation) -->
+  <section data-slot="card" data-flush="true" class="sv-workspace-card" id="guide-savings-target" data-sm-reveal data-sm-stagger="235" x-data="{ showGoalForm: false, showAddDeposit: false, showBulkDeposit: false, showChart: true }">
     <div data-slot="card-header" class="has-border" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         <div data-slot="card-title">Akumulasi &amp; Riwayat Tabungan</div>
         {% for dep, total_amt in chart_data.depositor_totals.items %}
-        <span data-slot="badge" data-variant="outline" class="tabular-nums">{{ dep }}: Rp {{ total_amt|intcomma }}</span>
+        <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ dep|capfirst }}: Rp {{ total_amt|intcomma }}</span>
         {% endfor %}
       </div>
 
@@ -824,7 +932,7 @@
           <i data-lucide="x"></i>
         </button>
       </div>
-      <form action="{% url 'finances:add_savings_deposit' %}" method="post" class="rg-stack" style="display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 1.5fr auto; gap: 10px; align-items: flex-end;">
+      <form action="{% url 'finances:add_savings_deposit' %}" method="post" class="sv-add-form-grid">
         {% csrf_token %}
         <div class="form-group" style="margin-bottom: 0;">
           <label>Nominal (Rp)</label>
@@ -847,7 +955,7 @@
           <label>Catatan</label>
           {{ deposit_form.notes }}
         </div>
-        <div style="display: flex; gap: 6px;">
+        <div class="sv-add-form-actions" style="display: flex; gap: 6px;">
           <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showAddDeposit = false">Batal</button>
           <button type="submit" data-slot="button" data-variant="default" data-size="sm"><i data-lucide="check"></i> Simpan</button>
         </div>
@@ -868,7 +976,7 @@
         <div>
           <span class="ui-inline-drawer-title">Input Tabungan Rutin (Beberapa Bulan Sekaligus)</span>
           <p style="margin: 2px 0 0; font-size: 0.77rem; color: var(--muted-foreground);">
-            Sudah nabung rutin sejak lama? Masukkan semua bulannya sekali jalan — bisa input per bulan atau langsung total terkumpul lalu dibagi rata.
+            Sudah nabung rutin sejak lama? Masukkan semua bulannya sekali jalan, bisa input per bulan atau langsung total terkumpul lalu dibagi rata.
           </p>
         </div>
         <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showBulkDeposit = false" aria-label="Tutup form tabungan rutin">
@@ -968,7 +1076,7 @@
                   <span class="tabular-nums" x-text="activeCount + ' Bulan Aktif'"></span>
                   <span style="opacity: 0.45;">&middot;</span>
                   <span x-text="rangeLabel"></span>
-                  <span x-show="hasCustomOverrides" data-slot="badge" data-variant="secondary" style="font-size: 0.68rem;">Disesuaikan</span>
+                  <span x-show="hasCustomOverrides" data-slot="badge" data-variant="secondary" style="font-size: 0.72rem;">Disesuaikan</span>
                 </div>
                 <div class="sv-bulk-summary-sub tabular-nums">
                   <template x-if="grandTotal > 0">
@@ -1093,13 +1201,15 @@
                 <td data-slot="table-cell" style="padding-left: 16px; padding-top: 10px; padding-bottom: 10px;">
                   <div class="sv-ledger-date-cell">
                     <span class="sv-ledger-date tabular-nums">{{ deposit.date|date:"d M Y" }}</span>
-                    <span class="sv-ledger-note" {% if deposit.notes %}title="{{ deposit.notes }}"{% endif %}>{{ deposit.notes|default:"—" }}</span>
+                    <span class="sv-ledger-note" {% if deposit.notes %}title="{{ deposit.notes }}"{% endif %}>{{ deposit.notes|default:"-" }}</span>
                   </div>
                 </td>
                 <td data-slot="table-cell" style="white-space: nowrap; padding-top: 10px; padding-bottom: 10px;">
-                  <span data-slot="badge" data-variant="{% if deposit.depositor == 'CPP' or deposit.depositor == 'Pria' %}warning{% elif deposit.depositor == 'CPW' or deposit.depositor == 'Wanita' %}success{% else %}secondary{% endif %}">
-                    {{ deposit.depositor }}
+                  {% with dep_lower=deposit.depositor|lower %}
+                  <span class="sv-dep-pill {% if dep_lower == 'cpp' or dep_lower == 'pria' %}is-pria{% elif dep_lower == 'cpw' or dep_lower == 'wanita' %}is-wanita{% else %}is-joint{% endif %}">
+                    {{ deposit.depositor|capfirst }}
                   </span>
+                  {% endwith %}
                 </td>
                 <td data-slot="table-cell" style="text-align: right; white-space: nowrap; padding-top: 10px; padding-bottom: 10px;">
                   <span class="dash-amount font-mono tabular-nums" style="font-size: 0.84rem;">Rp {{ deposit.amount|intcomma }}</span>
@@ -1289,7 +1399,7 @@
     const depositorPalette = [
       { r: 59, g: 130, b: 246 },
       { r: 139, g: 92, b: 246 },
-      { r: 217, g: 119, b: 6 },
+      { r: 13, g: 148, b: 136 },
       { r: 236, g: 72, b: 153 },
       { r: 6, g: 182, b: 212 }
     ];
@@ -1333,8 +1443,9 @@
         const rgb = depositorPalette[idx % depositorPalette.length];
         const seriesData = chartDataRaw.depositor_series[dep] || [];
         const depPeak = Math.max(0, ...seriesData);
+        const depLabel = dep ? (dep.charAt(0).toUpperCase() + dep.slice(1)) : 'Bersama';
         datasets.push({
-          label: dep,
+          label: depLabel,
           data: seriesData,
           borderColor: rgba(rgb, isDark ? 0.85 : 0.78),
           backgroundColor: makeAreaGradient(rgb, isDark ? 0.18 : 0.14, depPeak),

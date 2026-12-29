@@ -1,0 +1,1112 @@
+{% load humanize static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INVOICE {{ invoice.invoice_number }} - {{ invoice.client_name }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: {{ accent_hex|default:"#107a57" }};
+      --paper: #ffffff;
+      --white: #ffffff;
+      --zebra: #f5f6f8;
+      --surface: #f5f6f8;
+      --ink: #111827;
+      --ink-soft: #374151;
+      --muted: #6b7280;
+      --rule: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e2e5eb;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 11.5px;
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Screen-only toolbar */
+    .print-toolbar {
+      max-width: 820px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 2px 12px rgba(17, 24, 39, 0.06);
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: none;
+      background: #eceef2;
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .toolbar-btn.is-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .toolbar-btn.is-active {
+      background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+    .page-est-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eceef2;
+      color: var(--ink-soft);
+      margin-left: 6px;
+    }
+    .page-est-pill.is-single { background: #dcfce7; color: #166534; }
+    .page-est-pill.is-multi { background: color-mix(in srgb, var(--accent) 11%, #ffffff); color: var(--accent); }
+
+    /* A4 Sheet: Formal Modern Agency (sharp edges, off-white canvas, pure white elevated blocks, zero outlines) */
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--paper);
+      box-shadow: 0 18px 48px rgba(17, 24, 39, 0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* 1. Crisp White Brand Masthead */
+    .masthead {
+      background: var(--white);
+      padding: 26px 48px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 0;
+      flex-shrink: 0;
+    }
+    .brand-monogram {
+      width: 42px;
+      height: 42px;
+      border-radius: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .brand-meta {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .inv-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .inv-tag { text-align: right; }
+    .inv-tag-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .inv-tag-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 2px;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+    .lunas-stamp {
+      border: 2px solid #166534;
+      color: #166534;
+      background: rgba(22, 101, 52, 0.05);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      padding: 4px 12px;
+      border-radius: 0;
+      transform: rotate(-4deg);
+      display: inline-block;
+    }
+
+    /* 2. Opsi 2: Formal Structured Split Strip (Neutral Flat + Left Brand Accent Bar, Sharp 0px) */
+    .band {
+      margin: 0 48px;
+      border-radius: 0;
+      background: var(--zebra);
+      border-left: 4px solid var(--accent);
+      color: var(--ink);
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .band-client { min-width: 0; }
+    .band-eyebrow {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .band-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 3px;
+      line-height: 1.25;
+    }
+    .band-sub {
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+    .band-doc {
+      min-width: 0;
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+    .band-doc strong {
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .band-amount {
+      text-align: right;
+      min-width: 0;
+    }
+    .band-amount-val {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .band-amount-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .band-amount-sub.is-paid {
+      color: #166534;
+      font-weight: 600;
+    }
+
+    /* Main Sheet Body */
+    .wrap {
+      padding: 22px 48px 30px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 3. Metadata Strip */
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .meta-val {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4. Sharp Dark-Header Zebra-Striped Line-Items Table */
+    table.ed-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 20px;
+    }
+    table.ed-table thead {
+      display: table-header-group;
+    }
+    table.ed-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table.ed-table thead th {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #374151;
+      background: #e9ecf1;
+      text-align: left;
+      padding: 10px 16px;
+      border: none;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    table.ed-table thead th.num, table.ed-table tbody td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    table.ed-table thead th.ctr, table.ed-table tbody td.ctr {
+      text-align: center;
+    }
+    table.ed-table tbody tr:nth-child(odd) { background: var(--white); }
+    table.ed-table tbody tr:nth-child(even) { background: var(--zebra); }
+    table.ed-table tbody td {
+      padding: 14px 16px;
+      vertical-align: top;
+      border: none;
+    }
+    table.ed-table thead th.spine-th {
+      width: 44px;
+      padding: 9px 4px 9px 14px;
+      text-align: center;
+    }
+    table.ed-table tbody td.spine-cell {
+      position: relative;
+      width: 44px;
+      padding: 14px 4px 14px 14px;
+      text-align: center;
+      vertical-align: top;
+    }
+    .spine-num {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+    body.fit-one-page table.ed-table tbody td.spine-cell {
+      padding: 9px 4px 9px 12px;
+    }
+    .it-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .it-list {
+      list-style: none;
+      margin: 4px 0 0;
+      padding-left: 8px;
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      line-height: 1.42;
+    }
+    .it-list li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px;
+      margin-bottom: 2px;
+      align-items: baseline;
+    }
+    .it-list li:last-child { margin-bottom: 0; }
+    .it-list li.it-lvl-0 {
+      margin-left: 0;
+      color: var(--ink);
+    }
+    .it-list li.it-lvl-1 {
+      margin-left: 16px;
+      color: var(--ink-soft);
+    }
+    .it-list li.it-lvl-2 {
+      margin-left: 34px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .it-list li.it-lvl-3 {
+      margin-left: 52px;
+      font-size: 9.8px;
+      color: var(--muted);
+    }
+    .it-subnum {
+      min-width: 24px;
+      font-size: 9.8px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .it-list li.it-lvl-0 > .it-subnum {
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .strike {
+      display: block;
+      text-decoration: line-through;
+      color: #9ca3af;
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+    .price {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* 5. Right-Aligned Totals Block (Highlight ONLY Sisa Tagihan row) */
+    .totals-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 24px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .totals-inner {
+      width: 318px;
+      background: transparent;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .t-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 16px;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .t-line strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .t-grand {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 11px 16px;
+      margin-top: 4px;
+      border-radius: 0;
+      background: var(--zebra);
+      font-variant-numeric: tabular-nums;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .t-grand span:first-child {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .t-grand span:last-child {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* 6. Subtle Tinted Borderless Payment Schedule & Bank Block */
+    .pay-block {
+      background: var(--surface);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      page-break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .pay-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .pay-grid.is-single {
+      grid-template-columns: 1fr;
+    }
+    .term-row {
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      align-items: baseline;
+    }
+    .term-row:nth-child(odd) { background: var(--white); }
+    .status-paid {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #166534;
+      white-space: nowrap;
+    }
+    .bank-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* 7. Minimalist T&C + Signature */
+    .tnc {
+      margin-bottom: 22px;
+      font-size: 10px;
+      color: var(--ink-soft);
+      line-height: 1.48;
+      orphans: 3;
+      widows: 3;
+    }
+    .tnc-head {
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 6px;
+      margin-bottom: 2px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .tnc-text {
+      padding-left: 14px;
+      margin-bottom: 2px;
+    }
+    .tnc-bullet {
+      position: relative;
+      padding-left: 26px;
+      margin-bottom: 1.5px;
+    }
+    .tnc-bullet::before {
+      content: "•";
+      position: absolute;
+      left: 15px;
+      top: 0;
+      color: var(--muted);
+    }
+    .tnc .eyebrow, .pay-block .eyebrow {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .sig-footer-keep {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-top: auto;
+    }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      padding-top: 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .sig-col { text-align: center; }
+    .sig-box {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sig-img {
+      max-height: 58px;
+      max-width: 170px;
+      object-fit: contain;
+    }
+    .sig-line {
+      display: inline-block;
+      min-width: 190px;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* 8. Full-Bleed Crisp Footer */
+    .foot {
+      background: var(--surface);
+      padding: 14px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
+    /* Fit-1-Page Compact Mode */
+    body.fit-one-page .masthead { padding: 16px 36px 12px; }
+    body.fit-one-page .band { margin: 0 36px; padding: 15px 20px; }
+    body.fit-one-page .wrap { padding: 16px 36px 16px; }
+    body.fit-one-page .meta-bar { margin-bottom: 14px; }
+    body.fit-one-page table.ed-table { margin-bottom: 12px; }
+    body.fit-one-page table.ed-table tbody td { padding: 9px 14px; }
+    body.fit-one-page .totals-row { margin-bottom: 14px; }
+    body.fit-one-page .totals-inner { padding: 11px 16px; gap: 5px; }
+    body.fit-one-page .pay-block { padding: 14px 18px; margin-bottom: 14px; }
+    body.fit-one-page .tnc { margin-bottom: 12px; font-size: 9.5px; line-height: 1.48; }
+    body.fit-one-page .sig-box { height: 46px; }
+    body.fit-one-page .sig-img { max-height: 44px; }
+    body.fit-one-page .foot { padding: 10px 36px; }
+
+    /* Optional clean break before T&C on multi-page invoices */
+    body.break-before-tnc .tnc {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    /* Print Running-Margin Frame (kills Chrome URL/date header-footer via @page margin:0 while keeping crisp margins on EVERY page!) */
+    table.print-frame {
+      width: 100%;
+      border-collapse: collapse;
+      border: none;
+    }
+    table.print-frame > thead > tr > td,
+    table.print-frame > tfoot > tr > td,
+    table.print-frame > tbody > tr > td {
+      padding: 0;
+      border: none;
+    }
+    .pf-top-gap, .pf-bot-gap { display: none; }
+
+    .ed-table-scroll {
+      width: 100%;
+    }
+    .ed-scroll-hint {
+      display: none;
+    }
+
+    @media screen and (max-width: 720px) {
+      body {
+        padding: 12px 10px 32px;
+      }
+      .print-toolbar {
+        padding: 10px 12px;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .toolbar-btn {
+        font-size: 12px;
+        padding: 7px 11px;
+      }
+      .sheet {
+        max-width: 100%;
+        border-radius: 10px;
+        overflow: visible;
+      }
+      table.print-frame,
+      table.print-frame > thead,
+      table.print-frame > tbody,
+      table.print-frame > tfoot,
+      table.print-frame > tbody > tr,
+      table.print-frame > tbody > tr > td {
+        display: block;
+        width: 100%;
+      }
+      .masthead {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 18px 16px 14px;
+        gap: 12px;
+      }
+      .inv-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .inv-tag {
+        text-align: left;
+      }
+      .band {
+        margin: 0 16px;
+        padding: 14px 16px;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .band-amount {
+        text-align: left;
+        padding-top: 8px;
+        border-top: 1px solid var(--rule);
+      }
+      .wrap {
+        padding: 16px 16px 20px;
+      }
+      .ed-scroll-hint {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .ed-table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 0 16px;
+      }
+      table.ed-table {
+        min-width: 540px;
+        margin-bottom: 4px;
+      }
+      .totals-row {
+        justify-content: stretch;
+        margin-bottom: 18px;
+      }
+      .totals-inner {
+        width: 100%;
+      }
+      .pay-block {
+        padding: 16px;
+        margin-bottom: 18px;
+      }
+      .pay-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .term-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 10px;
+        padding: 9px 10px;
+      }
+      .term-row > :nth-child(2) {
+        grid-column: 1 / -1;
+        order: 3;
+        font-size: 10.5px;
+        color: var(--ink-soft);
+      }
+      .term-row > :nth-child(3) {
+        order: 2;
+        text-align: right;
+      }
+      .sig-grid {
+        gap: 20px;
+      }
+      .sig-line {
+        min-width: 0;
+        width: 100%;
+      }
+      .foot {
+        padding: 12px 16px;
+      }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    @media print {
+      body { background: var(--paper); padding: 0; }
+      .print-toolbar { display: none !important; }
+      .sheet { box-shadow: none; max-width: none; width: 100%; overflow: visible; }
+      .pf-top-gap { display: block; height: 11mm; }
+      .pf-bot-gap { display: block; height: 12mm; }
+      .print-frame-cell { padding: 0 11mm !important; }
+      .masthead { padding: 0 0 14px; break-inside: avoid; page-break-inside: avoid; }
+      .band { margin: 0; padding: 18px 22px; break-inside: avoid; page-break-inside: avoid; }
+      .wrap { padding: 18px 0 14px; }
+      .meta-bar { break-inside: avoid; page-break-inside: avoid; }
+      .foot { padding: 10px 14px; margin-top: 12px; break-inside: avoid; page-break-inside: avoid; }
+      body.fit-one-page .pf-top-gap { height: 7mm; }
+      body.fit-one-page .pf-bot-gap { height: 7mm; }
+      body.fit-one-page .sheet {
+        zoom: var(--fit-scale, 1);
+      }
+      body.fit-one-page .masthead { padding: 0 0 10px; }
+      body.fit-one-page .band { margin: 0; padding: 14px 18px; }
+      body.fit-one-page .wrap { padding: 12px 0 10px; }
+      body.fit-one-page .foot { padding: 8px 12px; margin-top: 8px; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+      table.print-frame > tbody > tr { break-inside: auto; page-break-inside: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div style="font-size:12px;color:#374151;display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+      <strong>Invoice {{ invoice.invoice_number }}</strong>
+      {% if is_preview %}
+      <span class="page-est-pill" style="background:color-mix(in srgb, var(--accent) 12%, #ffffff);color:var(--accent);margin-left:0;">Preview Draft &middot; Belum Disimpan</span>
+      {% endif %}
+      <span id="page-est-pill" class="page-est-pill">Menghitung halaman...</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <button type="button" id="btn-mode-auto" class="toolbar-btn is-active" onclick="setPrintMode('auto')">Multi-Halaman Rapi</button>
+      <button type="button" id="btn-mode-fit1" class="toolbar-btn" onclick="setPrintMode('fit1')">Pas 1 Halaman</button>
+      <button type="button" id="btn-break-tnc" class="toolbar-btn" onclick="toggleBreakTnc()" title="Pindahkan Syarat & Ketentuan + TTD mulai bersih di Halaman 2">T&amp;C di Hal. Baru</button>
+      {% if is_preview %}
+      <button type="button" class="toolbar-btn" onclick="window.close()">Tutup Preview</button>
+      {% else %}
+      <a href="{% url 'finances:wo_invoices' %}" class="toolbar-btn">&larr; Kembali</a>
+      {% endif %}
+      <button type="button" class="toolbar-btn is-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+  </div>
+
+  <article class="sheet">
+    <table class="print-frame">
+      <thead><tr><td><div class="pf-top-gap"></div></td></tr></thead>
+      <tbody><tr><td class="print-frame-cell">
+    <!-- 1. Crisp White Brand Masthead -->
+    <header class="masthead">
+      <div class="brand">
+        {% if wo_brand.logo_url %}
+        <img src="{{ wo_brand.logo_url }}" alt="{{ wo_brand.name }}" class="brand-logo">
+        {% else %}
+        <span class="brand-monogram">{{ wo_brand.initials|default:"WO" }}</span>
+        {% endif %}
+        <div>
+          <h1 class="brand-name">{{ wo_brand.name|default:"Wedding Organizer" }}</h1>
+          <div class="brand-meta">
+            {% if wo_brand.tagline %}{{ wo_brand.tagline }}{% endif %}
+            {% if wo_brand.address %}{% if wo_brand.tagline %} &middot; {% endif %}{{ wo_brand.address }}{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="inv-right">
+        {% if invoice.is_lunas %}
+        <span class="lunas-stamp">LUNAS</span>
+        {% endif %}
+        <div class="inv-tag">
+          <div class="inv-tag-lbl">Invoice Resmi</div>
+          <div class="inv-tag-num">{{ invoice.invoice_number }}</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Opsi 2: Formal Structured Split Strip (Neutral Flat + Left Brand Accent Bar) -->
+    <section class="band">
+      <div class="band-client">
+        <div class="band-eyebrow">Ditagihkan Kepada</div>
+        <h2 class="band-name">{{ invoice.client_name }}</h2>
+        <div class="band-sub">
+          {{ invoice.event_name }}{% if invoice.event_date %} &middot; {{ invoice.event_date|date:"d F Y" }}{% endif %}{% if invoice.event_venue %}<br>{{ invoice.event_venue }}{% endif %}
+        </div>
+      </div>
+      <div class="band-doc">
+        <div class="band-eyebrow">Detail Dokumen</div>
+        <div>Terbit: <strong>{{ invoice.issue_date|date:"d M Y" }}</strong></div>
+        <div>Jatuh Tempo: <strong>{% if invoice.due_date %}{{ invoice.due_date|date:"d M Y" }}{% else %}Sesuai termin{% endif %}</strong></div>
+      </div>
+      <div class="band-amount">
+        <div class="band-eyebrow">{% if invoice.is_lunas %}Total Lunas{% else %}Sisa Tagihan{% endif %}</div>
+        <div class="band-amount-val">
+          {% if invoice.is_lunas %}Rp{{ invoice.grand_total|intcomma }}{% else %}Rp{{ invoice.remaining_balance|intcomma }}{% endif %}
+        </div>
+        {% if invoice.is_lunas %}
+        <div class="band-amount-sub is-paid">Seluruh tagihan telah diterima</div>
+        {% elif invoice.total_paid > 0 %}
+        <div class="band-amount-sub is-paid">Sudah DP Rp{{ invoice.total_paid|intcomma }}</div>
+        {% else %}
+        <div class="band-amount-sub">Dari total Rp{{ invoice.grand_total|intcomma }}</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="wrap">
+      <!-- 3. Sharp Neutral-Header Zebra-Striped Table with Hierarchical Sub-Numbering -->
+      <div class="ed-scroll-hint">Geser tabel ke samping untuk melihat Qty, Durasi, &amp; Harga &rarr;</div>
+      <div class="ed-table-scroll">
+      <table class="ed-table">
+        <thead>
+          <tr>
+            <th class="spine-th">No</th>
+            <th style="padding-left:8px;">Deskripsi &amp; Rincian Layanan</th>
+            {% if has_qty_or_dur %}
+            <th class="ctr" style="width:74px;">Qty</th>
+            <th class="ctr" style="width:74px;">Durasi</th>
+            {% endif %}
+            <th class="num" style="width:165px;">Harga</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in invoice.items.all %}
+          <tr>
+            <td class="spine-cell">
+              <span class="spine-num">{{ forloop.counter }}</span>
+            </td>
+            <td style="padding-left:8px;">
+              <div class="it-title">{{ item.title }}</div>
+              {% if item.structured_lines %}
+              <ul class="it-list">
+                {% for entry in item.structured_lines %}
+                <li class="it-lvl-{{ entry.level }}">
+                  <span class="it-subnum">{{ forloop.parentloop.counter }}.{{ entry.rel_num }}</span>
+                  <span>{{ entry.text }}</span>
+                </li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+            </td>
+            {% if has_qty_or_dur %}
+            <td class="ctr" style="color:var(--muted);">{{ item.qty_label|default:"-" }}</td>
+            <td class="ctr" style="color:var(--muted);">{{ item.duration_label|default:"-" }}</td>
+            {% endif %}
+            <td class="num">
+              {% if invoice.pricing_mode == 'itemized' %}
+                {% if item.has_strike_price %}
+                <span class="strike">Rp{{ item.original_price|intcomma }}</span>
+                {% endif %}
+                <span class="price">Rp{{ item.price|intcomma }}</span>
+              {% else %}
+                {% if forloop.last %}
+                <span class="price">Rp{{ invoice.bundled_total|intcomma }}</span>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+
+      <!-- 5. Pure White Right-Aligned Totals -->
+      <div class="totals-row">
+        <div class="totals-inner">
+          {% if invoice.discount_amount > 0 %}
+          <div class="t-line">
+            <span>Subtotal</span>
+            <strong>Rp{{ invoice.subtotal|intcomma }}</strong>
+          </div>
+          <div class="t-line">
+            <span>{{ invoice.discount_label }}</span>
+            <strong style="color:#b91c1c;">-Rp{{ invoice.discount_amount|intcomma }}</strong>
+          </div>
+          {% endif %}
+          {% if invoice.total_paid > 0 %}
+          <div class="t-line">
+            <span>Total Tagihan</span>
+            <strong>Rp{{ invoice.grand_total|intcomma }}</strong>
+          </div>
+          <div class="t-line">
+            <span>Sudah Diterima (DP)</span>
+            <strong style="color:#166534;">-Rp{{ invoice.total_paid|intcomma }}</strong>
+          </div>
+          <div class="t-grand">
+            <span>Sisa Tagihan</span>
+            <span>Rp{{ invoice.remaining_balance|intcomma }}</span>
+          </div>
+          {% else %}
+          <div class="t-grand">
+            <span>Total Tagihan</span>
+            <span>Rp{{ invoice.grand_total|intcomma }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 6. Pure White Borderless Payment Terms & Bank Details -->
+      {% if invoice.payment_terms.all or invoice.bank_info_text %}
+      <section class="pay-block">
+        <div class="pay-grid {% if not invoice.payment_terms.all or not invoice.bank_info_text %}is-single{% endif %}">
+          {% if invoice.payment_terms.all %}
+          <div>
+            <div class="eyebrow" style="color:var(--accent);margin-bottom:8px;">Jadwal &amp; Riwayat Termin</div>
+            {% for term in invoice.payment_terms.all %}
+            <div class="term-row">
+              <strong>{{ term.label }}</strong>
+              <div>
+                <span>{{ term.status_note|default:"-" }}</span>
+                {% if term.is_paid %}<div class="status-paid">Diterima</div>{% endif %}
+              </div>
+              <strong style="color:{% if term.is_paid %}#166534{% else %}var(--ink){% endif %};white-space:nowrap;">
+                {% if term.amount > 0 %}Rp{{ term.amount|intcomma }}{% else %}-{% endif %}
+              </strong>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if invoice.bank_info_text %}
+          <div>
+            <div class="eyebrow" style="color:var(--accent);margin-bottom:8px;">Informasi Transfer</div>
+            <div class="bank-name">{{ invoice.bank_info_text }}</div>
+            {% if wo_brand.contact %}
+            <div class="brand-meta" style="margin-top:8px;">Konfirmasi transfer: {{ wo_brand.contact }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- 7. Quiet Formal T&C + Signature -->
+      {% if tnc_entries %}
+      <section class="tnc">
+        <div class="eyebrow" style="margin-bottom:6px;">Syarat &amp; Ketentuan</div>
+        {% for entry in tnc_entries %}
+          {% if entry.kind == 'spacer' %}
+          <div style="height:4px;"></div>
+          {% elif entry.kind == 'heading' %}
+          <div class="tnc-head">{{ entry.text }}</div>
+          {% elif entry.kind == 'bullet' %}
+          <div class="tnc-bullet">{{ entry.text }}</div>
+          {% else %}
+          <div class="tnc-text">{{ entry.text }}</div>
+          {% endif %}
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if invoice.notes %}
+      <p style="font-size:10px;color:var(--muted);margin:0 0 12px;">{{ invoice.notes }}</p>
+      {% endif %}
+
+      <div class="sig-footer-keep">
+        <div class="sig-grid">
+          <div class="sig-col">
+            <div class="eyebrow" style="margin-bottom:2px;">Dibuat Oleh,</div>
+            <div class="sig-box">
+              {% if wo_brand.signature_url %}
+              <img src="{{ wo_brand.signature_url }}" alt="TTD" class="sig-img">
+              {% endif %}
+            </div>
+            <div class="sig-line">{{ invoice.signer_name|default:wo_brand.name|default:"Tim WO" }}</div>
+          </div>
+          <div class="sig-col">
+            <div class="eyebrow" style="margin-bottom:2px;">Disetujui Oleh,</div>
+            <div class="sig-box"></div>
+            <div class="sig-line">{{ invoice.client_name }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Full-Bleed Crisp Footer -->
+    <footer class="foot">
+      <div>
+        <strong style="color:var(--ink);">{{ wo_brand.name|default:"Wedding Organizer" }}</strong>
+        {% if wo_brand.instagram %} &middot; {{ wo_brand.instagram }}{% endif %}
+        {% if wo_brand.contact %} &middot; {{ wo_brand.contact }}{% endif %}
+        {% if wo_brand.email %} &middot; {{ wo_brand.email }}{% endif %}
+      </div>
+      <div>
+        {% if not wo_brand.hide_rangkai_branding %}Rangkai.click &middot; {% endif %}{{ printed_at|date:"d M Y, H:i" }} WIB
+      </div>
+    </footer>
+      </td></tr></tbody>
+      <tfoot><tr><td><div class="pf-bot-gap"></div></td></tr></tfoot>
+    </table>
+  </article>
+
+  <script>
+    (function() {
+      const A4_CONTENT_PX = 1018; // Printable A4 height at 96dpi minus @page margins
+      let currentMode = 'auto';
+
+      function refreshEstimate() {
+        const sheet = document.querySelector('.sheet');
+        const pill = document.getElementById('page-est-pill');
+        if (!sheet || !pill) return;
+
+        if (currentMode === 'fit1') {
+          sheet.style.removeProperty('--fit-scale');
+          const h = sheet.scrollHeight;
+          const scale = h > A4_CONTENT_PX ? Math.max(0.66, Math.min(1, (A4_CONTENT_PX - 12) / h)) : 1;
+          document.documentElement.style.setProperty('--fit-scale', scale.toFixed(3));
+          pill.className = 'page-est-pill is-single';
+          pill.textContent = scale < 0.99 ? 'Pas 1 halaman A4 (skala ' + Math.round(scale * 100) + '%)' : 'Pas 1 halaman A4';
+          return;
+        }
+
+        document.documentElement.style.removeProperty('--fit-scale');
+        const h = sheet.scrollHeight;
+        const estPages = document.body.classList.contains('break-before-tnc')
+          ? Math.max(2, Math.ceil(h / A4_CONTENT_PX))
+          : Math.max(1, Math.ceil(h / A4_CONTENT_PX));
+        if (estPages === 1) {
+          pill.className = 'page-est-pill is-single';
+          pill.textContent = 'Pas 1 halaman A4';
+        } else {
+          pill.className = 'page-est-pill is-multi';
+          pill.textContent = 'Estimasi ' + estPages + ' halaman A4 · klik Pas 1 Halaman jika mau diringkas';
+        }
+      }
+
+      window.setPrintMode = function(mode) {
+        currentMode = mode;
+        document.body.classList.toggle('fit-one-page', mode === 'fit1');
+        if (mode === 'fit1') {
+          document.body.classList.remove('break-before-tnc');
+          document.getElementById('btn-break-tnc')?.classList.remove('is-active');
+        }
+        document.getElementById('btn-mode-auto')?.classList.toggle('is-active', mode === 'auto');
+        document.getElementById('btn-mode-fit1')?.classList.toggle('is-active', mode === 'fit1');
+        requestAnimationFrame(refreshEstimate);
+      };
+
+      window.toggleBreakTnc = function() {
+        if (currentMode === 'fit1') {
+          window.setPrintMode('auto');
+        }
+        const on = document.body.classList.toggle('break-before-tnc');
+        document.getElementById('btn-break-tnc')?.classList.toggle('is-active', on);
+        requestAnimationFrame(refreshEstimate);
+      };
+
+      window.addEventListener('load', refreshEstimate);
+      window.addEventListener('beforeprint', refreshEstimate);
+      setTimeout(refreshEstimate, 150);
+    })();
+  </script>
+</body>
+</html>

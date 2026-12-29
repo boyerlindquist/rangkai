@@ -52,7 +52,7 @@
   <section class="dex-list-card" aria-label="Daftar hasil pencarian vendor">
     <div class="dex-list-meta">
       <div>
-        Menampilkan <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+        Menampilkan <strong>{{ page_obj.start_index }} - {{ page_obj.end_index }}</strong>
         dari <strong>{{ total_matches|intcomma }}</strong> vendor
         {% if hide_wo %}
         <span style="margin-left:6px;color:var(--primary);font-weight:600;">&middot; Filter Katalog Agency</span>
@@ -80,11 +80,15 @@
             <span class="dex-crumb-sep">&middot;</span>
             <span class="dex-crumb-sub">{{ dv.subsegment }}</span>
             {% endif %}
+            {% if dv.submission_status == 'pending' %}
+            <span style="margin-left:6px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb, var(--primary) 12%, var(--card));color:var(--primary);font-size:0.72rem;font-weight:700;">Menunggu Kurasi</span>
+            {% endif %}
           </div>
 
           {% if dv.rating %}
           <span class="dex-rating-pill" title="Rating Google Maps">
-            ★ {{ dv.rating|floatformat:1 }}{% if dv.review_count %} <small>({{ dv.review_count|intcomma }})</small>{% endif %}
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span>{{ dv.rating|floatformat:1 }}</span>{% if dv.review_count %} <small>({{ dv.review_count|intcomma }})</small>{% endif %}
           </span>
           {% elif dv.followers_label %}
           <span class="dex-crumb-sub">{{ dv.followers_label }}</span>
@@ -135,27 +139,32 @@
               <span>@{{ dv.instagram_handle|truncatechars:22 }}</span>
             </a>
             {% endif %}
+          </div>
 
+          <div class="dex-row-actions">
             <button type="button"
                     class="dex-mobile-map-btn"
                     @click.stop="selectVendor({{ dv.pk }}, true)">
               <i data-lucide="map" style="width:13px;height:13px;"></i>
               <span>Peta &amp; Detail</span>
             </button>
-          </div>
 
-          <button type="button"
-                  class="dex-shortlist-btn"
-                  :class="{ 'is-added': isShortlisted({{ dv.pk }}) }"
-                  :disabled="isShortlisted({{ dv.pk }}) || !!pendingIds[{{ dv.pk }}]"
-                  @click.stop="addToShortlist(vendors.find(v => v.id === {{ dv.pk }}))">
-            <template x-if="isShortlisted({{ dv.pk }})">
-              <span style="display:inline-flex;align-items:center;gap:4px;">✓ Di Shortlist</span>
-            </template>
-            <template x-if="!isShortlisted({{ dv.pk }})">
-              <span style="display:inline-flex;align-items:center;gap:4px;" x-text="pendingIds[{{ dv.pk }}] ? 'Menyimpan...' : '+ Shortlist'">+ Shortlist</span>
-            </template>
-          </button>
+            <button type="button"
+                    class="dex-shortlist-btn"
+                    :class="{ 'is-added': isShortlisted({{ dv.pk }}) }"
+                    :disabled="isShortlisted({{ dv.pk }}) || !!pendingIds[{{ dv.pk }}]"
+                    @click.stop="addToShortlist(vendors.find(v => v.id === {{ dv.pk }}))">
+              <template x-if="isShortlisted({{ dv.pk }})">
+                <span style="display:inline-flex;align-items:center;gap:4px;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Di Shortlist</span>
+                </span>
+              </template>
+              <template x-if="!isShortlisted({{ dv.pk }})">
+                <span style="display:inline-flex;align-items:center;gap:4px;" x-text="pendingIds[{{ dv.pk }}] ? 'Menyimpan...' : '+ Shortlist'">+ Shortlist</span>
+              </template>
+            </button>
+          </div>
         </div>
       </article>
       {% endfor %}
@@ -217,7 +226,9 @@
           <div class="dex-map-controls" aria-label="Kontrol zoom peta">
             <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('desktop', 1)" title="Perbesar" aria-label="Perbesar peta">+</button>
             <button type="button" class="dex-map-ctrl-btn" @click="zoomMap('desktop', -1)" title="Perkecil" aria-label="Perkecil peta">&minus;</button>
-            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('desktop')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">⌖</button>
+            <button type="button" class="dex-map-ctrl-btn" @click="recenterMap('desktop')" title="Pusatkan lokasi" aria-label="Pusatkan lokasi">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+            </button>
           </div>
         </div>
 
@@ -229,13 +240,17 @@
               <span class="dex-pill-city" x-text="activeVendor.city_name"></span>
               <span class="dex-pill-cat" x-text="activeVendor.category_label"></span>
               <span class="dex-pill-sub" x-show="activeVendor.subsegment" x-text="activeVendor.subsegment"></span>
-              <span class="dex-pill-sub" x-show="activeVendor.has_coordinates">● Pin Maps Akurat</span>
+              <span class="dex-pill-sub" x-show="activeVendor.has_coordinates" style="gap:4px;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span>Pin Maps Akurat</span>
+              </span>
             </div>
           </div>
 
           <div class="dex-preview-stat-row" x-show="activeVendor.rating || activeVendor.followers_label">
             <span class="dex-rating-pill" x-show="activeVendor.rating">
-              ★ <span x-text="activeVendor.rating"></span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <span x-text="activeVendor.rating"></span>
               <small x-show="activeVendor.review_count > 0" x-text="'(' + formatReviews(activeVendor.review_count) + ' ulasan Google Maps)'"></small>
             </span>
             <span style="font-size:0.78rem;font-weight:600;color:var(--muted-foreground);"

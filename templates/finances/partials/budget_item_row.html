@@ -4,12 +4,19 @@
     x-show="!payerFilter || payerFilter === '{{ item.get_payer_display }}'"
     style="transition: background-color 0.4s ease, outline 0.4s ease;">
   <td style="padding-left: 20px;">
-    <strong style="font-weight: 600; color: var(--foreground);">{{ item.name }}</strong>
+    <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+      <strong style="font-weight: 600; color: var(--foreground);">{{ item.name }}</strong>
+      {% if item.is_private_to_couple %}
+      <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600;" title="Disembunyikan dari WO Manager">
+        <i data-lucide="lock" style="width: 10px; height: 10px;"></i> Privat dari WO
+      </span>
+      {% endif %}
+    </div>
     {% if item.notes %}
     <div style="font-size: 0.78rem; color: var(--muted-foreground); margin-top: 2px;">{{ item.notes }}</div>
     {% endif %}
   </td>
-  <td style="color: var(--muted-foreground);">{{ item.vendor_name|default:"—" }}</td>
+  <td style="color: var(--muted-foreground);">{{ item.vendor_name|default:"-" }}</td>
   <td class="num tabular-nums" style="white-space: nowrap;">Rp {{ item.actual_cost|intcomma }}</td>
   <td class="num tabular-nums" style="white-space: nowrap;">
     <span style="{% if item.paid_amount >= item.actual_cost and item.actual_cost > 0 %}color: var(--primary); font-weight: 600;{% endif %}">
@@ -26,8 +33,8 @@
              paramName: 'payment_status',
              options: [
                { value: 'unpaid', label: 'Belum Dibayar', pillClass: 'status-danger', dot: 'var(--destructive)' },
-               { value: 'dp_paid', label: 'DP Dibayar', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'partial', label: 'Sebagian Dibayar', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
+               { value: 'dp_paid', label: 'DP Dibayar', pillClass: 'status-done', dot: 'var(--primary)' },
+               { value: 'partial', label: 'Sebagian Dibayar', pillClass: 'status-done', dot: 'var(--primary)' },
                { value: 'settled', label: 'Lunas', pillClass: 'status-done', dot: 'var(--primary)' }
              ]
            })"
@@ -73,7 +80,7 @@
     </form>
   </td>
   <td style="white-space: nowrap; {% if item.is_overdue %}color: var(--destructive);{% else %}color: var(--muted-foreground);{% endif %}">
-    {{ item.due_date|default:"—" }}
+    {{ item.due_date|default:"-" }}
     {% if item.is_overdue %}<span style="font-size: 0.75rem; font-weight: 600;"> · Lewat Jadwal</span>{% endif %}
   </td>
   <td style="white-space: nowrap;">
@@ -141,6 +148,23 @@
         aria-label="Lunaskan item {{ item.name }}"
       >
         <i data-lucide="check-check"></i>
+      </button>
+      {% endif %}
+      {% if not is_wo_manager %}
+      <button
+        type="button"
+        data-slot="button"
+        data-variant="ghost"
+        data-size="icon-sm"
+        hx-post="{% url 'finances:toggle_privacy' item.pk %}"
+        hx-target=".main-content"
+        hx-select=".main-content"
+        hx-swap="outerHTML show:none"
+        style="color: {% if item.is_private_to_couple %}var(--primary){% else %}var(--muted-foreground){% endif %};"
+        title="{% if item.is_private_to_couple %}Privat dari WO (klik untuk tampilkan ke WO){% else %}Tampil di WO (klik untuk sembunyikan dari WO){% endif %}"
+        aria-label="Ubah privasi item {{ item.name }}"
+      >
+        <i data-lucide="{% if item.is_private_to_couple %}lock{% else %}unlock{% endif %}"></i>
       </button>
       {% endif %}
       <button

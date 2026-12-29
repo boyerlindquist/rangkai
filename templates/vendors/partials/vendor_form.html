@@ -2,7 +2,9 @@
      x-data="vendorSheetForm({
        status: '{{ form.status.value|default:'shortlist'|escapejs }}',
        price: '{{ form.price_estimate.value|default_if_none:''|escapejs }}',
+       priceMax: '{{ form.price_max.value|default_if_none:''|escapejs }}',
        photoPreview: '{% if is_edit and vendor.has_photo %}{{ vendor.photo_url|escapejs }}{% endif %}',
+       existingPricelistCount: {% if is_edit %}{{ vendor.pricelist_images.count }}{% else %}0{% endif %},
        scores: {
          price: {{ form.score_price.value|default:3 }},
          quality: {{ form.score_quality.value|default:3 }},
@@ -44,14 +46,8 @@
   <form class="vs-form"
         method="post"
         enctype="multipart/form-data"
-        hx-encoding="multipart/form-data"
-        action="{% if is_edit %}{% url 'vendors:update' vendor.pk %}{% else %}{% url 'vendors:add' %}{% endif %}"
-        hx-post="{% if is_edit %}{% url 'vendors:update' vendor.pk %}{% else %}{% url 'vendors:add' %}{% endif %}"
-        hx-target=".main-content"
-        hx-select=".main-content"
-        hx-swap="outerHTML show:none"
-        hx-disinherit="hx-select hx-target hx-swap"
-        hx-disabled-elt="button[type='submit']">
+        hx-boost="false"
+        action="{% if is_edit %}{% url 'vendors:update' vendor.pk %}{% else %}{% url 'vendors:add' %}{% endif %}">
     {% csrf_token %}
     {{ form.weight_price.as_hidden }}
     {{ form.weight_quality.as_hidden }}
@@ -151,7 +147,11 @@
                       class="vs-input vs-select{% if form.category.errors %} is-invalid{% endif %}"
                       required>
                 {% for val, label in form.fields.category.choices %}
+                {% if val == '' %}
+                <option value="" disabled {% if not form.category.value %}selected{% endif %}>Pilih kategori vendor...</option>
+                {% else %}
                 <option value="{{ val }}" {% if form.category.value == val %}selected{% endif %}>{{ label }}</option>
+                {% endif %}
                 {% endfor %}
               </select>
               <svg class="vs-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -165,24 +165,109 @@
 
           <div class="vs-field">
             <label class="vs-label" for="{{ form.price_estimate.id_for_label }}{% if is_edit %}_edit{% endif %}">
-              Estimasi Harga
+              Harga Mulai / Fix
             </label>
             <div class="vs-input-group{% if form.price_estimate.errors %} is-invalid{% endif %}">
               <span class="vs-input-prefix font-mono">Rp</span>
-              <input type="number"
+              <input type="hidden" name="price_estimate" :value="price || 0">
+              <input type="text"
                      id="{{ form.price_estimate.id_for_label }}{% if is_edit %}_edit{% endif %}"
-                     name="price_estimate"
-                     x-model="price"
-                     min="0"
-                     step="1000"
                      inputmode="numeric"
+                     :value="formatNum(price)"
+                     @input="price = parseDigits($event.target.value); $event.target.value = formatNum(price)"
                      class="vs-input-bare font-mono tabular-nums"
                      placeholder="0">
             </div>
-            <p class="vs-hint tabular-nums" x-text="formattedPrice"></p>
             {% if form.price_estimate.errors %}
             <p class="vs-error">{% for err in form.price_estimate.errors %}{{ err }}{% endfor %}</p>
             {% endif %}
+          </div>
+        </div>
+
+        <div class="vs-field">
+          <label class="vs-label" for="{{ form.price_max.id_for_label }}{% if is_edit %}_edit{% endif %}">
+            Harga Maksimal / Range <span style="font-weight:400;color:var(--muted-foreground);">(opsional, kosongkan jika harga fix)</span>
+          </label>
+          <div class="vs-input-group{% if form.price_max.errors %} is-invalid{% endif %}">
+            <span class="vs-input-prefix font-mono">Rp</span>
+            <input type="hidden" name="price_max" :value="priceMax || ''">
+            <input type="text"
+                   id="{{ form.price_max.id_for_label }}{% if is_edit %}_edit{% endif %}"
+                   inputmode="numeric"
+                   :value="formatNum(priceMax)"
+                   @input="priceMax = parseDigits($event.target.value); $event.target.value = formatNum(priceMax)"
+                   class="vs-input-bare font-mono tabular-nums"
+                   placeholder="Misal: 65.000.000 (opsional)">
+          </div>
+          <p class="vs-hint tabular-nums" x-text="formattedPrice"></p>
+          {% if form.price_max.errors %}
+          <p class="vs-error">{% for err in form.price_max.errors %}{{ err }}{% endfor %}</p>
+          {% endif %}
+        </div>
+
+        <!-- Foto Pricelist / Brosur Vendor (Maks. 5 Gambar) -->
+        <div class="vs-field">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <label class="vs-label" style="margin:0;">
+              Foto Pricelist / Brosur <span style="font-weight:400;color:var(--muted-foreground);">(maks. 5 gambar)</span>
+            </label>
+            <span style="font-size:0.78rem;color:var(--muted-foreground);" class="tabular-nums" x-text="remainingPricelistSlots + ' slot tersisa'"></span>
+          </div>
+
+          {% if is_edit and vendor.pricelist_images.all %}
+          <div style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:8px;margin-bottom:10px;">
+            {% for pl in vendor.pricelist_images.all %}
+            <div style="position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--muted);"
+                 :style="markedDeletePricelist.includes({{ pl.pk }}) ? 'opacity:0.35;filter:grayscale(1);' : ''">
+              <img src="{{ pl.image_url }}" alt="{{ pl.caption|default:'Pricelist' }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+              <button type="button"
+                      @click="toggleDeletePricelist({{ pl.pk }})"
+                      style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:999px;border:none;background:rgba(15,23,42,0.78);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;"
+                      :title="markedDeletePricelist.includes({{ pl.pk }}) ? 'Batalkan hapus' : 'Tandai hapus pricelist'"
+                      :aria-label="markedDeletePricelist.includes({{ pl.pk }}) ? 'Batalkan hapus pricelist' : 'Tandai hapus pricelist'">
+                <svg x-show="markedDeletePricelist.includes({{ pl.pk }})" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                <svg x-show="!markedDeletePricelist.includes({{ pl.pk }})" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+              <template x-if="markedDeletePricelist.includes({{ pl.pk }})">
+                <input type="hidden" name="delete_pricelist_ids" value="{{ pl.pk }}">
+              </template>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div style="border:1.5px dashed var(--border);border-radius:12px;padding:12px;background:var(--background);text-align:center;">
+            <input type="file"
+                   x-ref="pricelistInput"
+                   name="pricelist_files"
+                   accept="image/png,image/jpeg,image/webp"
+                   multiple
+                   style="display:none;"
+                   @change="onPricelistPick($event)">
+            <button type="button"
+                    data-slot="button" data-variant="outline" data-size="sm"
+                    :disabled="remainingPricelistSlots <= 0"
+                    @click="$refs.pricelistInput.click()">
+              <i data-lucide="images"></i>
+              <span x-text="pricelistPreviews.length ? ('Pilih Ulang (' + pricelistPreviews.length + ' file baru)') : 'Upload Gambar Pricelist (Maks. 5)'"></span>
+            </button>
+            <div style="font-size:0.78rem;color:var(--muted-foreground);margin-top:6px;">
+              Bisa pilih beberapa gambar sekaligus. Pengantin bisa klik gambar untuk zoom &amp; slide penuh.
+            </div>
+            <div x-show="pricelistPreviews.length > 0" style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:6px;margin-top:10px;">
+              <template x-for="(src, idx) in pricelistPreviews" :key="idx">
+                <div style="position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--muted);">
+                  <img :src="src" alt="Preview pricelist" style="width:100%;height:100%;object-fit:cover;display:block;">
+                  <button type="button"
+                          @click="removeNewPricelist(idx)"
+                          style="position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:999px;border:none;background:rgba(15,23,42,0.78);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;"
+                          title="Hapus file ini"
+                          aria-label="Hapus file ini">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
+              </template>
+            </div>
           </div>
         </div>
 

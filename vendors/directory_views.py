@@ -152,9 +152,25 @@ def is_wo_client_workspace(request):
     return WeddingMembership.objects.filter(wedding=wedding, role='wo_manager').exists()
 
 
+def _visible_directory_qs(request=None):
+    """
+    Hybrid instant-use directory queryset:
+    - Public/guests see only approved active listings.
+    - Logged-in contributors immediately see their own pending submissions (so WO can use them right away)
+      while other users only see approved listings. Contributor identity is never exposed publicly.
+    """
+    base = DirectoryVendor.objects.filter(is_active=True)
+    if request is not None and getattr(request, 'user', None) and request.user.is_authenticated:
+        return base.filter(
+            Q(submission_status='approved')
+            | Q(submission_status='pending', submitted_by=request.user)
+        )
+    return base.filter(submission_status='approved')
+
+
 def _get_available_cities():
     rows = (
-        DirectoryVendor.objects.filter(is_active=True)
+        DirectoryVendor.objects.filter(is_active=True, submission_status='approved')
         .values('city_slug', 'city_name')
         .annotate(
             total=Count('id'),
@@ -235,6 +251,7 @@ def _serialize_directory_vendor(dv, shortlisted_ids):
         'maps_embed_url': dv.maps_embed_url,
         'maps_open_url': dv.maps_open_url,
         'is_shortlisted': dv.pk in shortlisted_ids,
+        'is_pending': dv.submission_status == 'pending',
         'shortlist_url': reverse('vendors:directory_shortlist', kwargs={'pk': dv.pk}),
     }
 
@@ -258,7 +275,7 @@ def directory_explore(request):
     wa_only = request.GET.get('wa') in ('1', 'true', 'on')
     page_num = request.GET.get('page', '1')
 
-    base_qs = DirectoryVendor.objects.filter(is_active=True)
+    base_qs = _visible_directory_qs(request)
     if hide_wo:
         base_qs = base_qs.exclude(category='wo_package')
         if category == 'wo_package':
@@ -349,7 +366,7 @@ def directory_picker(request):
     subsegment = (request.GET.get('subsegment') or '').strip()
     page_num = request.GET.get('page', '1')
 
-    qs = DirectoryVendor.objects.filter(is_active=True)
+    qs = _visible_directory_qs(request)
     if hide_wo:
         qs = qs.exclude(category='wo_package')
         if category == 'wo_package':
@@ -403,7 +420,7 @@ def shortlist_directory_vendor(request, pk):
     wedding = request.wedding
     hide_wo = is_wo_client_workspace(request)
 
-    dv = get_object_or_404(DirectoryVendor, pk=pk, is_active=True)
+    dv = get_object_or_404(_visible_directory_qs(request), pk=pk)
     if hide_wo and dv.category == 'wo_package':
         raise Http404('Kategori tidak tersedia untuk workspace ini.')
 
@@ -511,7 +528,7 @@ def public_directory_home(request):
     search_results = None
     search_total_count = 0
     if q:
-        qs = _apply_directory_filters(DirectoryVendor.objects.filter(is_active=True), q=q)
+        qs = _apply_directory_filters(DirectoryVendor.objects.filter(is_active=True, submission_status='approved'), q=q)
         search_total_count = qs.count()
         if is_teaser_locked:
             paginator = Paginator(list(qs[:PUBLIC_TEASER_LIMIT]), PUBLIC_TEASER_LIMIT)
@@ -521,7 +538,7 @@ def public_directory_home(request):
             search_results = paginator.get_page(request.GET.get('page', '1'))
 
     featured_venues = list(
-        DirectoryVendor.objects.filter(is_active=True, category='venue', is_featured=True)
+        DirectoryVendor.objects.filter(is_active=True, submission_status='approved', category='venue', is_featured=True)
         .order_by('-rating', '-review_count')[:6 if is_teaser_locked else 12]
     )
 
@@ -551,7 +568,7 @@ def public_directory_home(request):
 def public_directory_listing(request, city_slug, category_slug=''):
     """Public SEO City & City+Category Directory pages."""
     city_slug = city_slug.lower().strip()
-    base_city_qs = DirectoryVendor.objects.filter(is_active=True, city_slug=city_slug)
+    base_city_qs = DirectoryVendor.objects.filter(is_active=True, submission_status='approved', city_slug=city_slug)
     if not base_city_qs.exists():
         raise Http404('Kota belum tersedia di direktori.')
 
@@ -704,6 +721,132 @@ def public_directory_claim(request):
     return redirect('public_directory_home')
 
 
+@login_required
+@owner_required
+@require_POST
+def contribute_directory_vendor(request):
+    """
+    Allow WO / Couple to anonymously contribute a missing vendor to the directory.
+    - Immediately visible to the submitting user (submission_status='pending') so they can
+      use & shortlist it right away.
+    - Enters Platform Admin 'Kurasi Vendor' queue before becoming visible globally.
+    """
+    import re
+    from django.utils.text import slugify
+
+    name = (request.POST.get('name') or '').strip()[:255]
+    raw_city = (request.POST.get('city_slug') or '').strip().lower()
+    custom_city = (request.POST.get('custom_city') or '').strip()[:80]
+    category = (request.POST.get('category') or 'venue').strip()
+    subsegment = (request.POST.get('subsegment') or '').strip()[:120]
+    phone = (request.POST.get('phone') or '').strip()[:40]
+    ig_raw = (request.POST.get('instagram_handle') or '').strip().lstrip('@').replace('https://instagram.com/', '').replace('https://www.instagram.com/', '').strip('/')[:120]
+    address = (request.POST.get('address') or '').strip()[:300]
+    description = (request.POST.get('description') or '').strip()[:1000]
+    also_shortlist = request.POST.get('also_shortlist') in ('1', 'true', 'on', 'yes')
+
+    lat_val = None
+    lng_val = None
+    raw_lat = (request.POST.get('latitude') or '').strip()
+    raw_lng = (request.POST.get('longitude') or '').strip()
+    if raw_lat and raw_lng:
+        try:
+            parsed_lat = float(raw_lat)
+            parsed_lng = float(raw_lng)
+            if -90.0 <= parsed_lat <= 90.0 and -180.0 <= parsed_lng <= 180.0:
+                lat_val = round(parsed_lat, 6)
+                lng_val = round(parsed_lng, 6)
+        except (ValueError, TypeError):
+            pass
+
+    if not name:
+        messages.error(request, 'Nama vendor wajib diisi.')
+        return redirect('vendors:directory_explore')
+
+    valid_cats = dict(DirectoryVendor.CATEGORY_CHOICES)
+    if category not in valid_cats:
+        category = 'venue'
+
+    if raw_city == '__custom__' and custom_city:
+        city_name = custom_city
+        city_slug = slugify(custom_city)[:40] or 'lainnya'
+    elif raw_city in CITY_META:
+        city_slug = raw_city
+        city_name = CITY_META[raw_city]['name']
+    else:
+        city_slug = slugify(raw_city or custom_city or 'jakarta')[:40] or 'jakarta'
+        city_name = (CITY_META.get(city_slug, {}).get('name') or custom_city or raw_city or 'Jakarta').title()
+
+    digits = re.sub(r'\D', '', phone)
+    if digits.startswith('0'):
+        wa_digits = '62' + digits[1:]
+    elif digits.startswith('62'):
+        wa_digits = digits
+    elif digits.startswith('8'):
+        wa_digits = '62' + digits
+    else:
+        wa_digits = digits
+
+    ig_url = f'https://www.instagram.com/{ig_raw}/' if ig_raw else ''
+
+    # Auto-approve if submitted by Platform Admin
+    is_admin = bool(getattr(request, 'is_platform_admin', False))
+    dv = DirectoryVendor.objects.create(
+        name=name,
+        city_slug=city_slug,
+        city_name=city_name,
+        category=category,
+        subsegment=subsegment,
+        phone=phone,
+        wa_digits=wa_digits[:30],
+        instagram_handle=ig_raw,
+        instagram_url=ig_url[:255],
+        address=address,
+        description=description,
+        latitude=lat_val,
+        longitude=lng_val,
+        is_active=True,
+        submission_status='approved' if is_admin else 'pending',
+        submitted_by=request.user,
+        is_community_contributed=True,
+    )
+
+    if also_shortlist and getattr(request, 'wedding', None):
+        cfg = _get_workspace_weights(request.wedding)
+        notes_parts = [p for p in [subsegment, f'Alamat: {address}' if address else '', description] if p]
+        VendorCandidate.objects.create(
+            wedding=request.wedding,
+            directory_vendor=dv,
+            name=dv.name[:200],
+            category=dv.candidate_category,
+            contact_pic=(f'@{dv.instagram_handle}' if dv.instagram_handle else '')[:200],
+            phone=(dv.phone or '')[:20],
+            price_estimate=0,
+            offer_link=(dv.instagram_url or '')[:200],
+            status='shortlist',
+            score_price=3,
+            score_quality=3,
+            score_facility=3,
+            score_reputation=3,
+            weight_price=cfg.weight_price,
+            weight_quality=cfg.weight_quality,
+            weight_facility=cfg.weight_facility,
+            weight_reputation=cfg.weight_reputation,
+            notes='\n'.join(notes_parts),
+        )
+        messages.success(
+            request,
+            f'Vendor "{dv.name}" berhasil ditambahkan & langsung masuk Shortlist Evaluasi Vendor! Data juga telah masuk antrean kurasi direktori secara anonim.',
+        )
+    else:
+        messages.success(
+            request,
+            f'Terima kasih! Vendor "{dv.name}" sudah bisa langsung kamu pakai sekarang, dan sedang menunggu kurasi untuk tampil secara global (anonim).',
+        )
+
+    return redirect(f"{reverse('vendors:directory_explore')}?q={dv.name}")
+
+
 def sitemap_xml(request):
     """Dynamic XML Sitemap for Google indexing of landing + all public directory city/category URLs."""
     scheme = 'https' if not request.get_host().startswith(('127.0.0.1', 'localhost')) else request.scheme
@@ -717,7 +860,7 @@ def sitemap_xml(request):
     for c in cities:
         urls.append((f"{base}/direktori/{c['slug']}/", '0.8', 'weekly'))
         present_cats = (
-            DirectoryVendor.objects.filter(is_active=True, city_slug=c['slug'])
+            DirectoryVendor.objects.filter(is_active=True, submission_status='approved', city_slug=c['slug'])
             .order_by()
             .values_list('category', flat=True)
             .distinct()

@@ -421,7 +421,7 @@
                 {% if phase_data.is_current %}
                   <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Aktif</span>
                 {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-                  <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
+                  <span data-slot="badge" data-variant="destructive" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">{{ phase_data.overdue_count }} Tertunda</span>
                 {% elif phase_data.progress == 100 and phase_data.total > 0 %}
                   <span data-slot="badge" data-variant="emerald" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Tuntas</span>
                 {% else %}
@@ -509,7 +509,7 @@
                   {% if phase_data.is_current %}
                     <span data-slot="badge" data-variant="emerald">Fase Aktif</span>
                   {% elif phase_data.is_past and phase_data.overdue_count > 0 %}
-                    <span data-slot="badge" data-variant="amber">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
+                    <span data-slot="badge" data-variant="destructive">{{ phase_data.overdue_count }} Perlu Tindak Lanjut</span>
                   {% elif phase_data.progress == 100 and phase_data.total > 0 %}
                     <span data-slot="badge" data-variant="emerald">Tuntas</span>
                   {% endif %}
@@ -592,7 +592,7 @@
                 {% if phase_data.total > 0 %}
                 <div style="font-weight:600;font-size:0.82rem;color:var(--foreground);margin-bottom:6px;display:flex;align-items:center;gap:6px;">
                   <i data-lucide="alert-triangle" style="width:15px;height:15px;color:var(--destructive);"></i>
-                  Fase ini memiliki {{ phase_data.total }} tugas — pilih tujuan sebelum dihapus:
+                  Fase ini memiliki {{ phase_data.total }} tugas. Pilih tujuan sebelum dihapus:
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
                   <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;cursor:pointer;flex-wrap:wrap;">
@@ -634,7 +634,7 @@
             {% empty %}
             <div class="cl-empty" data-slot="empty">
               <div class="cl-empty-icon"><i data-lucide="clipboard-list" style="width:18px;height:18px;"></i></div>
-              <h3>Fase {{ phase_data.label }} masih kosong</h3>
+              <h3>{{ phase_data.label }} masih kosong</h3>
               <p>Tambahkan tugas baru secara manual atau ambil inspirasi dari Katalog Ide Tugas Penting.</p>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
                 <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddTask('{{ phase_key }}')">
@@ -704,13 +704,13 @@
 
     <!-- 6. Collapsible Bottom Card: Smart Task Guide Catalog -->
     <section id="smart-guide-panel" x-show="showGuide" x-transition x-cloak data-slot="card" class="cl-drawer-card">
-      <div class="cl-drawer-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <i data-lucide="lightbulb" style="width:16px;height:16px;color:var(--primary);"></i>
+      <div class="cl-drawer-head" style="flex-wrap: nowrap; align-items: flex-start;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1;">
+          <i data-lucide="lightbulb" style="width:16px;height:16px;color:var(--primary);flex-shrink:0;"></i>
           <strong style="font-size:0.9rem;">Panduan &amp; Katalog Ide Tugas Penting</strong>
           <span style="font-size:0.78rem;color:var(--muted-foreground);">Klik <strong>+</strong> untuk menambahkan ke fase yang sedang dibuka.</span>
         </div>
-        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showGuide = false" aria-label="Sembunyikan Panduan">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="flex-shrink:0;" @click="showGuide = false" aria-label="Sembunyikan Panduan">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -720,6 +720,37 @@
     </section>
 
   <style>
+    .cl-badge-priority {
+      background: var(--primary-soft) !important;
+      color: var(--primary) !important;
+      border-color: transparent !important;
+    }
+    [data-sm-checklist] .wp-dropdown-trigger.wp-dropdown-pill.cl-pill-progress {
+      background: var(--primary-soft) !important;
+      color: var(--primary) !important;
+    }
+    [data-sm-checklist] .task-checkbox.in-progress {
+      background: var(--primary-soft) !important;
+      border-color: var(--primary) !important;
+      color: var(--primary) !important;
+    }
+    @media (max-width: 640px) {
+      [data-sm-checklist] .cl-toolbar-right {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      [data-sm-checklist] .cl-toolbar-right .cl-tabs-list {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      [data-sm-checklist] .cl-toolbar-right .cl-tabs-list::-webkit-scrollbar {
+        display: none;
+      }
+    }
     .task-checkbox {
       transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
@@ -745,7 +776,7 @@
       var CLOCK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
       var STATUS_META = {
         todo: { label: 'Belum', pillClass: 'status-danger', dot: 'var(--muted-foreground)' },
-        in_progress: { label: 'Proses', pillClass: 'status-warning', dot: 'var(--warning)' },
+        in_progress: { label: 'Proses', pillClass: 'cl-pill-progress', dot: 'var(--primary)' },
         done: { label: 'Selesai', pillClass: 'status-done', dot: 'var(--success)' }
       };
 
@@ -793,7 +824,7 @@
           var meta = STATUS_META[nextStatus];
           var trigger = dropdown.querySelector('.wp-dropdown-pill');
           if (meta && trigger) {
-            trigger.classList.remove('status-danger', 'status-warning', 'status-done');
+            trigger.classList.remove('status-danger', 'status-warning', 'cl-pill-progress', 'status-done');
             trigger.classList.add(meta.pillClass);
             var dot = trigger.querySelector('.wp-dropdown-dot');
             if (dot) dot.style.background = meta.dot;

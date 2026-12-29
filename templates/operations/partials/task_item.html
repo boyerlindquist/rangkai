@@ -46,7 +46,7 @@
       {% endif %}
 
       {% if task.is_critical %}
-      <span data-slot="badge" data-variant="amber" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Prioritas</span>
+      <span data-slot="badge" class="cl-badge-priority" style="height:1.25rem;font-size:0.72rem;padding:0 8px;">Prioritas</span>
       {% endif %}
 
       {% if task.due_date %}
@@ -90,7 +90,7 @@
            swap: 'none',
            options: [
              { value: 'todo', label: 'Belum', pillClass: 'status-danger', dot: 'var(--muted-foreground)' },
-             { value: 'in_progress', label: 'Proses', pillClass: 'status-warning', dot: 'var(--warning)' },
+             { value: 'in_progress', label: 'Proses', pillClass: 'cl-pill-progress', dot: 'var(--primary)' },
              { value: 'done', label: 'Selesai', pillClass: 'status-done', dot: 'var(--success)' }
            ]
          })"

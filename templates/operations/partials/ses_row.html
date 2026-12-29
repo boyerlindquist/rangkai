@@ -3,7 +3,7 @@
     data-search="{{ ses.name|lower }} {{ ses.category|default:''|lower }} {{ ses.pic|default:''|lower }}"
     x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
   <td style="padding-left: 20px; font-weight: 500; color: var(--foreground);">{{ ses.name }}</td>
-  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.category|default:"—" }}</td>
+  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.category|default:"-" }}</td>
   <td class="num tabular-nums">Rp {{ ses.est_price|intcomma }}</td>
   <td class="num tabular-nums" style="font-weight: 600;">Rp {{ ses.actual_price|intcomma }}</td>
   <td style="white-space: nowrap;">
@@ -16,8 +16,8 @@
              paramName: 'status',
              options: [
                { value: 'none', label: 'Belum Ada', pillClass: 'status-danger', dot: 'var(--destructive)' },
-               { value: 'process', label: 'Sedang Dihias', pillClass: 'status-warning', dot: 'var(--wp-gold-main)' },
-               { value: 'done', label: 'Selesai / Siap', pillClass: 'status-done', dot: 'var(--primary)' }
+               { value: 'process', label: 'Sedang Dihias', pillClass: 'det-pill-progress', dot: 'var(--primary)' },
+               { value: 'done', label: 'Selesai / Siap', pillClass: 'status-done', dot: 'var(--success)' }
              ]
            })"
            :class="{ 'is-open': open }"
@@ -61,7 +61,7 @@
       </div>
     </form>
   </td>
-  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.pic|default:"—" }}</td>
+  <td style="font-size: 0.82rem; color: var(--muted-foreground);">{{ ses.pic|default:"-" }}</td>
   <td style="text-align: right; padding-right: 20px;">
     <div style="display: inline-flex; gap: 2px;">
       <button type="button"

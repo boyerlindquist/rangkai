@@ -2,7 +2,7 @@
 <div class="phase-info" id="category-header-{{ cat.pk }}" style="flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
   <div style="display: flex; align-items: center; gap: 12px; min-width: 240px; flex: 1;">
     <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--muted); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; color: var(--primary); flex-shrink: 0;">
-      {{ cat.icon|safe }}
+      {{ cat.icon_html|safe }}
     </div>
     <div style="min-width: 0;">
       <div class="phase-title" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -17,7 +17,7 @@
             <i data-lucide="check"></i> Kas Siap
           </span>
         {% elif cat.coverage_status == 'partial' %}
-          <span data-slot="badge" data-variant="warning" class="tabular-nums" title="Ter-cover {{ cat.cat_coverage_pct }}% (Kurang Rp {{ cat.cat_shortfall|intcomma }})">
+          <span data-slot="badge" data-variant="secondary" class="tabular-nums" title="Ter-cover {{ cat.cat_coverage_pct }}% (Kurang Rp {{ cat.cat_shortfall|intcomma }})">
             <i data-lucide="pie-chart"></i> {{ cat.cat_coverage_pct }}% Siap
           </span>
         {% elif cat.coverage_status == 'shortfall' %}

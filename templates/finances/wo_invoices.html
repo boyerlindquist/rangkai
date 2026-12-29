@@ -1,0 +1,2296 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Invoice Klien | {% if wo_brand %}{{ wo_brand.name }}{% else %}Rangkai{% endif %}{% endblock %}
+{% block breadcrumb %}Invoice Klien{% endblock %}
+
+{% block content %}
+<style>
+  /* Simplified 2-Card Invoice KPI Strip (Unified Cashflow 2fr + Radial Lunas 1fr) */
+  .inv-kpi-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 960px) {
+    .inv-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .inv-kpi-cash-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  @media (max-width: 640px) {
+    .inv-kpi-cash-cols { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  }
+  .inv-kpi-cash-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .inv-kpi-cash-col + .inv-kpi-cash-col {
+    padding-left: 14px;
+    border-left: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  }
+  @media (max-width: 640px) {
+    .inv-kpi-cash-col + .inv-kpi-cash-col {
+      padding-left: 0;
+      border-left: none;
+    }
+  }
+  .inv-kpi-cash-lbl {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .inv-kpi-cash-num {
+    font-size: clamp(1.12rem, 1.65vw, 1.42rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+
+  /* Idle State when Editor is Closed */
+  .inv-editor-idle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 28px;
+    gap: 12px;
+  }
+  .inv-idle-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Smart Numbered Sub-Points Box (1.1, 1.2, 2.1, 2.2...) */
+  .inv-points-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .inv-points-box:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
+  }
+  .inv-point-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px;
+    align-items: center;
+    min-height: 26px;
+    transition: padding-left 120ms ease;
+  }
+  .inv-point-num {
+    min-width: 28px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    text-align: right;
+    padding-right: 4px;
+    white-space: nowrap;
+  }
+  .inv-point-num.is-sub {
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .inv-point-input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    font-family: inherit;
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--foreground);
+    width: 100%;
+    padding: 2px 4px;
+  }
+  .inv-point-input::placeholder {
+    color: color-mix(in srgb, var(--muted-foreground) 68%, transparent);
+  }
+  .inv-point-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .inv-point-row:hover .inv-point-actions,
+  .inv-point-row:focus-within .inv-point-actions {
+    opacity: 1;
+  }
+  .inv-point-btn {
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 120ms ease, background 120ms ease;
+  }
+  .inv-point-btn:hover {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+  .inv-point-btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+  .inv-point-btn.is-del:hover {
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  }
+  .inv-point-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
+  }
+  .inv-point-add {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .inv-point-add:hover {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+  .inv-point-hint {
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+    opacity: 0.85;
+  }
+  @media (max-width: 640px) {
+    .inv-point-row {
+      padding-left: calc(var(--pt-lvl, 0) * 11px) !important;
+    }
+    .inv-point-actions {
+      opacity: 0.72;
+    }
+    .inv-point-btn {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  .inv-editor-active-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .inv-grid {
+    display: grid;
+    grid-template-columns: 276px minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 1024px) {
+    .inv-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Left Rail (Opsi 2: Soft Mist Tray + Tactile Progress Cards) */
+  .inv-list-card {
+    background: color-mix(in srgb, var(--muted) 56%, var(--card));
+    border: none;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  [data-theme="dark"] .inv-list-card {
+    background: color-mix(in srgb, var(--background) 65%, var(--card));
+  }
+  @media (min-width: 1025px) {
+    .inv-list-card,
+    .inv-editor {
+      height: clamp(640px, calc(100vh - 180px), 860px);
+    }
+    .inv-list-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 2px 2px 6px;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+    }
+  }
+  @media (max-width: 1024px) {
+    .inv-list-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+  .inv-list-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 12px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+    line-height: 1.5;
+  }
+  .inv-list-item {
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    border-radius: 15px;
+    border: none;
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 3px 12px -3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: transform 150ms ease, box-shadow 160ms ease, background 180ms ease, color 160ms ease;
+  }
+  .inv-list-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -5px rgba(15, 23, 42, 0.13), 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .inv-list-item.is-active {
+    background: linear-gradient(140deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 62%, #091529) 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--primary) 50%, #000000);
+  }
+  .inv-list-item.is-active:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--primary) 58%, #000000);
+  }
+  .inv-card-num {
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: var(--foreground);
+  }
+  .inv-list-item.is-active .inv-card-num { color: #ffffff; }
+  .inv-card-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .inv-card-pill.is-brand { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .inv-card-pill.is-emerald { background: rgba(15, 118, 110, 0.12); color: #0f766e; }
+  .inv-card-pill.is-slate { background: var(--muted); color: var(--muted-foreground); }
+  [data-theme="dark"] .inv-card-pill.is-emerald { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; }
+  .inv-list-item.is-active .inv-card-pill {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+  .inv-card-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--foreground);
+    line-height: 1.3;
+  }
+  .inv-list-item.is-active .inv-card-title { color: #ffffff; }
+  .inv-card-prog-track {
+    height: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 92%, var(--border));
+    overflow: hidden;
+  }
+  .inv-list-item.is-active .inv-card-prog-track {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .inv-card-prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .inv-card-prog-fill.is-lunas { background: #0f766e; }
+  [data-theme="dark"] .inv-card-prog-fill.is-lunas { background: #2dd4bf; }
+  .inv-list-item.is-active .inv-card-prog-fill { background: #ffffff; }
+  .inv-card-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  .inv-card-total { color: var(--muted-foreground); font-weight: 600; }
+  .inv-list-item.is-active .inv-card-total { color: rgba(255, 255, 255, 0.84); }
+  .inv-card-rem { font-weight: 750; color: #be123c; }
+  .inv-card-rem.is-lunas { color: #0f766e; }
+  [data-theme="dark"] .inv-card-rem { color: #fb7185; }
+  [data-theme="dark"] .inv-card-rem.is-lunas { color: #2dd4bf; }
+  .inv-list-item.is-active .inv-card-rem,
+  .inv-list-item.is-active .inv-card-rem.is-lunas { color: #ffffff; }
+  .inv-card-pdf-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--muted);
+    color: var(--foreground);
+    transition: background 130ms ease, color 130ms ease;
+  }
+  .inv-card-pdf-btn:hover {
+    background: color-mix(in srgb, var(--primary) 13%, var(--muted));
+    color: var(--primary);
+  }
+  .inv-list-item.is-active .inv-card-pdf-btn {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+  .inv-list-item.is-active .inv-card-pdf-btn:hover {
+    background: rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+  }
+  .inv-card-del-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: rgba(220, 38, 38, 0.09);
+    color: #dc2626;
+    transition: background 130ms ease;
+  }
+  .inv-card-del-btn:hover { background: rgba(220, 38, 38, 0.16); }
+  .inv-list-item.is-active .inv-card-del-btn {
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .inv-list-item.is-active .inv-card-del-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+  }
+
+  /* Right 4-Tab Editor Shell (Soft Tactile Bento Elevation) */
+  .inv-editor {
+    background: var(--card);
+    border: none;
+    border-radius: 20px;
+    box-shadow: var(--shadow-card, 0 4px 20px -4px rgba(15, 23, 42, 0.06));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  @media (max-width: 640px) {
+    [data-sm-page="wo-invoices"] .bento-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow: visible;
+      flex-wrap: wrap;
+    }
+    [data-sm-page="wo-invoices"] .bento-actions > :last-child {
+      grid-column: 1 / -1;
+    }
+    [data-sm-page="wo-invoices"] .bento-actions [data-slot="button"] {
+      width: 100%;
+      justify-content: center;
+      flex: none;
+    }
+  }
+  .inv-editor-head {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--card);
+  }
+  .inv-editor-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* 4-Tab Tactile Sliding Pill Bar (Hooks into RangkaiTactile spring glide engine) */
+  .inv-tabs-bar.bento-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--muted) 86%, var(--background));
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(15, 23, 42, 0.02);
+  }
+  [data-theme="dark"] .inv-tabs-bar.bento-tabs {
+    background: color-mix(in srgb, var(--background) 78%, var(--muted));
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  }
+  @media (max-width: 720px) {
+    .inv-tabs-bar.bento-tabs {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .inv-tabs-bar.bento-tabs::-webkit-scrollbar { display: none; }
+  }
+  .inv-tabs-bar.bento-tabs > .tactile-glide-thumb {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 4%, #f4f6f8) 100%);
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, rgba(15, 23, 42, 0.08));
+    box-shadow:
+      0 3px 10px -2px rgba(15, 23, 42, 0.12),
+      0 1px 3px rgba(15, 23, 42, 0.06),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  }
+  [data-theme="dark"] .inv-tabs-bar.bento-tabs > .tactile-glide-thumb {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+    border-color: color-mix(in srgb, var(--primary) 38%, rgba(255, 255, 255, 0.1));
+    box-shadow:
+      0 4px 12px -2px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .inv-tab-btn.bento-tab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 0.79rem;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: color 160ms ease, transform 110ms ease;
+  }
+  .inv-tab-btn.bento-tab:hover {
+    color: var(--foreground);
+  }
+  .inv-tab-btn.bento-tab:active {
+    transform: scale(0.975);
+  }
+  .inv-tab-btn.bento-tab.is-active {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .inv-tab-count {
+    font-size: 0.72rem;
+    font-weight: 750;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: inherit;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .inv-tab-btn.is-active .inv-tab-count {
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
+  }
+
+  /* Bounded Internal Scroll Pane on Desktop */
+  .inv-tab-body {
+    padding: 16px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (min-width: 1025px) {
+    .inv-tab-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+    }
+  }
+  .inv-tab-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .inv-bundled-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .inv-bundled-box { grid-template-columns: minmax(0, 1fr); }
+  }
+  .inv-price-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .inv-price-row { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .inv-editor .wp-input {
+    background: var(--card) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--foreground) !important;
+  }
+  .inv-editor .wp-input:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent) !important;
+  }
+  .inv-editor .wp-input::placeholder {
+    color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+  }
+
+  .inv-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  /* Opsi B: Clean Split 2-Column Item Card (no vertical spine line) */
+  .inv-item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1.55fr) minmax(265px, 0.95fr);
+    overflow: hidden;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .inv-item-card:focus-within {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+  .inv-item-num-col {
+    background: color-mix(in srgb, var(--muted) 42%, var(--card));
+    border-right: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 14px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .inv-item-left {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .inv-item-title-input {
+    font-size: 0.86rem !important;
+    font-weight: 700 !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+  }
+  .inv-item-desc-input {
+    font-size: 0.79rem !important;
+    line-height: 1.5 !important;
+    padding: 7px 10px !important;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .inv-item-right {
+    padding: 11px 14px 12px;
+    background: color-mix(in srgb, var(--muted) 32%, var(--card));
+    border-left: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .inv-item-right-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .inv-mini-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: var(--muted-foreground);
+    margin-bottom: 3px;
+  }
+  .inv-rp-field {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 10px;
+    height: 38px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .inv-rp-field:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+  .inv-rp-prefix {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--muted-foreground);
+    user-select: none;
+    margin-right: 6px;
+  }
+  .inv-rp-input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    width: 100%;
+    text-align: right;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--foreground);
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+  }
+  .inv-meta-3col {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.25fr);
+    gap: 6px;
+  }
+  .inv-meta-2col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .inv-mini-input {
+    height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 0.76rem !important;
+    border-radius: 8px !important;
+  }
+  .inv-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .inv-icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .inv-icon-btn:hover {
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    color: var(--foreground);
+  }
+  .inv-icon-btn.is-danger {
+    color: var(--destructive);
+  }
+  .inv-icon-btn.is-danger:hover {
+    background: color-mix(in srgb, var(--destructive) 12%, transparent);
+    color: var(--destructive);
+  }
+  @media (max-width: 860px) {
+    .inv-item-card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .inv-item-num-col {
+      padding: 7px 14px;
+      justify-content: flex-start;
+      border-right: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    }
+    .inv-item-right {
+      border-left: none;
+      border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    }
+  }
+  .inv-add-row-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--border);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.82rem;
+    font-weight: 650;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  }
+  .inv-add-row-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 5%, transparent);
+  }
+  .inv-term-row { display: grid; grid-template-columns: 120px 145px minmax(140px, 1fr) auto auto; gap: 8px; align-items: center; }
+  .inv-discount-row {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 10px;
+    max-width: 460px;
+    margin-left: auto;
+    padding-top: 4px;
+  }
+  @media (max-width: 720px) {
+    .inv-term-row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--muted) 42%, var(--card));
+    }
+    .inv-term-row .inv-term-note {
+      grid-column: 1 / -1;
+    }
+    .inv-term-row .inv-term-del {
+      justify-self: end;
+    }
+    .inv-tab-body {
+      padding: 14px;
+    }
+    .inv-editor-head {
+      padding: 14px 14px 12px;
+    }
+  }
+  @media (max-width: 560px) {
+    .inv-discount-row {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: none;
+      margin-left: 0;
+    }
+  }
+  .inv-chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* Sticky Summary & Action Footer Bar */
+  .inv-sticky-footer {
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 42%, var(--card));
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 1024px) {
+    .inv-sticky-footer {
+      position: static;
+      padding: 14px;
+    }
+    .inv-footer-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .inv-footer-stat-val {
+      font-size: 0.84rem;
+    }
+    .inv-footer-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .inv-footer-actions > :last-child {
+      grid-column: 1 / -1;
+    }
+    .inv-footer-actions [data-slot="button"] {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+  .inv-footer-stats {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .inv-footer-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .inv-footer-stat-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted-foreground);
+  }
+  .inv-footer-stat-val {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--foreground);
+  }
+  .inv-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Clean Structured Import / Preset Modal */
+  .inv-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .inv-modal-sheet {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  }
+  .inv-modal-head {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inv-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .inv-picker-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .inv-picker-row:hover { background: var(--muted); }
+  .inv-picker-row.is-selected {
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  }
+  .inv-picker-row.is-added {
+    opacity: 0.72;
+    cursor: default;
+  }
+  .inv-picker-row.is-added:hover { background: transparent; }
+  .inv-picker-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--background);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .inv-picker-check.is-checked {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .inv-picker-check.is-already {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #059669;
+  }
+  .inv-modal-foot {
+    padding: 13px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+</style>
+
+<div class="bento-page"
+     data-sm-page="wo-invoices"
+     x-data="woInvoiceStudio()"
+     x-init="initStudio()">
+  <div style="display:none;">{% csrf_token %}</div>
+
+  <header class="bento-head" data-sm-reveal data-sm-stagger="0">
+    <div class="bento-head-left">
+      <h1 class="bento-title">Invoice Klien</h1>
+      <span class="bento-pill-meta">{{ wedding }}</span>
+    </div>
+    <div class="bento-actions">
+      <a href="{% url 'core:wo_portal' %}?tab=invoices" data-slot="button" data-variant="ghost" data-size="sm" hx-boost="false">
+        <i data-lucide="layers"></i> Semua Invoice Agensi
+      </a>
+      <a href="{% url 'core:wo_portal' %}?open=branding#wo-branding-panel" data-slot="button" data-variant="outline" data-size="sm" hx-boost="false">
+        <i data-lucide="palette"></i> Atur Kop &amp; Rekening WO
+      </a>
+      <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="startNew()">
+        <i data-lucide="plus"></i> Buat Invoice Baru
+      </button>
+    </div>
+  </header>
+
+  {% if not has_brand_bank %}
+  <div data-sm-reveal data-sm-stagger="28" style="padding:12px 16px;border-radius:14px;background:color-mix(in srgb, var(--primary) 7%, var(--card));box-shadow:0 2px 10px -4px rgba(15, 23, 42, 0.05);color:var(--foreground);font-size:0.82rem;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <span><i data-lucide="info" style="width:14px;height:14px;color:var(--primary);vertical-align:-2px;margin-right:6px;"></i>Info rekening bank &amp; alamat WO belum diisi di <strong>Branding WO</strong>. Anda tetap bisa isi manual di bawah, atau simpan sekali di Branding WO agar otomatis terisi di semua invoice.</span>
+    <a href="{% url 'core:wo_portal' %}?open=branding#wo-branding-panel" data-slot="button" data-variant="outline" data-size="xs" hx-boost="false">Lengkapi Branding WO</a>
+  </div>
+  {% endif %}
+
+  <!-- Simplified 2-Card Tactile Bento KPI Strip (Unified Cashflow + Radial Lunas) -->
+  <section class="inv-kpi-grid" aria-label="Ringkasan invoice klien">
+    <!-- Card 1 (2fr): Unified Total Tagihan + Sudah Diterima + Sisa Tagihan + Progress Bar -->
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="45" style="justify-content:space-between;gap:12px;">
+      <div class="bento-kpi-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="bento-kpi-label">Ringkasan Tagihan Klien</span>
+          <span class="bento-delta is-up tabular-nums" data-sm-count="{{ collected_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="110" data-sm-dur="520">{{ collected_pct }}%</span>
+          <span style="font-size:0.72rem;color:var(--muted-foreground);">{{ invoices|length }} invoice</span>
+        </div>
+        <a href="{% url 'finances:payment_tracker' %}"
+           hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
+           style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;font-weight:650;color:var(--primary);text-decoration:none;white-space:nowrap;">
+          <span>Tracker Pembayaran</span>
+          <i data-lucide="arrow-up-right" style="width:13px;height:13px;"></i>
+        </a>
+      </div>
+
+      <div class="inv-kpi-cash-cols tabular-nums">
+        <div class="inv-kpi-cash-col">
+          <span class="inv-kpi-cash-lbl">Total Ditagihkan</span>
+          <span class="inv-kpi-cash-num" data-sm-count="{{ total_billed|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="75" data-sm-dur="540">Rp{{ total_billed|intcomma }}</span>
+        </div>
+        <div class="inv-kpi-cash-col">
+          <span class="inv-kpi-cash-lbl">Sudah Diterima (DP)</span>
+          <span class="inv-kpi-cash-num" style="color:var(--primary);" data-sm-count="{{ total_collected|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="105" data-sm-dur="560">Rp{{ total_collected|intcomma }}</span>
+        </div>
+        <div class="inv-kpi-cash-col">
+          <span class="inv-kpi-cash-lbl">Sisa Tagihan</span>
+          <span class="inv-kpi-cash-num" style="color:{% if total_outstanding > 0 %}#be123c{% else %}#0f766e{% endif %};" data-sm-count="{{ total_outstanding|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="135" data-sm-dur="560">Rp{{ total_outstanding|intcomma }}</span>
+        </div>
+      </div>
+
+      <div class="dw-hatch-track" role="progressbar" aria-valuenow="{{ collected_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase pembayaran diterima">
+        <div class="dw-hatch-fill" data-sm-width="{{ collected_pct|default:0 }}" style="width: {{ collected_pct }}%;"></div>
+      </div>
+    </div>
+
+    <!-- Card 2 (1fr): Invoice Lunas — Solid Theme Radial Dot-Arc Ring Card -->
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="115">
+      <div class="dw-kpi-dark-left">
+        <span class="bento-kpi-label">Invoice Lunas</span>
+        <div class="bento-kpi-num-row">
+          <span class="bento-kpi-val tabular-nums" style="font-size:1.52rem;"
+                data-sm-count="{{ lunas_count|default:0 }}" data-sm-fmt="int" data-sm-delay="145" data-sm-dur="480">{{ lunas_count }}</span>
+          <span class="bento-kpi-unit" style="opacity:0.78;">/ {{ invoices|length }}</span>
+        </div>
+        <div class="bento-kpi-sub">Otomatis stempel LUNAS di PDF</div>
+      </div>
+      {% include "partials/dw_radial_ring.html" with pct=lunas_pct %}
+    </div>
+  </section>
+
+  <!-- Main 2-Column Invoice Studio -->
+  <div class="inv-grid">
+    <!-- Left Rail: Daftar Invoice Klien -->
+    <aside class="inv-list-card" data-sm-reveal data-sm-stagger="235">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong style="font-size:0.88rem;">Daftar Invoice (<span x-text="invoices.length"></span>)</strong>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="xs" @click="startNew()">
+          <i data-lucide="plus"></i> Baru
+        </button>
+      </div>
+
+      <div class="inv-list-scroll">
+        <template x-if="invoices.length === 0">
+          <div class="inv-list-empty">
+            <div>Belum ada invoice untuk <strong>{{ wedding }}</strong>.<br>Mulai buat invoice resmi ber-kop WO Anda di panel kanan.</div>
+          </div>
+        </template>
+
+        <template x-for="inv in invoices" :key="inv.id">
+          <div class="inv-list-item" :class="{ 'is-active': editorOpen && editingId === inv.id }" @click="loadInvoice(inv)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong class="inv-card-num" x-text="inv.invoice_number"></strong>
+              <span class="inv-card-pill tabular-nums"
+                    :class="inv.payment_status_key === 'paid' ? 'is-emerald' : (inv.payment_status_key === 'partial' ? 'is-brand' : 'is-slate')"
+                    x-text="inv.payment_status_key === 'paid' ? 'Lunas 100%' : (invPaidPct(inv) + '% masuk')"></span>
+            </div>
+            <div class="inv-card-title" x-text="inv.client_name + ' · ' + inv.event_name"></div>
+            <div class="inv-card-prog-track" role="progressbar" :aria-valuenow="invPaidPct(inv)" aria-valuemin="0" aria-valuemax="100">
+              <div class="inv-card-prog-fill" :class="{ 'is-lunas': inv.payment_status_key === 'paid' }" :style="'width:' + invPaidPct(inv) + '%'"></div>
+            </div>
+            <div class="inv-card-meta-row tabular-nums">
+              <span class="inv-card-total" x-text="formatRp(inv.grand_total)"></span>
+              <span class="inv-card-rem" :class="{ 'is-lunas': inv.remaining_balance === 0 }" x-text="'Sisa ' + formatRp(inv.remaining_balance)"></span>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:2px;" @click.stop>
+              <a :href="'/budgets/invoices/' + inv.id + '/print/'" target="_blank" rel="noopener" class="inv-card-pdf-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span>Cetak PDF</span>
+              </a>
+              <form :action="'/budgets/invoices/' + inv.id + '/delete/'" method="post" style="margin:0;"
+                    @submit.prevent="confirmDeleteInvoice($event, inv)">
+                {% csrf_token %}
+                <button type="submit" class="inv-card-del-btn" title="Hapus invoice" aria-label="Hapus invoice">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </template>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Closeable 4-Tab Interactive Invoice Builder + Clean Idle State -->
+    <section class="inv-editor" x-ref="editorPanel" data-sm-reveal data-sm-stagger="200">
+      <!-- Idle Empty State (when no invoice is being edited) -->
+      <div class="inv-editor-idle" x-show="!editorOpen" x-cloak>
+        <div class="inv-idle-icon">
+          <i data-lucide="file-text" style="width:26px;height:26px;"></i>
+        </div>
+        <div style="max-width:380px;">
+          <h2 style="margin:0;font-size:1.05rem;font-weight:750;color:var(--foreground);"
+              x-text="invoices.length > 0 ? 'Pilih invoice untuk diedit, atau buat baru' : 'Mulai buat invoice resmi klien'"></h2>
+          <p style="margin:6px 0 0;font-size:0.81rem;color:var(--muted-foreground);line-height:1.55;"
+             x-text="invoices.length > 0 ? 'Klik salah satu invoice di daftar sebelah kiri untuk mengubah item, termin DP, atau cetak PDF. Atau klik tombol di bawah untuk membuat dokumen baru.' : 'Invoice otomatis memakai kop logo, alamat, rekening bank, tanda tangan, dan warna brand WO Anda.'"></p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="startNew()">
+            <i data-lucide="plus"></i> Buat Invoice Baru
+          </button>
+          <template x-if="budgetItems.length > 0">
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="startNew(); autoFillAllBudget()">
+              <i data-lucide="sparkles"></i> Auto-Isi dari Tracker (<span x-text="budgetItems.length"></span>)
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <!-- Active Editor (Fixed Header + Scrollable Tab Body + Sticky Footer) -->
+      <div class="inv-editor-active-shell" x-show="editorOpen" x-cloak>
+      <!-- Fixed Editor Header + 4-Tab Bar -->
+      <div class="inv-editor-head">
+        <div class="inv-editor-title-row">
+          <div>
+            <h2 style="margin:0;font-size:1rem;font-weight:750;" x-text="editingId ? ('Edit Invoice: ' + form.invoice_number) : 'Buat Invoice Resmi Baru'"></h2>
+            <p style="margin:2px 0 0;font-size:0.76rem;color:var(--muted-foreground);">
+              <span x-text="form.client_name || 'Nama Klien'"></span>
+              <template x-if="form.event_name"><span> &middot; <span x-text="form.event_name"></span></span></template>
+              <template x-if="form.event_venue"><span> &middot; <span x-text="form.event_venue"></span></span></template>
+            </p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span data-slot="badge"
+                  :data-variant="calcRemaining() === 0 && calcGrandTotal() > 0 ? 'emerald' : (calcPaid() > 0 ? 'default' : 'secondary')"
+                  x-text="calcRemaining() === 0 && calcGrandTotal() > 0 ? 'LUNAS (Stempel Hijau)' : (calcPaid() > 0 ? 'DP / Sebagian' : 'Belum Dibayar')"></span>
+            <button type="button" class="inv-icon-btn" @click="closeEditor()" title="Tutup editor invoice" aria-label="Tutup editor invoice">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <nav class="bento-tabs inv-tabs-bar" role="tablist" aria-label="Bagian Editor Invoice">
+          <button type="button" role="tab" class="bento-tab inv-tab-btn"
+                  :class="{ 'is-active': activeTab === 'info' }"
+                  :aria-selected="activeTab === 'info'"
+                  @click="setTab('info')">
+            <span>1. Info &amp; Klien</span>
+          </button>
+          <button type="button" role="tab" class="bento-tab inv-tab-btn"
+                  :class="{ 'is-active': activeTab === 'items' }"
+                  :aria-selected="activeTab === 'items'"
+                  @click="setTab('items')">
+            <span>2. Paket &amp; Item</span>
+            <span class="inv-tab-count" x-text="filledItemCount()"></span>
+          </button>
+          <button type="button" role="tab" class="bento-tab inv-tab-btn"
+                  :class="{ 'is-active': activeTab === 'terms' }"
+                  :aria-selected="activeTab === 'terms'"
+                  @click="setTab('terms')">
+            <span>3. Termin DP</span>
+            <span class="inv-tab-count" x-text="form.payment_terms.length"></span>
+          </button>
+          <button type="button" role="tab" class="bento-tab inv-tab-btn"
+                  :class="{ 'is-active': activeTab === 'bank' }"
+                  :aria-selected="activeTab === 'bank'"
+                  @click="setTab('bank')">
+            <span>4. Rekening &amp; T&amp;C</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Scrollable Active Tab Content -->
+      <div class="inv-tab-body" x-ref="tabBody">
+
+        <!-- TAB 1: Info Dokumen & Klien -->
+        <div class="inv-tab-pane" x-show="activeTab === 'info'" x-cloak>
+          <div class="inv-pane-head">
+            <div>
+              <div style="font-size:0.84rem;font-weight:700;color:var(--foreground);">Informasi Invoice &amp; Acara</div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);">Otomatis terisi dari data project klien. Ubah jika perlu penyesuaian khusus.</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+            <div class="form-group" style="margin:0;">
+              <label>Nomor Invoice</label>
+              <input type="text" class="wp-input font-mono" x-model="form.invoice_number" placeholder="INV/2027/001">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Tanggal Invoice</label>
+              <input type="date" class="wp-input" x-model="form.issue_date">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Jatuh Tempo (Opsional)</label>
+              <input type="date" class="wp-input" x-model="form.due_date">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Nama Klien *</label>
+              <input type="text" class="wp-input" x-model="form.client_name" placeholder="Nama Pengantin">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Acara</label>
+              <input type="text" class="wp-input" x-model="form.event_name" placeholder="Akad &amp; Resepsi">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Tanggal Acara</label>
+              <input type="date" class="wp-input" x-model="form.event_date">
+            </div>
+            <div class="form-group" style="margin:0;grid-column:1 / -1;">
+              <label>Tempat / Venue Acara</label>
+              <input type="text" class="wp-input" x-model="form.event_venue" placeholder="Contoh: Golden City Ballroom / Ola Space">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Paket & Rincian Layanan -->
+        <div class="inv-tab-pane" x-show="activeTab === 'items'">
+          <div class="inv-pane-head">
+            <div class="inv-chip-row">
+              <template x-if="budgetItems.length > 0">
+                <button type="button" data-slot="button" data-variant="default" data-size="xs" @click="autoFillAllBudget()">
+                  <i data-lucide="sparkles"></i> Auto-Isi Semua (<span x-text="budgetItems.length"></span>)
+                </button>
+              </template>
+              <template x-if="budgetItems.length > 0">
+                <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="openImportPicker()">
+                  <i data-lucide="list-checks"></i> Pilih dari Tracker
+                </button>
+              </template>
+              <template x-if="presets.length > 0">
+                <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="showPresetModal = true">
+                  <i data-lucide="bookmark"></i> Template Paket (<span x-text="presets.length"></span>)
+                </button>
+              </template>
+            </div>
+            <div class="cl-tabs-list" role="tablist">
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': form.pricing_mode === 'itemized' }" @click="form.pricing_mode = 'itemized'">Per Item</button>
+              <button type="button" class="cl-tab-btn" :class="{ 'is-active': form.pricing_mode === 'bundled' }" @click="form.pricing_mode = 'bundled'">All-In Bundling</button>
+            </div>
+          </div>
+
+          <!-- Bundled Mode Total Input -->
+          <div class="inv-bundled-box" x-show="form.pricing_mode === 'bundled'" x-cloak>
+            <div style="font-size:0.8rem;color:var(--foreground);">
+              <strong>Mode All-In Bundling:</strong> Semua rincian vendor/paket di bawah digabung ke 1 harga paket total.
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Total Harga All-In (Rp)</label>
+              <input type="text" inputmode="numeric" class="wp-input font-mono tabular-nums"
+                     :value="fmtInput(form.bundled_total)"
+                     @input="form.bundled_total = parseInput($event.target.value); $event.target.value = fmtInput(form.bundled_total)"
+                     placeholder="0">
+            </div>
+          </div>
+
+          <!-- Dynamic Item Cards (Opsi B: Split 2-Column + Smart 1.1/2.1 Numbered Points) -->
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <template x-for="(item, idx) in form.items" :key="idx">
+              <div class="inv-item-card">
+                <!-- Left Number Gutter (No Vertical Line) -->
+                <div class="inv-item-num-col" x-text="idx + 1"></div>
+
+                <!-- Center/Left: Title + Smart Numbered Sub-Points (1.1, 1.2, 2.1...) -->
+                <div class="inv-item-left">
+                  <input type="text" class="wp-input inv-item-title-input"
+                         x-model="item.title"
+                         placeholder="Nama Paket / Item / Vendor (contoh: Paket WO Full Day)">
+                  <div class="inv-points-box">
+                    <template x-for="(pt, pidx) in item.points" :key="pidx">
+                      <div class="inv-point-row" :style="'--pt-lvl:' + (pt.level || 0) + ';padding-left:' + ((pt.level || 0) * 18) + 'px'">
+                        <span class="inv-point-num" :class="{ 'is-sub': (pt.level || 0) > 0 }" x-text="pointLabel(idx, pidx)"></span>
+                        <input type="text" class="inv-point-input"
+                               :data-pt-item="idx"
+                               :data-pt-idx="pidx"
+                               :value="pt.text"
+                               @input="onPointInput(idx, pidx, $event)"
+                               @keydown.enter.prevent="onPointEnter(idx, pidx)"
+                               @keydown.tab.prevent="onPointTab(idx, pidx, $event)"
+                               @keydown.backspace="onPointBackspace(idx, pidx, $event)"
+                               @keydown.arrow-up.prevent="focusPoint(idx, pidx - 1)"
+                               @keydown.arrow-down.prevent="focusPoint(idx, pidx + 1)"
+                               @paste="onPointPaste(idx, pidx, $event)"
+                               :placeholder="pidx === 0 ? 'Tulis rincian (Enter = baris baru, Tab = sub-poin)...' : ((pt.level || 0) > 0 ? 'Sub-poin...' : 'Rincian berikutnya...')">
+                        <div class="inv-point-actions">
+                          <button type="button" class="inv-point-btn"
+                                  :disabled="(pt.level || 0) <= 0"
+                                  @click="outdentPoint(idx, pidx)"
+                                  title="Kurangi indentasi (Shift+Tab)" tabindex="-1">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                          </button>
+                          <button type="button" class="inv-point-btn"
+                                  :disabled="!canIndentPoint(idx, pidx)"
+                                  @click="indentPoint(idx, pidx)"
+                                  title="Jadikan sub-poin (Tab)" tabindex="-1">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                          </button>
+                          <button type="button" class="inv-point-btn is-del"
+                                  x-show="item.points.length > 1 || (pt.text && pt.text.trim())"
+                                  @click="removePoint(idx, pidx)"
+                                  title="Hapus poin" tabindex="-1">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                          </button>
+                        </div>
+                      </div>
+                    </template>
+                    <div class="inv-point-foot">
+                      <button type="button" class="inv-point-add" @click="addPoint(idx)">
+                        <span>+ Tambah poin</span>
+                      </button>
+                      <span class="inv-point-hint">Tab / Shift+Tab atau &rarr; / &larr; untuk sub-poin (1.1 &rarr; 1.1.1)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Pricing + Compact Meta + Actions -->
+                <div class="inv-item-right">
+                  <div>
+                    <div class="inv-item-right-top">
+                      <span class="inv-mini-label" style="margin:0;" x-text="form.pricing_mode === 'itemized' ? 'Harga Deal' : 'Detail Paket'"></span>
+                      <div class="inv-item-actions">
+                        <button type="button" class="inv-icon-btn" title="Simpan jadi Template Paket" @click="saveAsPreset(item)">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><line x1="12" x2="12" y1="7" y2="13"/><line x1="15" x2="9" y1="10" y2="10"/></svg>
+                        </button>
+                        <button type="button" class="inv-icon-btn is-danger" @click="removeItem(idx)" title="Hapus baris">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="inv-rp-field" x-show="form.pricing_mode === 'itemized'">
+                      <span class="inv-rp-prefix">Rp</span>
+                      <input type="text" inputmode="numeric" class="inv-rp-input"
+                             :value="fmtInput(item.price)"
+                             @input="item.price = parseInput($event.target.value); $event.target.value = fmtInput(item.price)"
+                             placeholder="0">
+                    </div>
+                    <div x-show="form.pricing_mode === 'bundled'" x-cloak
+                         style="font-size:0.73rem;color:var(--muted-foreground);padding:7px 10px;border-radius:9px;background:var(--card);border:1px dashed var(--border);">
+                      Harga digabung di Total All-In di atas.
+                    </div>
+                  </div>
+
+                  <div :class="form.pricing_mode === 'itemized' ? 'inv-meta-3col' : 'inv-meta-2col'">
+                    <div>
+                      <span class="inv-mini-label">Qty</span>
+                      <input type="text" class="wp-input inv-mini-input" x-model="item.qty_label" placeholder="Opsional">
+                    </div>
+                    <div>
+                      <span class="inv-mini-label">Durasi</span>
+                      <input type="text" class="wp-input inv-mini-input" x-model="item.duration_label" placeholder="Opsional">
+                    </div>
+                    <div x-show="form.pricing_mode === 'itemized'">
+                      <span class="inv-mini-label">Harga Coret</span>
+                      <input type="text" inputmode="numeric" class="wp-input inv-mini-input tabular-nums"
+                             :value="fmtInput(item.original_price)"
+                             @input="const v = parseInput($event.target.value); item.original_price = v || ''; $event.target.value = fmtInput(item.original_price)"
+                             placeholder="Opsional">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <button type="button" class="inv-add-row-btn" @click="addItem()">
+              <i data-lucide="plus" style="width:15px;height:15px;"></i>
+              <span>Tambah Baris Item / Paket</span>
+            </button>
+          </div>
+
+          <!-- Discount Row -->
+          <div class="inv-discount-row">
+            <div class="form-group" style="margin:0;">
+              <label>Label Diskon Total (Opsional)</label>
+              <input type="text" class="wp-input" x-model="form.discount_label" placeholder="Diskon / Promo Pameran">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Potongan Diskon (Rp)</label>
+              <input type="text" inputmode="numeric" class="wp-input font-mono tabular-nums"
+                     :value="fmtInput(form.discount_amount)"
+                     @input="form.discount_amount = parseInput($event.target.value); $event.target.value = fmtInput(form.discount_amount)"
+                     placeholder="0">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Termin Pembayaran (Multi-DP) -->
+        <div class="inv-tab-pane" x-show="activeTab === 'terms'" x-cloak>
+          <div class="inv-pane-head">
+            <div>
+              <div style="font-size:0.84rem;font-weight:700;color:var(--foreground);">Jadwal &amp; Riwayat Termin Pembayaran</div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);">Centang "Sudah Diterima" pada DP atau pelunasan yang sudah masuk agar Sisa Tagihan otomatis berkurang.</div>
+            </div>
+            <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="addTerm()">
+              <i data-lucide="plus"></i> Tambah Termin
+            </button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <template x-for="(term, tidx) in form.payment_terms" :key="tidx">
+              <div class="inv-term-row">
+                <input type="text" class="wp-input" x-model="term.label" placeholder="DP I">
+                <input type="text" inputmode="numeric" class="wp-input font-mono tabular-nums"
+                       :value="fmtInput(term.amount)"
+                       @input="term.amount = parseInput($event.target.value); $event.target.value = fmtInput(term.amount)"
+                       placeholder="Nominal Rp">
+                <input type="text" class="wp-input inv-term-note" x-model="term.status_note" placeholder="Ket: Telah diterima 2 Okt / H-30 acara">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;white-space:nowrap;cursor:pointer;">
+                  <input type="checkbox" x-model="term.is_paid"> Sudah Diterima
+                </label>
+                <button type="button" class="inv-term-del" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color:var(--destructive);" @click="form.payment_terms.splice(tidx, 1)" title="Hapus termin">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </template>
+          </div>
+
+          <button type="button" class="inv-add-row-btn" @click="addTerm()">
+            <i data-lucide="plus" style="width:15px;height:15px;"></i>
+            <span>Tambah Baris Termin DP / Pelunasan</span>
+          </button>
+        </div>
+
+        <!-- TAB 4: Rekening, Term & Condition, dan Penandatangan -->
+        <div class="inv-tab-pane" x-show="activeTab === 'bank'" x-cloak>
+          <div class="inv-pane-head">
+            <div>
+              <div style="font-size:0.84rem;font-weight:700;color:var(--foreground);">Info Rekening, Term &amp; Condition &amp; Penandatangan</div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);">Otomatis diambil dari Branding WO. Anda bisa ganti khusus untuk invoice ini.</div>
+            </div>
+            <div class="inv-chip-row">
+              <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="form.terms_and_conditions = defaults.default_brand_tnc">Default Branding</button>
+              <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="form.terms_and_conditions = defaults.standard_tnc">Standar WO</button>
+              <button type="button" data-slot="button" data-variant="ghost" data-size="xs" @click="form.terms_and_conditions = ''">Kosongkan</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <div class="form-group" style="margin:0;">
+              <label>Info Rekening Pembayaran</label>
+              <input type="text" class="wp-input" x-model="form.bank_info_text" placeholder="Contoh: BCA 1300242584 a.n. Nama WO">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Nama Penandatangan (Dibuat Oleh)</label>
+              <input type="text" class="wp-input" x-model="form.signer_name" placeholder="Nama Owner / Project Manager">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label>Term &amp; Condition</label>
+            <textarea class="wp-input" rows="7" x-model="form.terms_and_conditions" placeholder="Ketentuan pembayaran, pembatalan, perubahan item, tugas &amp; tanggung jawab..."></textarea>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label>Catatan / Reminder Penutup (Opsional)</label>
+            <textarea class="wp-input" rows="2" x-model="form.notes"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Summary & Actions Bar -->
+      <div class="inv-sticky-footer">
+        <div class="inv-footer-stats tabular-nums">
+          <div class="inv-footer-stat">
+            <span class="inv-footer-stat-label">Total</span>
+            <span class="inv-footer-stat-val" x-text="formatRp(calcGrandTotal())"></span>
+          </div>
+          <div class="inv-footer-stat">
+            <span class="inv-footer-stat-label">Sudah Diterima</span>
+            <span class="inv-footer-stat-val" style="color:var(--primary);" x-text="formatRp(calcPaid())"></span>
+          </div>
+          <div class="inv-footer-stat">
+            <span class="inv-footer-stat-label">Sisa Tagihan</span>
+            <span class="inv-footer-stat-val" :style="calcRemaining() === 0 && calcGrandTotal() > 0 ? 'color:var(--primary);' : 'color:var(--destructive);'" x-text="formatRp(calcRemaining())"></span>
+          </div>
+        </div>
+
+        <div class="inv-footer-actions">
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="previewPdf()" title="Lihat tampilan PDF dari isi form saat ini tanpa menyimpan ke database">
+            <i data-lucide="eye"></i> Preview PDF
+          </button>
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" :disabled="saving" @click="saveInvoice(false)">
+            <i data-lucide="save"></i> <span x-text="saving ? 'Menyimpan...' : 'Simpan'"></span>
+          </button>
+          <button type="button" data-slot="button" data-variant="secondary" data-size="sm" :disabled="saving" @click="saveInvoice(true)">
+            <i data-lucide="file-down"></i> Simpan &amp; Cetak PDF
+          </button>
+        </div>
+
+        <!-- Hidden form for zero-popup-blocker live unsaved PDF preview in new tab -->
+        <form x-ref="previewForm" method="post" action="{% url 'finances:wo_invoice_preview' %}" target="_blank" style="display:none;">
+          {% csrf_token %}
+          <input type="hidden" name="payload" x-ref="previewPayload">
+        </form>
+      </div>
+      </div><!-- /.inv-editor-active-shell -->
+    </section>
+  </div>
+
+  <!-- STRUCTURED MODAL 1: PILIH ITEM DARI TRACKER PEMBAYARAN -->
+  <div class="inv-modal-backdrop" x-show="showImportModal" x-cloak @click.self="showImportModal = false" @keydown.escape.window="showImportModal = false">
+    <div class="inv-modal-sheet">
+      <div class="inv-modal-head">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+          <div>
+            <h3 style="margin:0;font-size:1rem;font-weight:750;">Pilih Item dari Tracker Pembayaran</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Centang item yang ditagihkan lewat WO. Item yang sudah masuk invoice ditandai otomatis.</p>
+          </div>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showImportModal = false">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="search" x-model="importSearch" class="wp-input" placeholder="Cari item, vendor, atau kategori..." style="flex:1;min-width:180px;height:36px;font-size:0.82rem;">
+          <button type="button" data-slot="button" data-variant="outline" data-size="xs" @click="toggleSelectAllImport()">
+            <span x-text="allAvailableSelected() ? 'Reset Pilihan' : 'Pilih Semua Tersedia'"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="inv-modal-body">
+        <template x-for="bi in filteredBudgetItems()" :key="bi.id">
+          <div class="inv-picker-row"
+               :class="{ 'is-selected': selectedImportIds.includes(bi.id), 'is-added': isAlreadyInInvoice(bi) }"
+               @click="!isAlreadyInInvoice(bi) && toggleImportId(bi.id)">
+            <span class="inv-picker-check"
+                  :class="isAlreadyInInvoice(bi) ? 'is-already' : (selectedImportIds.includes(bi.id) ? 'is-checked' : '')">
+              <span x-show="isAlreadyInInvoice(bi) || selectedImportIds.includes(bi.id)">✓</span>
+            </span>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:0.86rem;color:var(--foreground);" x-text="bi.name"></strong>
+                <span x-show="isAlreadyInInvoice(bi)" style="padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.14);color:#059669;font-size:0.72rem;font-weight:700;">Sudah di Invoice</span>
+              </div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <span x-text="bi.category"></span>
+                <template x-if="bi.vendor_name"><span> &middot; <span x-text="bi.vendor_name"></span></span></template>
+              </div>
+            </div>
+            <div style="text-align:right;white-space:nowrap;" class="tabular-nums">
+              <div style="font-weight:700;font-size:0.85rem;font-family:'JetBrains Mono',monospace;" x-text="formatRp(bi.price)"></div>
+              <div x-show="bi.paid_amount > 0" style="font-size:0.71rem;color:var(--primary);font-weight:600;" x-text="'DP masuk ' + formatRp(bi.paid_amount)"></div>
+            </div>
+          </div>
+        </template>
+        <div x-show="filteredBudgetItems().length === 0" style="padding:28px 12px;text-align:center;font-size:0.82rem;color:var(--muted-foreground);">
+          Tidak ada item yang cocok dengan pencarian.
+        </div>
+      </div>
+
+      <div class="inv-modal-foot">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:0.8rem;font-weight:650;" class="tabular-nums">
+            <span x-text="selectedImportIds.length + ' item dipilih'"></span>
+            <span x-show="selectedImportIds.length > 0" style="color:var(--primary);" x-text="' · ' + formatRp(selectedImportTotal())"></span>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--muted-foreground);cursor:pointer;">
+            <input type="checkbox" x-model="syncPaidTermsOnImport">
+            <span>Sinkronkan DP yang sudah terbayar ke jadwal termin</span>
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showImportModal = false">Batal</button>
+          <button type="button" data-slot="button" data-variant="default" data-size="sm"
+                  :disabled="selectedImportIds.length === 0"
+                  @click="commitSelectedImports()">
+            <span x-text="selectedImportIds.length > 0 ? ('Masukkan ' + selectedImportIds.length + ' Item') : 'Pilih Item Dulu'"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRUCTURED MODAL 2: TEMPLATE PAKET WO -->
+  <div class="inv-modal-backdrop" x-show="showPresetModal" x-cloak @click.self="showPresetModal = false" @keydown.escape.window="showPresetModal = false">
+    <div class="inv-modal-sheet" style="max-width:540px;">
+      <div class="inv-modal-head">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <h3 style="margin:0;font-size:1rem;font-weight:750;">Template Paket WO Tersimpan</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Klik paket untuk langsung menyalin nama, rincian bullet, dan harganya ke invoice.</p>
+          </div>
+          <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showPresetModal = false">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+      <div class="inv-modal-body">
+        <template x-for="pr in presets" :key="pr.id">
+          <div class="inv-picker-row" style="grid-template-columns:minmax(0,1fr) auto auto;" @click="applyPreset(pr)">
+            <div style="min-width:0;">
+              <strong style="font-size:0.86rem;color:var(--foreground);" x-text="pr.name"></strong>
+              <div x-show="pr.description" style="font-size:0.74rem;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;" x-text="pr.description"></div>
+            </div>
+            <div style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.84rem;font-weight:700;white-space:nowrap;" x-text="formatRp(pr.default_price)"></div>
+            <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color:var(--destructive);" @click.stop="deletePreset(pr.id)" title="Hapus template">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            </button>
+          </div>
+        </template>
+      </div>
+      <div class="inv-modal-foot" style="justify-content:flex-end;">
+        <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showPresetModal = false">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function woInvoiceStudio() {
+  const defaults = {{ defaults_json|safe }};
+  const initialInvoices = {{ invoices_json|safe }};
+  const initialPresets = {{ presets_json|safe }};
+  const budgetItems = {{ budget_items_json|safe }};
+  const autoImportIds = {{ auto_import_ids_json|safe }};
+  const autoImportAll = {% if auto_import_all %}true{% else %}false{% endif %};
+  const autoEditId = {{ auto_edit_id|default:"null" }};
+  const autoNew = {% if auto_new %}true{% else %}false{% endif %};
+
+  function stripPointPrefix(s) {
+    return String(s || '').replace(/^\s*(?:[•\-\*]\s+|\d+(?:\.\d+)+\.?\s+|\d+[.)]\s+)/, '');
+  }
+
+  function clampPointLevels(pts) {
+    let prev = -1;
+    return pts.map(p => {
+      const text = typeof p === 'string' ? p : String(p?.text || '');
+      let lvl = typeof p === 'string' ? 0 : Math.max(0, Math.min(3, Number(p?.level || 0)));
+      if (prev < 0) lvl = 0;
+      else if (lvl > prev + 1) lvl = prev + 1;
+      prev = lvl;
+      return { text, level: lvl };
+    });
+  }
+
+  function parseLineToPoint(rawLine) {
+    const expanded = String(rawLine || '').replace(/\t/g, '  ');
+    const trimmed = expanded.trim();
+    if (!trimmed) return null;
+    const leadSpaces = expanded.length - expanded.replace(/^ +/, '').length;
+    let lvl = 0;
+    if (leadSpaces >= 2) {
+      lvl = Math.min(3, Math.floor(leadSpaces / 2));
+    } else {
+      const m = trimmed.match(/^(\d+(?:\.\d+)+)\.?\s+/);
+      if (m) {
+        const segs = m[1].split('.').length;
+        lvl = Math.max(0, Math.min(3, segs - 2));
+      }
+    }
+    const text = stripPointPrefix(trimmed).trim();
+    return text ? { text, level: lvl } : null;
+  }
+
+  function descToPoints(desc) {
+    const parsed = String(desc || '').split(/\r?\n/).map(parseLineToPoint).filter(Boolean);
+    return parsed.length ? clampPointLevels(parsed) : [{ text: '', level: 0 }];
+  }
+
+  function pointsToDesc(pts) {
+    return (pts || [])
+      .map(p => ({ text: String(p?.text || '').trim(), level: Math.max(0, Math.min(3, Number(p?.level || 0))) }))
+      .filter(p => p.text)
+      .map(p => '  '.repeat(p.level) + p.text)
+      .join('\n');
+  }
+
+  function normalizeItem(it) {
+    const src = it || {};
+    const pts = Array.isArray(src.points) && src.points.length
+      ? clampPointLevels(src.points)
+      : descToPoints(src.description || '');
+    return {
+      title: src.title || '',
+      description: pointsToDesc(pts),
+      points: pts,
+      qty_label: src.qty_label || '',
+      duration_label: src.duration_label || '',
+      original_price: src.original_price || '',
+      price: Number(src.price || 0),
+    };
+  }
+
+  function emptyForm() {
+    return {
+      invoice_number: defaults.invoice_number,
+      client_name: defaults.client_name,
+      event_name: defaults.event_name,
+      event_date: defaults.event_date,
+      event_venue: defaults.event_venue,
+      issue_date: defaults.issue_date,
+      due_date: defaults.due_date,
+      pricing_mode: 'itemized',
+      bundled_total: 0,
+      discount_label: 'Diskon',
+      discount_amount: 0,
+      bank_info_text: defaults.bank_info_text,
+      terms_and_conditions: defaults.terms_and_conditions,
+      signer_name: defaults.signer_name,
+      notes: defaults.notes,
+      items: [normalizeItem({})],
+      payment_terms: [
+        { label: 'DP I', amount: 0, status_note: 'Maksimal 30% saat booking', is_paid: false },
+        { label: 'Pelunasan', amount: 0, status_note: 'Maksimal H-30 sebelum acara', is_paid: false }
+      ]
+    };
+  }
+
+  return {
+    defaults,
+    invoices: initialInvoices,
+    presets: initialPresets,
+    budgetItems,
+    editorOpen: false,
+    editingId: null,
+    activeTab: 'items',
+    saving: false,
+    showImportModal: false,
+    showPresetModal: false,
+    importSearch: '',
+    selectedImportIds: [],
+    syncPaidTermsOnImport: true,
+    form: emptyForm(),
+
+    syncTabBar(animate) {
+      this.$nextTick(() => {
+        if (window.RangkaiTactile) {
+          const bar = document.querySelector('.inv-tabs-bar');
+          if (bar) {
+            window.RangkaiTactile.mountAll(document);
+            window.RangkaiTactile.syncContainer(bar, Boolean(animate));
+          }
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+    },
+
+    setTab(tab) {
+      this.activeTab = tab;
+      this.$nextTick(() => {
+        if (this.$refs.tabBody) this.$refs.tabBody.scrollTop = 0;
+        this.syncTabBar(true);
+      });
+    },
+
+    closeEditor() {
+      this.editorOpen = false;
+      this.editingId = null;
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+    },
+
+    filledItemCount() {
+      const filled = this.form.items.filter(it => (it.title || '').trim() || Number(it.price || 0) > 0);
+      return filled.length;
+    },
+
+    initStudio() {
+      if (autoImportAll && budgetItems.length > 0) {
+        this.editingId = null;
+        this.form = emptyForm();
+        this.importBudgetList(budgetItems, true);
+        this.activeTab = 'items';
+        this.editorOpen = true;
+      } else if (Array.isArray(autoImportIds) && autoImportIds.length > 0) {
+        this.editingId = null;
+        this.form = emptyForm();
+        const picked = budgetItems.filter(bi => autoImportIds.includes(bi.id));
+        if (picked.length > 0) this.importBudgetList(picked, true);
+        this.activeTab = 'items';
+        this.editorOpen = true;
+      } else if (autoNew) {
+        this.editingId = null;
+        this.form = emptyForm();
+        this.activeTab = 'items';
+        this.editorOpen = true;
+      } else if (autoEditId) {
+        const target = this.invoices.find(x => x.id === autoEditId);
+        if (target) this.loadInvoice(target);
+        else this.editorOpen = false;
+      } else {
+        this.editorOpen = false;
+      }
+      this.syncTabBar(false);
+    },
+
+    scrollToEditorMobile() {
+      if (window.innerWidth <= 1024 && this.$refs.editorPanel) {
+        this.$nextTick(() => {
+          this.$refs.editorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+    },
+
+    startNew() {
+      this.editingId = null;
+      this.form = emptyForm();
+      this.activeTab = 'items';
+      this.editorOpen = true;
+      this.$nextTick(() => {
+        if (this.$refs.tabBody) this.$refs.tabBody.scrollTop = 0;
+        this.syncTabBar(false);
+        this.scrollToEditorMobile();
+      });
+    },
+
+    loadInvoice(inv, keepTab) {
+      this.editingId = inv.id;
+      this.editorOpen = true;
+      this.form = JSON.parse(JSON.stringify({
+        invoice_number: inv.invoice_number,
+        client_name: inv.client_name,
+        event_name: inv.event_name,
+        event_date: inv.event_date,
+        event_venue: inv.event_venue,
+        issue_date: inv.issue_date,
+        due_date: inv.due_date,
+        pricing_mode: inv.pricing_mode,
+        bundled_total: inv.bundled_total,
+        discount_label: inv.discount_label,
+        discount_amount: inv.discount_amount,
+        bank_info_text: inv.bank_info_text,
+        terms_and_conditions: inv.terms_and_conditions,
+        signer_name: inv.signer_name,
+        notes: inv.notes,
+        items: inv.items.length ? inv.items.map(normalizeItem) : [normalizeItem({})],
+        payment_terms: inv.payment_terms.length ? inv.payment_terms : [{ label: 'DP I', amount: 0, status_note: '', is_paid: false }]
+      }));
+      if (!keepTab) this.activeTab = 'items';
+      this.$nextTick(() => {
+        if (!keepTab && this.$refs.tabBody) this.$refs.tabBody.scrollTop = 0;
+        this.syncTabBar(false);
+        if (!keepTab) this.scrollToEditorMobile();
+      });
+    },
+
+    syncItemDesc(itemIdx) {
+      const it = this.form.items[itemIdx];
+      if (!it) return;
+      it.points = clampPointLevels(it.points || [{ text: '', level: 0 }]);
+      it.description = pointsToDesc(it.points);
+    },
+
+    pointLabel(itemIdx, ptIdx) {
+      const pts = this.form.items[itemIdx]?.points || [];
+      const counters = [0, 0, 0, 0];
+      let rel = '1';
+      for (let i = 0; i <= ptIdx && i < pts.length; i++) {
+        const lvl = Math.max(0, Math.min(3, Number(pts[i]?.level || 0)));
+        counters[lvl] += 1;
+        for (let j = lvl + 1; j < 4; j++) counters[j] = 0;
+        for (let j = 0; j < lvl; j++) {
+          if (counters[j] === 0) counters[j] = 1;
+        }
+        if (i === ptIdx) {
+          rel = counters.slice(0, lvl + 1).join('.');
+        }
+      }
+      return (itemIdx + 1) + '.' + rel;
+    },
+
+    canIndentPoint(itemIdx, ptIdx) {
+      if (ptIdx <= 0) return false;
+      const pts = this.form.items[itemIdx]?.points || [];
+      const cur = Number(pts[ptIdx]?.level || 0);
+      const prev = Number(pts[ptIdx - 1]?.level || 0);
+      return cur < 3 && cur <= prev;
+    },
+
+    indentPoint(itemIdx, ptIdx) {
+      if (!this.canIndentPoint(itemIdx, ptIdx)) return;
+      this.form.items[itemIdx].points[ptIdx].level = Number(this.form.items[itemIdx].points[ptIdx].level || 0) + 1;
+      this.syncItemDesc(itemIdx);
+      this.focusPoint(itemIdx, ptIdx);
+    },
+
+    outdentPoint(itemIdx, ptIdx) {
+      const pts = this.form.items[itemIdx]?.points || [];
+      if (!pts[ptIdx] || Number(pts[ptIdx].level || 0) <= 0) return;
+      pts[ptIdx].level = Number(pts[ptIdx].level || 0) - 1;
+      this.syncItemDesc(itemIdx);
+      this.focusPoint(itemIdx, ptIdx);
+    },
+
+    onPointTab(itemIdx, ptIdx, evt) {
+      if (evt.shiftKey) this.outdentPoint(itemIdx, ptIdx);
+      else this.indentPoint(itemIdx, ptIdx);
+    },
+
+    focusPoint(itemIdx, ptIdx) {
+      if (ptIdx < 0) return;
+      this.$nextTick(() => {
+        const el = document.querySelector(`.inv-point-input[data-pt-item="${itemIdx}"][data-pt-idx="${ptIdx}"]`);
+        if (el) {
+          el.focus();
+          const len = el.value.length;
+          try { el.setSelectionRange(len, len); } catch (e) {}
+        }
+      });
+    },
+
+    onPointInput(itemIdx, ptIdx, evt) {
+      const raw = evt.target.value;
+      const cleaned = stripPointPrefix(raw);
+      this.form.items[itemIdx].points[ptIdx].text = cleaned;
+      if (cleaned !== raw) {
+        evt.target.value = cleaned;
+      }
+      this.syncItemDesc(itemIdx);
+    },
+
+    onPointEnter(itemIdx, ptIdx) {
+      const curLvl = Number(this.form.items[itemIdx].points[ptIdx]?.level || 0);
+      this.form.items[itemIdx].points.splice(ptIdx + 1, 0, { text: '', level: curLvl });
+      this.syncItemDesc(itemIdx);
+      this.focusPoint(itemIdx, ptIdx + 1);
+    },
+
+    onPointBackspace(itemIdx, ptIdx, evt) {
+      const pts = this.form.items[itemIdx].points;
+      const cur = pts[ptIdx];
+      if (!cur || String(cur.text || '')) return;
+      if (Number(cur.level || 0) > 0) {
+        evt.preventDefault();
+        cur.level = Number(cur.level || 0) - 1;
+        this.syncItemDesc(itemIdx);
+        this.focusPoint(itemIdx, ptIdx);
+        return;
+      }
+      if (pts.length > 1) {
+        evt.preventDefault();
+        pts.splice(ptIdx, 1);
+        this.syncItemDesc(itemIdx);
+        this.focusPoint(itemIdx, Math.max(0, ptIdx - 1));
+      }
+    },
+
+    onPointPaste(itemIdx, ptIdx, evt) {
+      const text = (evt.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (!text.includes('\n')) return;
+      evt.preventDefault();
+      const parsed = text.split(/\r?\n/).map(parseLineToPoint).filter(Boolean);
+      if (!parsed.length) return;
+      const pts = this.form.items[itemIdx].points;
+      const existing = String(pts[ptIdx]?.text || '').trim();
+      if (!existing) {
+        pts.splice(ptIdx, 1, ...parsed);
+        this.syncItemDesc(itemIdx);
+        this.focusPoint(itemIdx, ptIdx + parsed.length - 1);
+      } else {
+        pts.splice(ptIdx + 1, 0, ...parsed);
+        this.syncItemDesc(itemIdx);
+        this.focusPoint(itemIdx, ptIdx + parsed.length);
+      }
+    },
+
+    addPoint(itemIdx) {
+      const pts = this.form.items[itemIdx].points;
+      pts.push({ text: '', level: 0 });
+      this.syncItemDesc(itemIdx);
+      this.focusPoint(itemIdx, pts.length - 1);
+    },
+
+    removePoint(itemIdx, ptIdx) {
+      const pts = this.form.items[itemIdx].points;
+      if (pts.length > 1) {
+        pts.splice(ptIdx, 1);
+      } else {
+        pts[0] = { text: '', level: 0 };
+      }
+      this.syncItemDesc(itemIdx);
+    },
+
+    addItem() {
+      this.form.items.push(normalizeItem({}));
+      this.$nextTick(() => {
+        if (this.$refs.tabBody) this.$refs.tabBody.scrollTop = this.$refs.tabBody.scrollHeight;
+        if (window.lucide) lucide.createIcons();
+      });
+    },
+
+    removeItem(idx) {
+      if (this.form.items.length > 1) this.form.items.splice(idx, 1);
+      else this.form.items[0] = normalizeItem({});
+    },
+
+    addTerm() {
+      const nextNum = this.form.payment_terms.length + 1;
+      this.form.payment_terms.push({ label: 'DP ' + nextNum, amount: 0, status_note: '', is_paid: false });
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+    },
+
+    isAlreadyInInvoice(bi) {
+      const target = (bi.title || '').trim().toLowerCase();
+      return this.form.items.some(it => (it.title || '').trim().toLowerCase() === target);
+    },
+
+    filteredBudgetItems() {
+      const q = (this.importSearch || '').trim().toLowerCase();
+      if (!q) return this.budgetItems;
+      return this.budgetItems.filter(bi =>
+        (bi.name + ' ' + bi.vendor_name + ' ' + bi.category).toLowerCase().includes(q)
+      );
+    },
+
+    openImportPicker() {
+      this.importSearch = '';
+      this.selectedImportIds = [];
+      this.showImportModal = true;
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+    },
+
+    toggleImportId(id) {
+      if (this.selectedImportIds.includes(id)) {
+        this.selectedImportIds = this.selectedImportIds.filter(x => x !== id);
+      } else {
+        this.selectedImportIds = [...this.selectedImportIds, id];
+      }
+    },
+
+    allAvailableSelected() {
+      const avail = this.filteredBudgetItems().filter(bi => !this.isAlreadyInInvoice(bi));
+      return avail.length > 0 && avail.every(bi => this.selectedImportIds.includes(bi.id));
+    },
+
+    toggleSelectAllImport() {
+      const avail = this.filteredBudgetItems().filter(bi => !this.isAlreadyInInvoice(bi));
+      if (this.allAvailableSelected()) {
+        this.selectedImportIds = [];
+      } else {
+        this.selectedImportIds = avail.map(bi => bi.id);
+      }
+    },
+
+    selectedImportTotal() {
+      return this.budgetItems
+        .filter(bi => this.selectedImportIds.includes(bi.id))
+        .reduce((acc, bi) => acc + Number(bi.price || 0), 0);
+    },
+
+    importBudgetList(list, syncTerms) {
+      let addedCount = 0;
+      let paidSum = 0;
+      list.forEach(bi => {
+        if (this.isAlreadyInInvoice(bi)) return;
+        const row = normalizeItem({
+          title: bi.title,
+          description: bi.description || '',
+          qty_label: '',
+          duration_label: '',
+          original_price: '',
+          price: bi.price,
+        });
+        if (this.form.items.length === 1 && !this.form.items[0].title && !this.form.items[0].price) {
+          this.form.items[0] = row;
+        } else {
+          this.form.items.push(row);
+        }
+        addedCount++;
+        paidSum += Number(bi.paid_amount || 0);
+      });
+
+      if (syncTerms && addedCount > 0) {
+        const totalAll = this.calcGrandTotal();
+        const remainingAll = Math.max(0, totalAll - paidSum);
+        const termsDefaultEmpty = this.form.payment_terms.every(t => !Number(t.amount || 0));
+        if (termsDefaultEmpty && paidSum > 0) {
+          this.form.payment_terms = [
+            { label: 'DP / Terbayar', amount: paidSum, status_note: 'Tersinkronisasi dari Tracker Pembayaran', is_paid: true },
+          ];
+          if (remainingAll > 0) {
+            this.form.payment_terms.push({
+              label: 'Pelunasan',
+              amount: remainingAll,
+              status_note: 'Sisa tagihan pelunasan',
+              is_paid: false,
+            });
+          }
+        }
+      }
+
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+      return addedCount;
+    },
+
+    autoFillAllBudget() {
+      const added = this.importBudgetList(this.budgetItems, true);
+      if (window.showWpToast) {
+        if (added > 0) window.showWpToast(added + ' item tagihan & DP otomatis dimasukkan. Tinggal cek & cetak PDF!', 'success');
+        else window.showWpToast('Semua item dari Tracker Pembayaran sudah ada di invoice ini.', 'info');
+      }
+    },
+
+    commitSelectedImports() {
+      const picked = this.budgetItems.filter(bi => this.selectedImportIds.includes(bi.id));
+      const added = this.importBudgetList(picked, this.syncPaidTermsOnImport);
+      this.showImportModal = false;
+      this.selectedImportIds = [];
+      if (window.showWpToast && added > 0) {
+        window.showWpToast(added + ' item berhasil dimasukkan ke invoice.', 'success');
+      }
+    },
+
+    applyPreset(pr) {
+      const row = normalizeItem({ title: pr.name, description: pr.description || '', qty_label: '', duration_label: '', original_price: pr.original_price || '', price: pr.default_price || 0 });
+      if (this.form.items.length === 1 && !this.form.items[0].title && !this.form.items[0].price) {
+        this.form.items[0] = row;
+      } else {
+        this.form.items.push(row);
+      }
+      this.showPresetModal = false;
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+      if (window.showWpToast) window.showWpToast('Template "' + pr.name + '" diterapkan.', 'success');
+    },
+
+    fmtInput(val) {
+      const n = parseInt(String(val || '').replace(/\D/g, ''), 10);
+      if (!n || isNaN(n)) return '';
+      return n.toLocaleString('id-ID');
+    },
+
+    parseInput(raw) {
+      const cleaned = String(raw || '').replace(/\D/g, '');
+      return cleaned ? parseInt(cleaned, 10) : 0;
+    },
+
+    async confirmDeleteInvoice(evt, inv) {
+      const formEl = evt.target;
+      const ok = window.rangkaiConfirm
+        ? await window.rangkaiConfirm({
+            title: 'Hapus Invoice?',
+            message: 'Invoice ' + (inv?.invoice_number || '') + ' (' + (inv?.client_name || '') + ') akan dihapus permanen. Aksi ini tidak bisa dibatalkan.',
+            confirmText: 'Ya, Hapus Permanen',
+            variant: 'destructive',
+          })
+        : true;
+      if (ok) formEl.submit();
+    },
+
+    async saveAsPreset(item) {
+      const name = (item.title || '').trim();
+      if (!name) {
+        if (window.showWpToast) window.showWpToast('Isi nama paket/item dulu sebelum disimpan jadi template.', 'warning');
+        return;
+      }
+      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+      const res = await fetch('/budgets/invoices/presets/save/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({
+          name,
+          description: item.description || '',
+          original_price: item.original_price || '',
+          default_price: item.price || 0,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        this.presets.push(data.preset);
+        if (window.showWpToast) window.showWpToast('Template paket "' + name + '" tersimpan untuk klien berikutnya!', 'success');
+      }
+    },
+
+    async deletePreset(id) {
+      const target = this.presets.find(p => p.id === id);
+      const ok = window.rangkaiConfirm
+        ? await window.rangkaiConfirm({
+            title: 'Hapus Template Paket?',
+            message: 'Template "' + (target?.name || 'ini') + '" akan dihapus dari daftar template paket WO Anda.',
+            confirmText: 'Ya, Hapus',
+            variant: 'destructive',
+          })
+        : true;
+      if (!ok) return;
+      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+      const res = await fetch('/budgets/invoices/presets/' + id + '/delete/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrf },
+      });
+      if (res.ok) {
+        this.presets = this.presets.filter(p => p.id !== id);
+        if (window.showWpToast) window.showWpToast('Template paket berhasil dihapus.', 'success');
+      }
+    },
+
+    calcSubtotal() {
+      if (this.form.pricing_mode === 'bundled') return Number(this.form.bundled_total || 0);
+      return this.form.items.reduce((acc, it) => acc + Number(it.price || 0), 0);
+    },
+
+    calcGrandTotal() {
+      return Math.max(0, this.calcSubtotal() - Number(this.form.discount_amount || 0));
+    },
+
+    calcPaid() {
+      return this.form.payment_terms.reduce((acc, t) => acc + (t.is_paid ? Number(t.amount || 0) : 0), 0);
+    },
+
+    calcRemaining() {
+      return Math.max(0, this.calcGrandTotal() - this.calcPaid());
+    },
+
+    invPaidPct(inv) {
+      const gt = Number(inv && inv.grand_total || 0);
+      if (gt <= 0) return 0;
+      return Math.min(100, Math.round((Number(inv.total_paid || 0) / gt) * 100));
+    },
+
+    formatRp(n) {
+      return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    },
+
+    previewPdf() {
+      this.form.items.forEach((_, i) => this.syncItemDesc(i));
+      const formEl = this.$refs.previewForm;
+      const payloadEl = this.$refs.previewPayload;
+      if (!formEl || !payloadEl) return;
+      payloadEl.value = JSON.stringify(this.form);
+      formEl.submit();
+    },
+
+    async saveInvoice(openPrint) {
+      this.saving = true;
+      try {
+        this.form.items.forEach((_, i) => this.syncItemDesc(i));
+        const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+        const url = this.editingId ? ('/budgets/invoices/' + this.editingId + '/save/') : '/budgets/invoices/save/';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+          body: JSON.stringify(this.form),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          if (window.showWpToast) window.showWpToast(data.error || 'Gagal menyimpan invoice.', 'error');
+          else if (window.rangkaiAlert) window.rangkaiAlert({ title: 'Gagal Menyimpan', message: data.error || 'Gagal menyimpan invoice.' });
+          return;
+        }
+        const saved = data.invoice;
+        const existIdx = this.invoices.findIndex(x => x.id === saved.id);
+        if (existIdx >= 0) this.invoices.splice(existIdx, 1, saved);
+        else this.invoices.unshift(saved);
+        this.loadInvoice(saved, true);
+        if (window.showWpToast) window.showWpToast('Invoice ' + saved.invoice_number + ' berhasil disimpan!', 'success');
+        if (openPrint && data.print_url) {
+          window.open(data.print_url, '_blank', 'noopener');
+        }
+      } finally {
+        this.saving = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

@@ -4,16 +4,20 @@
     {% if guest.phone %}<div style="font-size: 0.75rem; color: var(--muted-foreground); display: flex; align-items: center; gap: 4px; margin-top: 2px;"><i data-lucide="phone" style="width: 11px; height: 11px;"></i> <a href="#" onclick="event.preventDefault(); window.openWhatsApp('{{ guest.phone|escapejs }}');" style="color: var(--primary); text-decoration: none; font-weight: 500;" title="Chat via WhatsApp">{{ guest.phone }}</a></div>{% endif %}
     {% if guest.notes %}<div style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 2px;">{{ guest.notes }}</div>{% endif %}
   </td>
-  <td><span class="status-pill">{{ guest.get_relation_side_display }}</span></td>
   <td>
-    <span class="status-pill {% if guest.category == 'vvip' %}status-warning{% elif guest.category == 'vip' %}status-done{% endif %}">
-      {{ guest.get_category_display }}
+    <span class="status-pill">
+      {% if guest.relation_side == 'pria' %}Keluarga Pria{% elif guest.relation_side == 'wanita' %}Keluarga Wanita{% else %}{{ guest.get_relation_side_display }}{% endif %}
+    </span>
+  </td>
+  <td>
+    <span class="status-pill {% if guest.category == 'vvip' %}guest-pill-vvip{% elif guest.category == 'vip' %}status-done{% endif %}">
+      {% if guest.category == 'reguler' %}Reguler{% else %}{{ guest.get_category_display }}{% endif %}
     </span>
   </td>
   <td class="num font-mono tabular-nums" style="font-weight: 600;">{{ guest.pax_allocation }}</td>
   <td style="white-space: nowrap;">
     {% if is_crew %}
-    <span class="status-pill {% if guest.rsvp_status == 'attending' %}status-done{% elif guest.rsvp_status == 'declined' %}status-danger{% else %}status-warning{% endif %}">
+    <span class="status-pill {% if guest.rsvp_status == 'attending' %}status-done{% elif guest.rsvp_status == 'declined' %}status-danger{% else %}guest-pill-pending{% endif %}">
       {% if guest.rsvp_status == 'attending' %}Hadir{% elif guest.rsvp_status == 'declined' %}Tidak Hadir{% else %}Belum Pasti{% endif %}
     </span>
     {% else %}
@@ -27,7 +31,7 @@
              target: 'closest tr',
              swap: 'outerHTML',
              options: [
-               { value: 'pending', label: 'Belum Pasti', pillClass: 'status-warning', dot: 'var(--warning)' },
+               { value: 'pending', label: 'Belum Pasti', pillClass: 'guest-pill-pending', dot: 'var(--muted-foreground)' },
                { value: 'attending', label: 'Hadir', pillClass: 'status-done', dot: 'var(--success)' },
                { value: 'declined', label: 'Tidak Hadir', pillClass: 'status-danger', dot: 'var(--destructive)' }
              ]
@@ -117,7 +121,7 @@
       ><i data-lucide="trash-2"></i></button>
     </div>
     {% else %}
-    <span style="color: var(--muted-foreground); font-size: 0.76rem;">—</span>
+    <span style="color: var(--muted-foreground); font-size: 0.76rem;">-</span>
     {% endif %}
   </td>
 </tr>

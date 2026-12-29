@@ -2,7 +2,7 @@
 Operations forms: TaskMilestone, RundownEvent, AssetCustodian, FabricEntry.
 """
 from django import forms
-from operations.models import TaskMilestone, RundownEvent, AssetCustodian, FabricEntry
+from operations.models import TaskMilestone, RundownEvent, RundownSession, AssetCustodian, FabricEntry
 
 
 class TaskMilestoneForm(forms.ModelForm):
@@ -39,22 +39,56 @@ class TaskMilestoneForm(forms.ModelForm):
 
 
 class RundownEventForm(forms.ModelForm):
-    """Form for creating D-Day rundown entries."""
+    """Form for creating D-Day rundown entries (supports multi-session, optional end_time, sub-tasks & vendor)."""
     class Meta:
         model = RundownEvent
-        fields = ['start_time', 'end_time', 'activity', 'location', 'pic', 'notes']
+        fields = ['session', 'start_time', 'end_time', 'activity', 'sub_tasks', 'location', 'vendor_name', 'pic', 'notes']
+        labels = {
+            'session': 'Sesi Acara (Opsional)',
+            'start_time': 'Waktu Mulai *',
+            'end_time': 'Waktu Selesai (Opsional)',
+            'activity': 'Judul Agenda *',
+            'sub_tasks': 'Rincian Tugas / Breakdown',
+            'location': 'Lokasi',
+            'vendor_name': 'Vendor Terkait',
+            'pic': 'PIC Teknis / Crew',
+            'notes': 'Catatan / Cue Tambahan',
+        }
         widgets = {
+            'session': forms.Select(attrs={'class': 'wp-input'}),
             'start_time': forms.TimeInput(attrs={'type': 'time', 'class': 'wp-input'}),
             'end_time': forms.TimeInput(attrs={'type': 'time', 'class': 'wp-input'}),
-            'activity': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Nama agenda'}),
-            'location': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Lokasi'}),
-            'pic': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'PIC Teknis'}),
-            'notes': forms.Textarea(attrs={'class': 'wp-input', 'rows': 2}),
+            'activity': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Misal: Persiapan Prosesi Akad Nikah'}),
+            'sub_tasks': forms.Textarea(attrs={'class': 'wp-input', 'rows': 3, 'placeholder': 'Tulis per baris. Awali "- " jika ingin dijadikan bullet point, misal:\nTim standby 15 menit sebelumnya\n- Check sound MC & Qori\n- Siapkan mahar & cincin di meja akad'}),
+            'location': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Ballroom / Ruang Akad'}),
+            'vendor_name': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Misal: MUA, MC, Dekor, Fotografer'}),
+            'pic': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'PIC WO / Keluarga'}),
+            'notes': forms.Textarea(attrs={'class': 'wp-input', 'rows': 2, 'placeholder': 'Cue musik, lighting, atau perhatian khusus...'}),
         }
+
+    def __init__(self, *args, wedding=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['session'].required = False
+        self.fields['session'].empty_label = '-- Jadwal Utama (Tanpa Sesi) --'
+        self.fields['end_time'].required = False
+        self.fields['sub_tasks'].required = False
+        self.fields['vendor_name'].required = False
+        if wedding is not None:
+            self.fields['session'].queryset = RundownSession.objects.filter(wedding=wedding).order_by('sort_order', 'session_date', 'id')
+        else:
+            self.fields['session'].queryset = RundownSession.objects.none()
 
 
 class AssetCustodianForm(forms.ModelForm):
     """Form for tracking D-Day assets."""
+    ASSET_STATUS_ID_CHOICES = [
+        ('pending', 'Belum Disiapkan'),
+        ('loaded', 'Masuk Mobil'),
+        ('received', 'Tiba di Venue'),
+        ('handed', 'Diserahkan ke WO'),
+        ('packed', 'Diamankan Kembali'),
+    ]
+
     class Meta:
         model = AssetCustodian
         fields = ['name', 'asset_category', 'pic_name', 'pic_contact', 'vehicle_info', 'status', 'notes']
@@ -67,6 +101,11 @@ class AssetCustodianForm(forms.ModelForm):
             'status': forms.Select(attrs={'class': 'wp-input'}),
             'notes': forms.Textarea(attrs={'class': 'wp-input', 'rows': 2}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['status'].choices = self.ASSET_STATUS_ID_CHOICES
+        self.fields['status'].widget.choices = self.ASSET_STATUS_ID_CHOICES
 
 
 class FabricEntryForm(forms.ModelForm):

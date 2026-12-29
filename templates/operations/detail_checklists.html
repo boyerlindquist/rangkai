@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load humanize %}
-{% block title %}Berkas &amp; Seserahan — Rangkai{% endblock %}
+{% block title %}Berkas &amp; Seserahan | Rangkai.click{% endblock %}
 {% block breadcrumb %}Berkas &amp; Seserahan{% endblock %}
 
 {% block header_actions %}
@@ -15,6 +15,12 @@
 {% endblock %}
 
 {% block content %}
+<style>
+  [data-sm-page="detail-checklists"] .wp-dropdown-trigger.wp-dropdown-pill.det-pill-progress {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+  }
+</style>
 <div class="bento-page"
      data-sm-page="detail-checklists"
      x-data="{
@@ -88,7 +94,7 @@
     <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="cursor: pointer;" @click="setTab('ses')">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Kesiapan Seserahan</span>
-        <span class="bento-kpi-icon is-warn"><i data-lucide="gift"></i></span>
+        <span class="bento-kpi-icon is-muted"><i data-lucide="gift"></i></span>
       </div>
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{{ ses_done_count }} / {{ seserahan|length }}</span>

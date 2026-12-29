@@ -2,14 +2,16 @@
 Vendor views: Vendor Comparator & Scoring Matrix, HTMX endpoints.
 """
 import base64
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.views.decorators.http import require_POST
+from django.forms import ValidationError
 
 from core.decorators import owner_required
-from vendors.models import VendorCandidate, VendorWeightConfig
-from vendors.forms import VendorCandidateForm
+from vendors.models import VendorCandidate, VendorPricelistImage, VendorWeightConfig
+from vendors.forms import VendorCandidateForm, process_pricelist_image_upload
 
 
 def _get_workspace_weights(wedding):
@@ -31,7 +33,7 @@ def _get_workspace_weights(wedding):
 def vendor_compare(request):
     """Vendor Comparator & Scoring hub."""
     wedding = request.wedding
-    vendors = VendorCandidate.objects.filter(wedding=wedding)
+    vendors = VendorCandidate.objects.filter(wedding=wedding).prefetch_related('pricelist_images')
 
     # Load all workspace vendors once so category tabs switch instantaneously client-side
     category_filter = request.GET.get('category', '')
@@ -87,7 +89,7 @@ def vendor_compare(request):
     from vendors.models import DirectoryVendor
     from vendors.directory_views import is_wo_client_workspace
     hide_wo_directory = is_wo_client_workspace(request)
-    dir_qs = DirectoryVendor.objects.filter(is_active=True)
+    dir_qs = DirectoryVendor.objects.filter(is_active=True, submission_status='approved')
     if hide_wo_directory:
         dir_qs = dir_qs.exclude(category='wo_package')
     directory_total_count = dir_qs.count()
@@ -172,6 +174,7 @@ def add_vendor(request):
             if photo_data:
                 vendor.photo_data = photo_data
             vendor.save()
+            _attach_pricelist_files(request, vendor, request.FILES.getlist('pricelist_files'))
             messages.success(request, f'Kandidat vendor "{vendor.name}" berhasil ditambahkan.')
             from core.tutorial import emit_tutorial_event
             return emit_tutorial_event(request, redirect('vendors:compare'), 'vendor_saved')
@@ -221,6 +224,13 @@ def update_vendor(request, pk):
             elif photo_data:
                 updated.photo_data = photo_data
             updated.save()
+            delete_ids = [
+                int(x) for x in request.POST.getlist('delete_pricelist_ids')
+                if str(x).isdigit()
+            ]
+            if delete_ids:
+                VendorPricelistImage.objects.filter(candidate=updated, pk__in=delete_ids).delete()
+            _attach_pricelist_files(request, updated, request.FILES.getlist('pricelist_files'))
             messages.success(request, f'Perubahan vendor "{vendor.name}" berhasil disimpan.')
             return redirect('vendors:compare')
         response = render(request, 'vendors/partials/vendor_form.html', {
@@ -289,3 +299,87 @@ def vendor_photo_view(request, pk):
     resp['Cache-Control'] = 'private, max-age=604800, immutable'
     resp['X-Content-Type-Options'] = 'nosniff'
     return resp
+
+
+def _attach_pricelist_files(request, vendor, files):
+    """Attach up to VendorPricelistImage.MAX_PER_VENDOR compressed pricelist images."""
+    if not files:
+        return 0
+    existing_count = vendor.pricelist_images.count()
+    remaining_slots = max(0, VendorPricelistImage.MAX_PER_VENDOR - existing_count)
+    if remaining_slots == 0:
+        messages.warning(request, f'Maksimal {VendorPricelistImage.MAX_PER_VENDOR} gambar pricelist per vendor sudah tercapai.')
+        return 0
+    added = 0
+    skipped = 0
+    for idx, f in enumerate(files):
+        if added >= remaining_slots:
+            skipped += 1
+            continue
+        try:
+            data_uri = process_pricelist_image_upload(f)
+            if data_uri:
+                VendorPricelistImage.objects.create(
+                    candidate=vendor,
+                    image_data=data_uri,
+                    caption=(getattr(f, 'name', '') or '')[:120],
+                    sort_order=existing_count + added,
+                )
+                added += 1
+        except ValidationError as exc:
+            messages.warning(request, f'File "{getattr(f, "name", "")}": {exc.messages[0]}')
+    if skipped:
+        messages.info(request, f'{skipped} gambar dilewati karena batas maksimal {VendorPricelistImage.MAX_PER_VENDOR} gambar pricelist per vendor.')
+    return added
+
+
+@login_required
+@owner_required
+@require_POST
+def upload_pricelist_images(request, pk):
+    """Upload 1..5 pricelist images to an existing vendor candidate."""
+    vendor = get_object_or_404(VendorCandidate, pk=pk, wedding=request.wedding)
+    files = request.FILES.getlist('pricelist_files')
+    added = _attach_pricelist_files(request, vendor, files)
+    if added:
+        messages.success(request, f'{added} gambar pricelist ditambahkan untuk "{vendor.name}".')
+    return redirect('vendors:compare')
+
+
+@login_required
+@owner_required
+def pricelist_image_view(request, pk):
+    """Serve tenant-isolated pricelist image bytes with immutable private cache."""
+    img_obj = (
+        VendorPricelistImage.objects
+        .filter(pk=pk, candidate__wedding=request.wedding)
+        .only('image_data')
+        .first()
+    )
+    if not img_obj or not img_obj.image_data:
+        raise Http404('Gambar pricelist tidak ditemukan.')
+    try:
+        header, b64_data = img_obj.image_data.split(',', 1)
+        mime = header.split(';')[0].split(':')[1] if ':' in header else 'image/webp'
+        if mime not in ('image/webp', 'image/jpeg', 'image/png'):
+            mime = 'image/webp'
+        raw_bytes = base64.b64decode(b64_data)
+    except Exception:
+        raise Http404('Gambar pricelist tidak valid.')
+    resp = HttpResponse(raw_bytes, content_type=mime)
+    resp['Cache-Control'] = 'private, max-age=604800, immutable'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+@login_required
+@owner_required
+@require_POST
+def delete_pricelist_image(request, pk):
+    """Delete a single pricelist image belonging to the active wedding."""
+    img_obj = get_object_or_404(VendorPricelistImage, pk=pk, candidate__wedding=request.wedding)
+    img_obj.delete()
+    if 'application/json' in (request.headers.get('Accept') or ''):
+        return JsonResponse({'ok': True, 'deleted_id': pk})
+    messages.info(request, 'Gambar pricelist dihapus.')
+    return redirect('vendors:compare')

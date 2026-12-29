@@ -72,7 +72,12 @@ def guest_list(request):
     search_query = request.GET.get('q', '').strip()
 
     if side_filter:
-        guests = guests.filter(relation_side=side_filter)
+        if side_filter == 'groom_family':
+            guests = guests.filter(relation_side__in=['groom_family', 'pria'])
+        elif side_filter == 'bride_family':
+            guests = guests.filter(relation_side__in=['bride_family', 'wanita'])
+        else:
+            guests = guests.filter(relation_side=side_filter)
     if category_filter:
         guests = guests.filter(category=category_filter)
     if rsvp_filter:
@@ -94,11 +99,28 @@ def guest_list(request):
         checked_in=Count('id', filter=Q(checked_in=True)),
     )
 
-    # Quota breakdown by side
-    quota_breakdown = all_guests.values('relation_side').annotate(
+    # Quota breakdown by side (normalize legacy 'pria'/'wanita' keys safely)
+    raw_quota = all_guests.values('relation_side').annotate(
         count=Count('id'),
         pax=Sum('pax_allocation'),
     ).order_by('relation_side')
+    side_label_map = {
+        'groom_family': 'Keluarga Pria',
+        'bride_family': 'Keluarga Wanita',
+        'groom_friend': 'Teman Pria',
+        'bride_friend': 'Teman Wanita',
+        'pria': 'Pihak Pria',
+        'wanita': 'Pihak Wanita',
+    }
+    quota_breakdown = [
+        {
+            'relation_side': row['relation_side'],
+            'label': side_label_map.get(row['relation_side'], (row['relation_side'] or 'Lainnya').replace('_', ' ').title()),
+            'count': row['count'] or 0,
+            'pax': row['pax'] or 0,
+        }
+        for row in raw_quota
+    ]
 
     # Catering config
     config, _ = CateringConfig.objects.get_or_create(wedding=wedding)

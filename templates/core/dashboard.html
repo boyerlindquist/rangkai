@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load humanize static %}
-{% block title %}Ringkasan — Rangkai{% endblock %}
+{% block title %}Ringkasan | Rangkai{% endblock %}
 {% block breadcrumb %}Ringkasan{% endblock %}
 
 {% block header_actions %}
@@ -13,8 +13,18 @@
        hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top">
     <div data-slot="dropdown-menu-label">Akses Cepat Modul</div>
     {% if can_access_finance %}
+    {% if not is_wo_manager %}
     <a href="{% url 'finances:dashboard' %}" data-slot="dropdown-menu-item" @click="open = false">
-      <i data-lucide="wallet"></i> Anggaran &amp; Kas
+      <i data-lucide="wallet"></i> Anggaran &amp; Pagu
+    </a>
+    {% endif %}
+    <a href="{% url 'finances:payment_tracker' %}" data-slot="dropdown-menu-item" @click="open = false">
+      <i data-lucide="list-checks"></i> Tracker Pembayaran
+    </a>
+    {% endif %}
+    {% if is_wo_manager or is_platform_admin %}
+    <a href="{% url 'finances:wo_invoices' %}" data-slot="dropdown-menu-item" @click="open = false">
+      <i data-lucide="file-text"></i> Invoice Klien
     </a>
     {% endif %}
     {% if can_access_savings %}
@@ -63,9 +73,9 @@
         <span>Daftar Tugas</span>
       </a>
       {% if can_access_finance %}
-      <a href="{% url 'finances:dashboard' %}" data-slot="button" data-variant="default">
+      <a href="{% if is_wo_manager %}{% url 'finances:payment_tracker' %}{% else %}{% url 'finances:dashboard' %}{% endif %}" data-slot="button" data-variant="default">
         <i data-lucide="wallet"></i>
-        <span>Kelola Anggaran</span>
+        <span>{% if is_wo_manager %}Tracker Pembayaran{% else %}Anggaran &amp; Pagu{% endif %}</span>
       </a>
       {% endif %}
     </div>
@@ -110,7 +120,7 @@
       </div>
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
         <span class="bento-kpi-val tabular-nums"{% if days_remaining is not None %} data-sm-count="{{ days_remaining }}" data-sm-fmt="days" data-sm-delay="75" data-sm-dur="520"{% endif %}>
-          {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}&mdash;{% endif %}
+          {% if days_remaining is not None %}{{ days_remaining }} <span class="bento-kpi-unit">Hari</span>{% else %}-{% endif %}
         </span>
       </div>
       {% if current_phase %}
@@ -134,7 +144,7 @@
     <!-- KPI 2: Realisasi & Sisa Anggaran — Hatched Diagonal-Stripe Bar Widget -->
     <div class="bento-kpi" id="guide-budget-rem" data-sm-reveal data-sm-stagger="100" style="justify-content: space-between; gap: 10px;">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Realisasi Anggaran</span>
+        <span class="bento-kpi-label">{% if is_wo_manager %}Realisasi Pembayaran{% else %}Realisasi Anggaran{% endif %}</span>
         <span class="bento-delta is-up tabular-nums" data-sm-count="{{ paid_pct|default:0 }}" data-sm-fmt="pct-lunas" data-sm-delay="130" data-sm-dur="520">{{ paid_pct }}% lunas</span>
       </div>
       <div class="bento-kpi-num-row">
@@ -144,9 +154,9 @@
         <div class="dw-hatch-track" role="progressbar" aria-valuenow="{{ paid_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase anggaran terbayar">
           <div class="dw-hatch-fill" data-sm-width="{{ paid_pct|default:0 }}" style="width: {{ paid_pct }}%;"></div>
         </div>
-        <div class="bento-kpi-sub tabular-nums" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <span>Total Rp {{ total_actual|intcomma }}</span>
-          <strong>Sisa Rp {{ budget_remaining|intcomma }}</strong>
+        <div class="bento-kpi-sub tabular-nums" style="display:flex;align-items:center;justify-content:space-between;gap:2px 8px;flex-wrap:wrap;">
+          <span style="white-space:nowrap;">{% if is_wo_manager %}Deal{% else %}Total{% endif %} Rp{{ total_actual|intcomma }}</span>
+          <strong style="white-space:nowrap;">Sisa Rp{{ budget_remaining|intcomma }}</strong>
         </div>
       </div>
     </div>
@@ -244,8 +254,8 @@
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums" style="font-size: 1.48rem;" data-sm-count="{{ booked_vendors_total|default:0 }}" data-sm-fmt="rp" data-sm-delay="220" data-sm-dur="560">Rp {{ booked_vendors_total|intcomma }}</span>
       </div>
-      <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-        <span>Total estimasi deal</span>
+      <div class="bento-kpi-sub" style="display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;">
+        <span style="white-space:nowrap;">Estimasi deal</span>
         <a href="{% url 'vendors:compare' %}"
            hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
            style="color:var(--primary);font-weight:650;text-decoration:none;white-space:nowrap;">Bandingkan &nearr;</a>
@@ -281,11 +291,11 @@
       {% if can_access_finance %}
       <section class="bento-card" id="guide-sankey" data-sm-reveal data-sm-stagger="240">
         <div class="bento-card-head">
-          <h2 class="bento-card-title">Distribusi Budget Aktual</h2>
-          <a href="{% url 'finances:dashboard' %}"
+          <h2 class="bento-card-title">{% if is_wo_manager %}Ringkasan Pembayaran Vendor{% else %}Distribusi Budget Aktual{% endif %}</h2>
+          <a href="{% if is_wo_manager %}{% url 'finances:payment_tracker' %}{% else %}{% url 'finances:dashboard' %}{% endif %}"
              hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
              data-slot="button" data-variant="ghost" data-size="sm">
-            Buka Anggaran <i data-lucide="arrow-up-right"></i>
+            {% if is_wo_manager %}Tracker Pembayaran{% else %}Buka Anggaran{% endif %} <i data-lucide="arrow-up-right"></i>
           </a>
         </div>
 
@@ -294,6 +304,7 @@
           <span class="bento-delta is-up">Terbayar Rp {{ total_paid|intcomma }}</span>
         </div>
 
+        {% if not is_wo_manager %}
         {% if sankey_data_json and sankey_data_json != '[]' %}
         <style>
           .dash-sankey-mobile-hint {
@@ -336,6 +347,7 @@
           <p class="arch-empty-title">Belum ada data pengeluaran aktual</p>
           <p class="arch-empty-desc">Catat item di Anggaran &amp; Kas untuk memvisualisasikan distribusi dana pernikahan.</p>
         </div>
+        {% endif %}
         {% endif %}
 
         <!-- Hatched Vertical Column Cards (Top 4 Pos Pengeluaran) -->
@@ -386,7 +398,7 @@
           <div class="bento-seg-item">
             <span class="bento-seg-val">{{ booked_vendors|length }} Vendor</span>
             <span class="bento-seg-label">Sudah Berstatus Booked</span>
-            <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: var(--warning);"></span></div>
+            <div class="bento-seg-bar"><span style="width: {% if booked_vendors %}60%{% else %}12%{% endif %}; background: color-mix(in srgb, var(--primary) 42%, var(--muted-foreground));"></span></div>
           </div>
         </div>
         {% endif %}
@@ -693,10 +705,10 @@
             Jadwal Pembayaran
             {% if overdue_items %}<span class="bento-card-count">{{ overdue_items|length }}</span>{% endif %}
           </h2>
-          <a href="{% url 'finances:dashboard' %}"
+          <a href="{% if is_wo_manager %}{% url 'finances:payment_tracker' %}{% else %}{% url 'finances:dashboard' %}{% endif %}"
              hx-boost="true" hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:top"
              data-slot="button" data-variant="ghost" data-size="sm">
-            Kas <i data-lucide="arrow-up-right"></i>
+            {% if is_wo_manager %}Tracker{% else %}Kas{% endif %} <i data-lucide="arrow-up-right"></i>
           </a>
         </div>
 
@@ -734,7 +746,7 @@
             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
               <div style="min-width: 0;">
                 <div style="font-size: 0.86rem; font-weight: 650; color: var(--foreground);">{{ item.name }}</div>
-                <div class="tabular-nums" style="font-size: 0.76rem; color: var(--warning); font-weight: 600; margin-top: 3px;">
+                <div class="tabular-nums" style="font-size: 0.76rem; color: var(--destructive); font-weight: 600; margin-top: 3px;">
                   Jatuh tempo {{ item.due_date }}
                 </div>
               </div>
@@ -1189,16 +1201,16 @@
             `<rect class="bsk-bar-halo" x="${opts.x}" y="${opts.y.toFixed(1)}" width="${nodeW}" height="${opts.h.toFixed(1)}" rx="${rx.toFixed(1)}" fill="none" stroke="${haloStroke}" stroke-width="2.2" />` +
           `</g>`;
         if (showPct) {
-          out += `<text x="${(opts.x + nodeW / 2).toFixed(1)}" y="${pctY.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="${compact ? '9.5' : '10.5'}" font-weight="700" class="tabular-nums" style="pointer-events:none;">${opts.pct}%</text>`;
+          out += `<text x="${(opts.x + nodeW / 2).toFixed(1)}" y="${pctY.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700" class="tabular-nums" style="pointer-events:none;">${opts.pct}%</text>`;
         }
         if (showCard && opts.maxCardW >= 72) {
           out += `<g filter="url(#rsk-card-shadow)" style="pointer-events:none;">` +
             `<rect class="bsk-label-bg" x="${cardX}" y="${cardY.toFixed(1)}" width="${cardW}" height="${cardH}" rx="9" />`;
           if (showTwoLines) {
-            out += `<text x="${cardX + 9}" y="${(cardY + 13.5).toFixed(1)}" fill="${textMuted}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="500">${escHtml(dispName)}</text>` +
-              `<text x="${cardX + 9}" y="${(cardY + (cardH >= 34 ? 28 : 25)).toFixed(1)}" fill="${textMain}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" class="tabular-nums">${opts.amt}</text>`;
+            out += `<text x="${cardX + 9}" y="${(cardY + 13.5).toFixed(1)}" fill="${textMuted}" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="500">${escHtml(dispName)}</text>` +
+              `<text x="${cardX + 9}" y="${(cardY + (cardH >= 34 ? 28.5 : 25.5)).toFixed(1)}" fill="${textMain}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" class="tabular-nums">${opts.amt}</text>`;
           } else {
-            out += `<text x="${cardX + 9}" y="${(cardY + cardH / 2 + 3.5).toFixed(1)}" fill="${textMain}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600">${escHtml(dispName)}</text>`;
+            out += `<text x="${cardX + 9}" y="${(cardY + cardH / 2 + 4).toFixed(1)}" fill="${textMain}" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600">${escHtml(dispName)}</text>`;
           }
           out += `</g>`;
         }

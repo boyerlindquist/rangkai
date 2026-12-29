@@ -561,7 +561,7 @@ body {
   [data-slot="sidebar-inset"],
   [data-slot="sidebar-inset"].collapsed {
     margin-left: 0;
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .ui-desktop-trigger {
@@ -772,7 +772,7 @@ body {
     border: 0;
     background: transparent;
     color: #64716d;
-    font-size: 0.61rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.015em;
@@ -1382,9 +1382,9 @@ body {
 }
 
 [data-slot="checkbox"][data-state="indeterminate"] {
-  background: var(--warning-soft);
-  border-color: var(--warning);
-  color: var(--warning);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 [data-slot="checkbox"] svg {
@@ -1660,7 +1660,7 @@ body {
 
 @media (max-width: 768px) {
   #wp-toast-container.messages-container {
-    bottom: 74px;
+    bottom: 88px;
     right: 12px;
     left: 12px;
     max-width: none;
@@ -3325,21 +3325,27 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
   color: var(--sidebar-foreground);
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
+  box-shadow: var(--shadow-xs);
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
   text-align: left;
 }
 
 .ui-ws-trigger:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--sidebar-accent);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+[data-theme="dark"] .ui-ws-trigger {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border-color: color-mix(in srgb, var(--border) 90%, rgba(255, 255, 255, 0.1));
 }
 
 .ui-ws-current {
@@ -3355,15 +3361,19 @@ body {
   left: 0;
   right: 0;
   top: calc(100% + 6px);
-  z-index: 60;
+  z-index: 70;
   background: var(--popover);
   color: var(--popover-foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: 12px;
   box-shadow: var(--shadow-lg);
-  padding: 4px;
+  padding: 5px;
   max-height: 240px;
   overflow-y: auto;
+}
+
+[data-theme="dark"] .ui-ws-menu {
+  border: 1px solid var(--border);
 }
 
 .ui-ws-item {
@@ -3399,6 +3409,12 @@ body {
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
   border-bottom: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
   font-size: 0.82rem;
+  color: var(--foreground);
+}
+
+.ui-admin-banner.is-archived {
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
   color: var(--foreground);
 }
 
@@ -4937,8 +4953,8 @@ body {
 }
 
 .bg-cat-item-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--radius-sm);
   background: var(--muted);
   color: var(--muted-foreground);
@@ -4946,11 +4962,12 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .bg-cat-item-icon svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
 }
 
 .bg-cat-item.is-active .bg-cat-item-icon {
@@ -6056,8 +6073,8 @@ textarea {
 }
 
 .bento-kpi-icon.is-warn {
-  background: var(--warning-soft);
-  color: var(--warning);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .bento-kpi-num-row {
@@ -6108,8 +6125,8 @@ textarea {
 }
 
 .bento-delta.is-warn {
-  background: var(--warning-soft);
-  color: var(--warning);
+  background: var(--destructive-soft);
+  color: var(--destructive);
 }
 
 .bento-delta.is-down {
@@ -6304,15 +6321,18 @@ textarea {
 .bento-capsule-chart {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  gap: 14px;
-  height: 184px;
-  padding: 28px 8px 4px;
+  justify-content: space-between;
+  gap: 10px;
+  height: 196px;
+  padding: 12px 4px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .bento-capsule-col {
-  flex: 1;
-  max-width: 68px;
+  flex: 1 1 0;
+  min-width: 58px;
+  max-width: 82px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -6324,20 +6344,25 @@ textarea {
 .bento-capsule-track {
   width: 100%;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
+  gap: 6px;
   position: relative;
 }
 
 .bento-capsule-val {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--muted-foreground);
-  margin-bottom: 6px;
+  line-height: 1.2;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .bento-capsule-col.is-peak .bento-capsule-val {
@@ -6349,6 +6374,7 @@ textarea {
 
 .bento-capsule-bar {
   width: 100%;
+  max-width: 56px;
   min-height: 14px;
   border-radius: 12px;
   background: var(--secondary-hover);
@@ -6357,7 +6383,7 @@ textarea {
 
 .bento-capsule-col.is-peak .bento-capsule-bar {
   background: var(--primary-gradient);
-  box-shadow: 0 4px 12px rgba(16, 122, 87, 0.25);
+  box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--primary) 38%, transparent);
 }
 
 .bento-capsule-lbl {
@@ -7984,7 +8010,7 @@ body.cl-is-dragging-task {
   padding-top: 7px;
   border-top: 1px solid var(--border);
   text-align: center;
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   color: var(--muted-foreground);
 }
 
@@ -8246,14 +8272,20 @@ body.cl-is-dragging-task {
 .rk-dialog-card {
   width: 100%;
   max-width: 430px;
+  max-height: 90dvh;
+  overflow-y: auto;
   background: var(--card);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 18px;
   box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.32), 0 4px 16px -4px rgba(15, 23, 42, 0.12);
   padding: 22px 22px 18px;
   transform: translateY(8px) scale(0.96);
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .rk-dialog-card {
+  border: 1px solid color-mix(in srgb, var(--border) 85%, rgba(255, 255, 255, 0.08));
 }
 
 .rk-dialog-backdrop.is-open .rk-dialog-card {
@@ -8286,9 +8318,9 @@ body.cl-is-dragging-task {
 }
 
 .rk-dialog-card.is-warning .rk-dialog-icon {
-  background: var(--warning-soft);
-  color: var(--warning);
-  border-color: var(--warning-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-border);
 }
 
 .rk-dialog-copy {
@@ -8360,7 +8392,9 @@ body.cl-is-dragging-task {
 }
 
 [data-theme="dark"] .dw-kpi-hero {
-  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+  background: linear-gradient(148deg, color-mix(in srgb, var(--primary) 54%, #0d151d) 0%, color-mix(in srgb, var(--primary) 36%, #070b10) 100%);
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.65);
 }
 
 .dw-kpi-hero-watermark {
@@ -8469,7 +8503,9 @@ body.cl-is-dragging-task {
 }
 
 [data-theme="dark"] .dw-kpi-dark {
-  border: 1px solid color-mix(in srgb, var(--primary) 55%, rgba(255, 255, 255, 0.16));
+  background: linear-gradient(148deg, color-mix(in srgb, var(--primary) 54%, #0d151d) 0%, color-mix(in srgb, var(--primary) 36%, #070b10) 100%);
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.65);
 }
 
 .dw-kpi-dark-left {
@@ -8796,6 +8832,11 @@ body.cl-is-dragging-task {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+[data-theme="dark"] .dw-pay-urgent-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 56%, #0d151d) 0%, color-mix(in srgb, var(--primary) 36%, #070b10) 100%);
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, rgba(255, 255, 255, 0.12));
 }
 
 .dw-pay-urgent-title {

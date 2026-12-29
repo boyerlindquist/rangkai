@@ -1,21 +1,576 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}Portal WO | {% if wo_brand %}{{ wo_brand.name }}{% else %}Rangkai{% endif %}{% endblock %}
 {% block breadcrumb %}Portal WO{% endblock %}
 
 {% block header_actions %}{% endblock %}
 
 {% block content %}
-<div class="bento-page" data-sm-page="wo-portal" x-data="{
+<style>
+  /* Clean Borderless Soft Tactile Bento Overrides for Portal WO Agency Command Center */
+  .wo-portal-page .wo-priority-bar {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wo-priority-items {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+  }
+  .wo-priority-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--foreground);
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+  }
+  .wo-priority-item:hover { color: var(--primary); }
+  .wo-priority-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wo-priority-icon.is-urgent { background: rgba(190, 18, 60, 0.1); color: #be123c; }
+  .wo-priority-icon.is-brand { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .wo-priority-icon.is-slate { background: var(--muted); color: var(--muted-foreground); }
+  [data-theme="dark"] .wo-priority-icon.is-urgent { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+  .wo-priority-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+  }
+  @media (max-width: 720px) { .wo-priority-sep { display: none; } }
+
+  /* Toolbar + Tactile 3-Tab Pill Bar */
+  .wo-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wo-portal-tabs.bento-tabs {
+    padding: 4px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--muted) 88%, var(--background));
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.07);
+    gap: 4px;
+  }
+  .wo-portal-tabs.bento-tabs > .tactile-glide-thumb {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--primary) 4%, #f4f6f8) 100%);
+    border: none;
+    box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.13), inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+  }
+  [data-theme="dark"] .wo-portal-tabs.bento-tabs > .tactile-glide-thumb {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff) 0%, var(--card) 100%);
+    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .wo-portal-tabs .bento-tab {
+    padding: 7px 15px;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wo-portal-tabs .bento-tab.is-active {
+    color: var(--primary);
+    font-weight: 750;
+  }
+  .wo-tab-cnt {
+    font-size: 0.69rem;
+    font-weight: 750;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    color: inherit;
+  }
+  .wo-portal-tabs .bento-tab.is-active .wo-tab-cnt {
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
+  }
+
+  /* Recessed Borderless Sub-Segment & Soft Search */
+  .wo-sub-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 88%, var(--background));
+    gap: 2px;
+  }
+  .wo-sub-seg button {
+    border: none;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 650;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    white-space: nowrap;
+  }
+  .wo-sub-seg button.is-active {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.09);
+  }
+  .wo-soft-search {
+    border: none !important;
+    background: var(--card) !important;
+    border-radius: 11px !important;
+    padding: 8px 13px !important;
+    font-size: 0.8rem !important;
+    color: var(--foreground) !important;
+    box-shadow: var(--shadow-xs) !important;
+    width: 220px;
+    outline: none;
+  }
+  .wo-soft-search:focus {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent), var(--shadow-xs) !important;
+  }
+
+  /* Calm Tonal Tags (ZERO yellow, ZERO outlines) */
+  .wo-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .wo-tag.is-slate { background: var(--muted); color: var(--muted-foreground); }
+  .wo-tag.is-brand { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .wo-tag.is-emerald { background: rgba(15, 118, 110, 0.11); color: #0f766e; }
+  .wo-tag.is-rose { background: rgba(190, 18, 60, 0.10); color: #be123c; }
+  [data-theme="dark"] .wo-tag.is-emerald { background: rgba(45, 212, 191, 0.15); color: #2dd4bf; }
+  [data-theme="dark"] .wo-tag.is-rose { background: rgba(251, 113, 133, 0.16); color: #fb7185; }
+  .wo-tone-due { color: #be123c; }
+  .wo-tone-paid { color: #0f766e; }
+  [data-theme="dark"] .wo-tone-due { color: #fb7185; }
+  [data-theme="dark"] .wo-tone-paid { color: #2dd4bf; }
+
+  @media (max-width: 768px) {
+    .wo-portal-page .bento-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible;
+      gap: 8px;
+      padding-bottom: 0;
+    }
+    .wo-portal-page .bento-actions [data-slot="button"] {
+      width: 100%;
+      min-width: 0;
+      justify-content: center;
+      padding: 0 10px;
+    }
+    .wo-portal-page .bento-actions [data-slot="button"][data-variant="default"]:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .wo-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .wo-toolbar-right {
+      width: 100%;
+    }
+    .wo-soft-search {
+      width: 100%;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .wo-panel-bar {
+      padding: 12px 14px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .wo-panel-bar .wo-sub-seg {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      border-radius: 999px;
+      scrollbar-width: none;
+    }
+    .wo-panel-bar .wo-sub-seg::-webkit-scrollbar { display: none; }
+    .wo-panel-bar-right {
+      width: 100%;
+      flex-wrap: nowrap !important;
+    }
+  }
+  @media (max-width: 480px) {
+    .wo-modal-backdrop {
+      padding: 10px;
+    }
+    .wo-modal-card {
+      max-height: 92dvh;
+      border-radius: 18px;
+    }
+    .wo-modal-head {
+      padding: 14px 16px 12px;
+    }
+    .wo-modal-body {
+      padding: 14px 16px 16px;
+    }
+    .wo-modal-foot {
+      padding: 12px 16px;
+    }
+  }
+
+  /* Borderless Executive Project Cards (NO outlines, NO box-in-box) */
+  .wo-proj-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .wo-proj-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) 1px minmax(215px, 0.82fr) auto;
+    gap: 20px;
+    align-items: center;
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+  .wo-proj-card:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .wo-proj-vdiv {
+    width: 1px;
+    height: 46px;
+    background: color-mix(in srgb, var(--border) 65%, transparent);
+  }
+  .wo-proj-title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 750;
+    color: var(--foreground);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wo-proj-meta {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wo-proj-fin {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .wo-proj-fin-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .wo-proj-fin-vals {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wo-proj-fin-total {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--foreground);
+  }
+  .wo-proj-fin-rem {
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .wo-proj-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .wo-soft-btn {
+    border: none;
+    background: var(--muted);
+    color: var(--foreground);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 0.76rem;
+    font-weight: 650;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    transition: background 140ms ease, color 140ms ease;
+    white-space: nowrap;
+  }
+  .wo-soft-btn:hover {
+    background: color-mix(in srgb, var(--primary) 13%, var(--muted));
+    color: var(--primary);
+  }
+  @media (max-width: 1080px) {
+    .wo-proj-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      padding: 16px 18px;
+    }
+    .wo-proj-vdiv {
+      width: 100%;
+      height: 1px;
+    }
+    .wo-proj-actions {
+      justify-content: flex-start;
+    }
+  }
+
+  /* Invite Dropdown Popover */
+  .wo-pop-wrap { position: relative; }
+  .wo-pop-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 45;
+    min-width: 248px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  @media (max-width: 1080px) {
+    .wo-pop-menu { left: 0; right: auto; }
+  }
+  .wo-pop-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 120ms ease;
+  }
+  .wo-pop-item:hover { background: var(--muted); }
+  .wo-pop-item.is-danger { color: var(--destructive); }
+  .wo-pop-sep { height: 1px; background: color-mix(in srgb, var(--border) 60%, transparent); margin: 4px 6px; }
+
+  /* Borderless Panel for Tab 2 (All Invoices) & Tab 3 (Schedule) */
+  .wo-panel {
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .wo-panel-bar {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .wo-inv-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .wo-inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  .wo-inv-table th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground);
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
+    white-space: nowrap;
+  }
+  .wo-inv-table td {
+    padding: 12px 16px;
+    vertical-align: middle;
+  }
+  .wo-inv-table tbody tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--muted) 32%, var(--card));
+  }
+  .wo-inv-table .is-num { text-align: right; white-space: nowrap; }
+
+  /* Floating Overlay Modals (Branding WO, Top-Up Kuota, Buat Project, Pilih Klien) */
+  .wo-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .wo-modal-card {
+    background: var(--card);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    box-shadow: 0 28px 70px -12px rgba(15, 23, 42, 0.32);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .wo-modal-card.is-sm { max-width: 620px; }
+  .wo-modal-card.is-medium { max-width: 860px; }
+  .wo-modal-card.is-wide { max-width: 1020px; }
+  .wo-modal-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .wo-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 22px 20px;
+    scrollbar-width: thin;
+  }
+  .wo-modal-foot {
+    padding: 13px 22px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    background: color-mix(in srgb, var(--muted) 38%, var(--card));
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .wo-modal-list {
+    padding: 10px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .wo-client-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
+    text-decoration: none;
+    color: var(--foreground);
+    transition: background 130ms ease;
+  }
+  .wo-client-pick:hover {
+    background: color-mix(in srgb, var(--primary) 11%, var(--card));
+  }
+</style>
+
+<script id="wo-portal-invoices-data" type="application/json">{{ all_invoices_json|safe }}</script>
+
+<div class="bento-page wo-portal-page" data-sm-page="wo-portal" x-data="{
   createOpen: false,
-  brandingOpen: false,
+  brandingOpen: new URLSearchParams(window.location.search).get('open') === 'branding',
   topupOpen: false,
   videoModalOpen: false,
+  newInvModalOpen: false,
   onboardingDismissed: localStorage.getItem('rangkai_wo_onb_dismissed_{{ request.user.id }}') === '1',
   dismissOnboarding() {
     this.onboardingDismissed = true;
     try { localStorage.setItem('rangkai_wo_onb_dismissed_{{ request.user.id }}', '1'); } catch (e) {}
   },
+  portalTab: (new URLSearchParams(window.location.search).get('tab') === 'invoices' ? 'invoices' : 'projects'),
   projectTab: 'active',
+  projectSearch: '',
+  invStatusFilter: 'all',
+  invSearch: '',
+  allInvoices: [],
+  setPortalTab(t) {
+    this.portalTab = t;
+    this.$nextTick(() => {
+      const bar = document.querySelector('.wo-portal-tabs');
+      if (window.RangkaiTactile && bar) window.RangkaiTactile.syncContainer(bar, true);
+      if (window.lucide) lucide.createIcons();
+    });
+  },
+  jumpToInvoices(filterKey) {
+    this.invStatusFilter = filterKey || 'all';
+    this.setPortalTab('invoices');
+  },
+  filteredInvoices() {
+    const q = (this.invSearch || '').trim().toLowerCase();
+    return this.allInvoices.filter(inv => {
+      if (this.invStatusFilter === 'overdue' && !inv.is_overdue && !inv.is_due_soon) return false;
+      if (['unpaid', 'partial', 'paid'].includes(this.invStatusFilter) && inv.payment_status_key !== this.invStatusFilter) return false;
+      if (q && !(inv.invoice_number + ' ' + inv.client_name + ' ' + inv.wedding_name + ' ' + inv.event_name).toLowerCase().includes(q)) return false;
+      return true;
+    });
+  },
+  invCountBy(key) {
+    if (key === 'all') return this.allInvoices.length;
+    if (key === 'overdue') return this.allInvoices.filter(i => i.is_overdue || i.is_due_soon).length;
+    return this.allInvoices.filter(i => i.payment_status_key === key).length;
+  },
+  formatRp(n) {
+    return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+  },
   copiedCode: '',
   brandName: '{{ profile.organization_name|default:request.user.username|escapejs }}',
   brandTagline: '{{ profile.brand_tagline|default:''|escapejs }}',
@@ -25,6 +580,26 @@
   logoFileName: '',
   isDraggingLogo: false,
   removeLogo: false,
+  sigMode: 'upload',
+  sigPreview: '{% if profile.has_invoice_signature %}{{ profile.invoice_signature_url|escapejs }}{% endif %}',
+  sigFileName: '',
+  isDraggingSig: false,
+  removeSig: false,
+  sigDrawnData: '',
+  sigDrawing: false,
+  sigHasStroke: false,
+  sigInkColor: '#111827',
+  init() {
+    try {
+      const raw = document.getElementById('wo-portal-invoices-data');
+      this.allInvoices = raw ? JSON.parse(raw.textContent || '[]') : [];
+    } catch (e) { this.allInvoices = []; }
+    this.$nextTick(() => {
+      const bar = document.querySelector('.wo-portal-tabs');
+      if (window.RangkaiTactile && bar) window.RangkaiTactile.syncContainer(bar, false);
+      if (window.lucide) lucide.createIcons();
+    });
+  },
   accentHexMap: {
     emerald: '#107a57',
     sage: '#4f7a65',
@@ -73,6 +648,86 @@
     this.removeLogo = true;
     if (this.$refs.logoInput) this.$refs.logoInput.value = '';
   },
+  applySigFile(file) {
+    if (!file) return;
+    this.removeSig = false;
+    this.sigDrawnData = '';
+    this.sigFileName = file.name;
+    this.sigPreview = URL.createObjectURL(file);
+  },
+  onSigPick(e) {
+    const file = e.target.files && e.target.files[0];
+    this.applySigFile(file);
+  },
+  onSigDrop(e) {
+    this.isDraggingSig = false;
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    this.$refs.sigInput.files = dt.files;
+    this.applySigFile(file);
+  },
+  clearSig() {
+    this.sigPreview = '';
+    this.sigFileName = '';
+    this.sigDrawnData = '';
+    this.removeSig = true;
+    if (this.$refs.sigInput) this.$refs.sigInput.value = '';
+    this.clearSigCanvas();
+  },
+  _sigPos(e) {
+    const c = this.$refs.sigCanvas;
+    const rect = c.getBoundingClientRect();
+    const src = e.touches && e.touches[0] ? e.touches[0] : e;
+    return {
+      x: (src.clientX - rect.left) * (c.width / rect.width),
+      y: (src.clientY - rect.top) * (c.height / rect.height)
+    };
+  },
+  startSigDraw(e) {
+    const c = this.$refs.sigCanvas;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const pt = this._sigPos(e);
+    this.sigDrawing = true;
+    this.sigHasStroke = true;
+    ctx.strokeStyle = this.sigInkColor;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pt.x, pt.y);
+  },
+  moveSigDraw(e) {
+    if (!this.sigDrawing) return;
+    const c = this.$refs.sigCanvas;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const pt = this._sigPos(e);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+  },
+  endSigDraw() {
+    if (!this.sigDrawing) return;
+    this.sigDrawing = false;
+    const c = this.$refs.sigCanvas;
+    if (c && this.sigHasStroke) {
+      const dataUrl = c.toDataURL('image/png');
+      this.sigDrawnData = dataUrl;
+      this.sigPreview = dataUrl;
+      this.sigFileName = 'Tanda tangan manual (siap disimpan)';
+      this.removeSig = false;
+      if (this.$refs.sigInput) this.$refs.sigInput.value = '';
+    }
+  },
+  clearSigCanvas() {
+    const c = this.$refs.sigCanvas;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    this.sigHasStroke = false;
+  },
   inviteUrl(code) {
     return window.location.origin + '/join/?code=' + code;
   },
@@ -118,9 +773,10 @@
     </div>
   </header>
 
-  <!-- Expressive Tactile Bento KPI Strip -->
-  <section class="bento-kpi-grid is-3">
-    <div class="dw-kpi-hero dw-mobile-span-2" data-sm-reveal data-sm-stagger="48">
+  <!-- Expressive Tactile Bento KPI Strip (4 Alternating Cards: Brand / White / Brand / White) -->
+  <section class="bento-kpi-grid" aria-label="Ringkasan agensi WO">
+    <!-- KPI 1: Project Aktif -->
+    <div class="dw-kpi-hero" data-sm-reveal data-sm-stagger="45">
       <svg class="dw-kpi-hero-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
         <circle cx="72" cy="48" r="44" stroke="currentColor" stroke-width="10"/>
         <circle cx="48" cy="72" r="32" stroke="currentColor" stroke-width="8"/>
@@ -130,17 +786,58 @@
         <span class="dw-hero-badge">Portal WO</span>
       </div>
       <div class="bento-kpi-num-row" style="position:relative;z-index:2;">
-        <span class="bento-kpi-val tabular-nums">{{ active_count }} <span class="bento-kpi-unit">Klien</span></span>
+        <span class="bento-kpi-val tabular-nums" data-sm-count="{{ active_count|default:0 }}" data-sm-fmt="int" data-sm-delay="75" data-sm-dur="480">{{ active_count }}</span>
+        <span class="bento-kpi-unit" style="opacity:0.82;">Klien</span>
       </div>
       <div class="dw-hero-static-pill tabular-nums">
         <span>{% if archived_projects %}{{ archived_projects|length }} project tersimpan di arsip{% else %}Semua klien aktif dikelola di bawah{% endif %}</span>
       </div>
     </div>
 
-    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="justify-content:space-between;gap:10px;">
+    <!-- KPI 2: Tagihan & Piutang Agensi (Lintas Semua Klien) -->
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="90" style="justify-content:space-between;gap:10px;cursor:pointer;" @click="jumpToInvoices('all')" title="Klik untuk melihat semua invoice lintas klien">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Tagihan &amp; Piutang</span>
+        <span class="wo-tag is-emerald tabular-nums" data-sm-count="{{ agency_collected_pct|default:0 }}" data-sm-fmt="pct" data-sm-delay="120" data-sm-dur="520">{{ agency_collected_pct }}%</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums" style="font-size:clamp(1.15rem, 1.75vw, 1.46rem);"
+              data-sm-count="{{ agency_paid|floatformat:0|default:0 }}" data-sm-fmt="rp" data-sm-delay="115" data-sm-dur="560">Rp{{ agency_paid|intcomma }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="dw-hatch-track">
+          <div class="dw-hatch-fill" data-sm-width="{{ agency_collected_pct|default:0 }}" style="width: {{ agency_collected_pct }}%;"></div>
+        </div>
+        <div class="bento-kpi-sub tabular-nums" style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:0.73rem;flex-wrap:wrap;">
+          <span style="white-space:nowrap;">Total Rp{{ agency_billed|intcomma }}</span>
+          <strong class="{% if agency_remaining > 0 %}{% else %}wo-tone-paid{% endif %}" style="white-space:nowrap;">Sisa Rp{{ agency_remaining|intcomma }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI 3: Hari-H Terdekat -->
+    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="135" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;">
+      <div class="bento-kpi-top">
+        <span class="bento-kpi-label">Hari-H Terdekat</span>
+        <span class="dw-hero-badge">Agenda</span>
+      </div>
+      <div class="bento-kpi-num-row">
+        <span class="bento-kpi-val tabular-nums">{% if nearest_days is not None %}H-{{ nearest_days }}{% else %}-{% endif %}</span>
+      </div>
+      <div class="dw-hero-static-pill tabular-nums">
+        {% if nearest_wedding %}
+          <span>{{ nearest_wedding.groom_name|title }} &amp; {{ nearest_wedding.bride_name|title }}{% if nearest_wedding.wedding_date %} &middot; {{ nearest_wedding.wedding_date|date:"d M Y" }}{% endif %}</span>
+        {% else %}
+          <span>Belum ada jadwal acara aktif</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- KPI 4: Sisa Kredit Project -->
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="180" style="justify-content:space-between;gap:10px;">
       <div class="bento-kpi-top">
         <span class="bento-kpi-label">Sisa Kredit Project</span>
-        <span class="dw-pill-ink tabular-nums">{% if profile.remaining_quota is None %}Unlimited{% else %}dari {{ profile.project_quota }} total{% endif %}</span>
+        <span class="wo-tag is-slate tabular-nums">{% if profile.remaining_quota is None %}Unlimited{% else %}dari {{ profile.project_quota }} total{% endif %}</span>
       </div>
       <div class="bento-kpi-num-row">
         <span class="bento-kpi-val tabular-nums">{% if profile.remaining_quota is None %}Tak Terbatas{% else %}{{ profile.remaining_quota }} <span class="bento-kpi-unit">kredit</span>{% endif %}</span>
@@ -152,24 +849,44 @@
         <div class="bento-kpi-sub">tanpa biaya bulanan &middot; tidak hangus</div>
       </div>
     </div>
-
-    <div class="dw-kpi-dark" data-sm-reveal data-sm-stagger="144" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;">
-      <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Hari-H Terdekat</span>
-        <span class="dw-hero-badge">Agenda</span>
-      </div>
-      <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{% if nearest_days is not None %}H-{{ nearest_days }}{% else %}&mdash;{% endif %}</span>
-      </div>
-      <div class="dw-hero-static-pill tabular-nums">
-        {% if nearest_wedding %}
-          <span>{{ nearest_wedding.groom_name|title }} &amp; {{ nearest_wedding.bride_name|title }}{% if nearest_wedding.wedding_date %} &middot; {{ nearest_wedding.wedding_date|date:"d M Y" }}{% endif %}</span>
-        {% else %}
-          <span>Belum ada jadwal acara aktif</span>
-        {% endif %}
-      </div>
-    </div>
   </section>
+
+  {% if has_priority_alerts %}
+  <!-- Calm Borderless Priority Strip (ZERO yellow, ZERO dots, ZERO outlines) -->
+  <div class="wo-priority-bar" data-sm-reveal data-sm-stagger="205">
+    <div class="wo-priority-items">
+      {% if overdue_invoices_count %}
+      <button type="button" class="wo-priority-item" @click="jumpToInvoices('overdue')">
+        <span class="wo-priority-icon is-urgent"><i data-lucide="clock-4" style="width:14px;height:14px;"></i></span>
+        <span class="tabular-nums"><strong>{{ overdue_invoices_count }} invoice</strong> jatuh tempo / dekat tenggat (Rp{{ overdue_remaining_total|intcomma }})</span>
+      </button>
+      {% endif %}
+      {% if overdue_invoices_count and urgent_projects %}<span class="wo-priority-sep"></span>{% endif %}
+      {% if urgent_projects %}
+      {% with up=urgent_projects.0 %}
+      <a href="{{ up.ops_url }}" class="wo-priority-item" hx-boost="false">
+        <span class="wo-priority-icon is-brand"><i data-lucide="calendar" style="width:14px;height:14px;"></i></span>
+        <span><strong>{{ up.wedding.groom_name|title }} &amp; {{ up.wedding.bride_name|title }}</strong> tinggal H-{{ up.days_remaining }}{% if urgent_projects|length > 1 %} (+{{ urgent_projects|length|add:"-1" }} lainnya){% endif %}</span>
+      </a>
+      {% endwith %}
+      {% endif %}
+      {% if pending_couple_count and overdue_invoices_count or pending_couple_count and urgent_projects %}<span class="wo-priority-sep"></span>{% endif %}
+      {% if pending_couple_count %}
+      <button type="button" class="wo-priority-item" @click="setPortalTab('projects')">
+        <span class="wo-priority-icon is-slate"><i data-lucide="user-plus" style="width:14px;height:14px;"></i></span>
+        <span><strong>{{ pending_couple_count }} klien</strong> belum gabung portal</span>
+      </button>
+      {% endif %}
+    </div>
+    {% if overdue_invoices_count %}
+    <button type="button" class="wo-soft-btn" @click="jumpToInvoices('overdue')">Cek Invoice &rarr;</button>
+    {% elif urgent_projects %}
+    {% with up=urgent_projects.0 %}
+    <a href="{{ up.ops_url }}" class="wo-soft-btn" hx-boost="false">Buka Rundown &rarr;</a>
+    {% endwith %}
+    {% endif %}
+  </div>
+  {% endif %}
 
   <!-- 3-Step First-Time WO Onboarding Checklist (Auto-hides once complete or dismissed) -->
   {% if wo_show_onboarding %}
@@ -177,10 +894,10 @@
     <style>
       .wo-onb-card {
         border-radius: var(--radius-xl);
-        border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+        border: 0;
         background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 6%, var(--card)), var(--card) 58%);
         padding: 18px 20px;
-        box-shadow: var(--shadow-xs);
+        box-shadow: var(--shadow-sm);
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -214,8 +931,9 @@
       }
       .wo-onb-step {
         border-radius: var(--radius-lg);
-        border: 1px solid var(--border);
+        border: 0;
         background: var(--card);
+        box-shadow: var(--shadow-xs);
         padding: 14px;
         display: flex;
         flex-direction: column;
@@ -223,8 +941,7 @@
         gap: 10px;
       }
       .wo-onb-step.is-done {
-        border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
-        background: color-mix(in srgb, var(--primary) 4%, var(--card));
+        background: color-mix(in srgb, var(--primary) 6%, var(--card));
       }
       .wo-onb-step-top {
         display: flex;
@@ -341,65 +1058,72 @@
   </section>
   {% endif %}
 
-  <!-- WO Top-Up Project Quota Panel (Collapsible) -->
+  <!-- Floating Overlay Modal 1: Top-Up Kredit Project WO -->
   {% if profile.remaining_quota is not None %}
-  <div data-slot="card" style="margin-bottom: 20px;" x-show="topupOpen" x-transition x-cloak>
-    <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <div>
-        <h2 data-slot="card-title">Top-Up Kredit Project WO <span style="font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--warning-soft);color:var(--warning);border:1px solid var(--warning-border);vertical-align:middle;margin-left:6px;">Harga Promo Early Bird</span></h2>
-        <p data-slot="card-description">Nikmati tarif promo Early Bird (normal Rp 49.900/project). Setiap 1 kredit berlaku untuk 1 acara pernikahan aktif penuh sampai hari-H selesai, tanpa biaya bulanan &amp; kredit tidak pernah hangus.</p>
+  <div class="wo-modal-backdrop" x-show="topupOpen" x-transition.opacity.duration.150ms x-cloak
+       @click.self="topupOpen = false" @keydown.escape.window="topupOpen = false">
+    <div class="wo-modal-card is-medium">
+      <div class="wo-modal-head">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:750;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>Top-Up Kredit Project WO</span>
+            <span class="wo-tag is-brand">Harga Promo Early Bird</span>
+          </h2>
+          <p style="margin:4px 0 0;font-size:0.79rem;color:var(--muted-foreground);">Nikmati tarif promo Early Bird (normal Rp49.900/project). Setiap 1 kredit berlaku untuk 1 acara pernikahan aktif penuh sampai hari-H selesai, tanpa biaya bulanan &amp; kredit tidak pernah hangus.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="topupOpen = false" aria-label="Tutup top-up kuota">
+          <i data-lucide="x"></i>
+        </button>
       </div>
-      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="topupOpen = false" aria-label="Tutup top-up kuota">
-        <i data-lucide="x"></i>
-      </button>
-    </div>
-    <div data-slot="card-content">
-      <div class="wo-topup-grid">
-        {% for pack in topup_packs %}
-        <form method="post" action="{% url 'core:wo_topup_checkout' %}" class="wo-topup-card {% if pack.key == 'slot_5' %}is-popular{% endif %}" hx-boost="false">
-          {% csrf_token %}
-          <input type="hidden" name="pack_key" value="{{ pack.key }}">
-          <div class="wo-topup-card-top">
-            <span class="wo-topup-name">{{ pack.name }}</span>
-            <span data-slot="badge" data-variant="{% if pack.key == 'slot_5' %}emerald{% else %}secondary{% endif %}">{{ pack.badge }}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-            <span class="font-mono" style="font-size:0.78rem;color:var(--muted-foreground);text-decoration:line-through;">{{ pack.original_price_display }}</span>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--warning);text-transform:uppercase;letter-spacing:0.03em;">{{ pack.promo_label }}</span>
-          </div>
-          <div class="wo-topup-price font-mono">{{ pack.price_display }}</div>
-          <div class="wo-topup-unit font-mono">{{ pack.unit_display }}</div>
-          <p class="wo-topup-desc">{{ pack.summary }}</p>
-          <button type="submit" data-slot="button" data-variant="{% if pack.key == 'slot_5' %}default{% else %}outline{% endif %}" data-size="sm" style="width:100%;justify-content:center;margin-top:auto;">
-            <i data-lucide="qr-code"></i>
-            <span>{% if sumopod_enabled %}Top-Up via QRIS{% else %}Top-Up Sekarang{% endif %}</span>
-          </button>
-        </form>
-        {% endfor %}
-      </div>
-      <div style="margin-top:12px;font-size:0.78rem;color:var(--muted-foreground);display:flex;align-items:center;gap:6px;">
-        <i data-lucide="zap" style="width:14px;height:14px;color:var(--primary);flex-shrink:0;"></i>
-        <span>Kredit project langsung bertambah otomatis begitu pembayaran QRIS terverifikasi, tanpa biaya langganan bulanan.</span>
+      <div class="wo-modal-body">
+        <div class="wo-topup-grid">
+          {% for pack in topup_packs %}
+          <form method="post" action="{% url 'core:wo_topup_checkout' %}" class="wo-topup-card {% if pack.key == 'slot_5' %}is-popular{% endif %}" hx-boost="false">
+            {% csrf_token %}
+            <input type="hidden" name="pack_key" value="{{ pack.key }}">
+            <div class="wo-topup-card-top">
+              <span class="wo-topup-name">{{ pack.name }}</span>
+              <span class="wo-tag {% if pack.key == 'slot_5' %}is-emerald{% else %}is-slate{% endif %}">{{ pack.badge }}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+              <span class="font-mono" style="font-size:0.78rem;color:var(--muted-foreground);text-decoration:line-through;">{{ pack.original_price_display }}</span>
+              <span style="font-size:0.72rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.03em;">{{ pack.promo_label }}</span>
+            </div>
+            <div class="wo-topup-price font-mono">{{ pack.price_display }}</div>
+            <div class="wo-topup-unit font-mono">{{ pack.unit_display }}</div>
+            <p class="wo-topup-desc">{{ pack.summary }}</p>
+            <button type="submit" data-slot="button" data-variant="{% if pack.key == 'slot_5' %}default{% else %}outline{% endif %}" data-size="sm" style="width:100%;justify-content:center;margin-top:auto;">
+              <i data-lucide="qr-code"></i>
+              <span>{% if sumopod_enabled %}Top-Up via QRIS{% else %}Top-Up Sekarang{% endif %}</span>
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+        <div style="margin-top:14px;font-size:0.78rem;color:var(--muted-foreground);display:flex;align-items:center;gap:6px;">
+          <i data-lucide="zap" style="width:14px;height:14px;color:var(--primary);flex-shrink:0;"></i>
+          <span>Kredit project langsung bertambah otomatis begitu pembayaran QRIS terverifikasi, tanpa biaya langganan bulanan.</span>
+        </div>
       </div>
     </div>
   </div>
   {% endif %}
 
-  <!-- WO Whitelabel Branding Panel (Collapsible) -->
-  <div data-slot="card" style="margin-bottom: 20px;" x-show="brandingOpen" x-transition x-cloak>
-    <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <div>
-        <h2 data-slot="card-title">Branding WO (Whitelabel Portal Klien)</h2>
-        <p data-slot="card-description">Logo, nama brand, dan warna aksen WO Anda otomatis tampil di sidebar workspace klien, halaman undangan pengantin, dan dokumen cetak Rundown PDF.</p>
+  <!-- Floating Overlay Modal 2: Branding WO (Whitelabel Portal Klien & Kop Invoice) -->
+  <div id="wo-branding-panel" class="wo-modal-backdrop" x-show="brandingOpen" x-transition.opacity.duration.150ms x-cloak
+       @click.self="brandingOpen = false" @keydown.escape.window="brandingOpen = false">
+    <form method="post" action="{% url 'core:wo_update_branding' %}" enctype="multipart/form-data" hx-boost="false" class="wo-modal-card is-wide">
+      {% csrf_token %}
+      <input type="hidden" name="brand_accent" :value="brandAccent">
+      <div class="wo-modal-head">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:750;">Branding WO (Whitelabel Portal Klien &amp; Kop Invoice)</h2>
+          <p style="margin:4px 0 0;font-size:0.79rem;color:var(--muted-foreground);">Logo, nama brand, warna aksen, rekening bank, dan tanda tangan WO otomatis tampil di workspace klien, Invoice PDF, dan Buku Panduan Acara.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="brandingOpen = false" aria-label="Tutup pengaturan branding">
+          <i data-lucide="x"></i>
+        </button>
       </div>
-      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="brandingOpen = false" aria-label="Tutup pengaturan branding">
-        <i data-lucide="x"></i>
-      </button>
-    </div>
-    <div data-slot="card-content">
-      <form method="post" action="{% url 'core:wo_update_branding' %}" enctype="multipart/form-data" hx-boost="false">
-        {% csrf_token %}
-        <input type="hidden" name="brand_accent" :value="brandAccent">
+      <div class="wo-modal-body">
         <div class="wo-branding-grid">
           <!-- Left: Form Inputs -->
           <div style="display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%;">
@@ -481,6 +1205,153 @@
                 </div>
               </div>
             </div>
+
+            <!-- Identitas Invoice, Rekening Bank & Default T&C -->
+            <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;flex-direction:column;gap:12px;">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--foreground);display:flex;align-items:center;gap:6px;">
+                <i data-lucide="file-text" style="width:15px;height:15px;color:var(--primary);"></i>
+                <span>Identitas Kop Surat, Rekening Bank &amp; Invoice Resmi</span>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;">
+                <div class="form-group" style="margin:0;">
+                  <label for="id_brand_address">Alamat Kantor / Studio</label>
+                  <input type="text" name="brand_address" id="id_brand_address" class="wp-input"
+                    maxlength="250" value="{{ profile.brand_address|default:'' }}" placeholder="Contoh: Jl. Baratajaya II No. 32, Surabaya">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="id_brand_instagram">Instagram WO</label>
+                  <input type="text" name="brand_instagram" id="id_brand_instagram" class="wp-input"
+                    maxlength="100" value="{{ profile.brand_instagram|default:'' }}" placeholder="Contoh: @namawonya">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="id_brand_email">Email Resmi WO</label>
+                  <input type="email" name="brand_email" id="id_brand_email" class="wp-input"
+                    maxlength="150" value="{{ profile.brand_email|default:'' }}" placeholder="Contoh: hello@namawo.com">
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;">
+                <div class="form-group" style="margin:0;">
+                  <label for="id_bank_name">Nama Bank</label>
+                  <input type="text" name="bank_name" id="id_bank_name" class="wp-input"
+                    maxlength="80" value="{{ profile.bank_name|default:'' }}" placeholder="BCA / Mandiri">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="id_bank_account_number">No. Rekening</label>
+                  <input type="text" name="bank_account_number" id="id_bank_account_number" class="wp-input font-mono"
+                    maxlength="60" value="{{ profile.bank_account_number|default:'' }}" placeholder="1300242584">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="id_bank_account_holder">Atas Nama Rekening</label>
+                  <input type="text" name="bank_account_holder" id="id_bank_account_holder" class="wp-input"
+                    maxlength="120" value="{{ profile.bank_account_holder|default:'' }}" placeholder="Nama Pemilik Rekening">
+                </div>
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label for="id_invoice_signer_name">Nama Penandatangan Invoice</label>
+                <input type="text" name="invoice_signer_name" id="id_invoice_signer_name" class="wp-input"
+                  maxlength="120" value="{{ profile.invoice_signer_name|default:'' }}" placeholder="Nama Owner / Project Manager">
+              </div>
+
+              <!-- Tanda Tangan / Stempel WO: Upload Dropzone + Pad Tulis Manual -->
+              <div class="form-group" style="margin:0;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <label for="id_invoice_signature_file" style="margin:0;">Tanda Tangan / Stempel WO (Opsional)</label>
+                  <div class="cl-tabs-list" role="tablist" style="padding:2px;">
+                    <button type="button" class="cl-tab-btn" style="padding:4px 10px;font-size:0.74rem;" :class="{ 'is-active': sigMode === 'upload' }" @click="sigMode = 'upload'">Upload Gambar</button>
+                    <button type="button" class="cl-tab-btn" style="padding:4px 10px;font-size:0.74rem;" :class="{ 'is-active': sigMode === 'draw' }" @click="sigMode = 'draw'">Tulis TTD Manual</button>
+                  </div>
+                </div>
+
+                <input type="file" name="invoice_signature_file" id="id_invoice_signature_file" x-ref="sigInput"
+                  accept="image/png,image/jpeg,image/webp" class="wo-sr-file" @change="onSigPick($event)">
+                <input type="hidden" name="invoice_signature_drawn" :value="sigDrawnData">
+                <input type="hidden" name="remove_signature" :value="removeSig ? '1' : ''">
+
+                <!-- Mode 1: Upload Dropzone (persis gaya Logo WO) -->
+                <div x-show="sigMode === 'upload'"
+                     class="wo-logo-dropzone"
+                     :class="{ 'is-dragging': isDraggingSig }"
+                     @click="$refs.sigInput.click()"
+                     @dragover.prevent="isDraggingSig = true"
+                     @dragleave.prevent="isDraggingSig = false"
+                     @drop.prevent="onSigDrop($event)">
+                  <div class="wo-logo-dropzone-left">
+                    <div class="wo-logo-thumb" style="width:68px;background:#fff;">
+                      <template x-if="sigPreview && !removeSig">
+                        <img :src="sigPreview" alt="TTD WO" style="max-width:100%;max-height:100%;object-fit:contain;">
+                      </template>
+                      <template x-if="!sigPreview || removeSig">
+                        <i data-lucide="pen-tool" style="width:18px;height:18px;"></i>
+                      </template>
+                    </div>
+                    <div style="min-width:0;">
+                      <div class="wo-logo-dropzone-title"
+                        x-text="sigFileName ? sigFileName : (sigPreview && !removeSig ? 'TTD / Stempel terpasang' : 'Pilih atau seret gambar TTD / stempel ke sini')">
+                        Pilih atau seret gambar TTD / stempel ke sini
+                      </div>
+                      <div class="wo-logo-dropzone-hint">PNG transparan disarankan (maks. 2 MB) atau gunakan tab Tulis TTD Manual</div>
+                    </div>
+                  </div>
+                  <div class="wo-logo-dropzone-actions" @click.stop>
+                    <button type="button" data-slot="button" data-variant="outline" data-size="sm"
+                      @click="$refs.sigInput.click()">
+                      <i data-lucide="upload"></i>
+                      <span x-text="(sigPreview && !removeSig) ? 'Ganti TTD' : 'Pilih File'">Pilih File</span>
+                    </button>
+                    <button type="button" data-slot="button" data-variant="ghost" data-size="sm"
+                      x-show="sigPreview && !removeSig" x-cloak
+                      @click="clearSig()" style="color:var(--destructive);">
+                      <i data-lucide="trash-2"></i> Hapus
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Mode 2: Canvas Tulis Tanda Tangan Manual -->
+                <div x-show="sigMode === 'draw'" x-cloak
+                     style="border:1.5px dashed var(--border);border-radius:14px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:10px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:0.76rem;color:var(--muted-foreground);">Goreskan tanda tangan langsung dengan mouse / sentuhan layar di kotak bawah:</span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <button type="button" @click="sigInkColor = '#111827'"
+                        :style="'width:20px;height:20px;border-radius:999px;background:#111827;border:2px solid ' + (sigInkColor === '#111827' ? 'var(--primary)' : 'transparent') + ';cursor:pointer;'"
+                        title="Tinta Hitam"></button>
+                      <button type="button" @click="sigInkColor = '#1e3a8a'"
+                        :style="'width:20px;height:20px;border-radius:999px;background:#1e3a8a;border:2px solid ' + (sigInkColor === '#1e3a8a' ? 'var(--primary)' : 'transparent') + ';cursor:pointer;'"
+                        title="Tinta Biru Pena"></button>
+                      <button type="button" data-slot="button" data-variant="ghost" data-size="xs" @click="clearSigCanvas(); sigDrawnData = '';">
+                        <i data-lucide="eraser"></i> Bersihkan
+                      </button>
+                    </div>
+                  </div>
+                  <canvas x-ref="sigCanvas" width="600" height="170"
+                    style="width:100%;height:150px;background:#ffffff;border:1px solid var(--border);border-radius:10px;cursor:crosshair;touch-action:none;display:block;"
+                    @mousedown="startSigDraw($event)"
+                    @mousemove="moveSigDraw($event)"
+                    @mouseup="endSigDraw()"
+                    @mouseleave="endSigDraw()"
+                    @touchstart.prevent="startSigDraw($event)"
+                    @touchmove.prevent="moveSigDraw($event)"
+                    @touchend.prevent="endSigDraw()"></canvas>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.74rem;color:var(--muted-foreground);">
+                    <span x-text="sigDrawnData ? '✓ Tanda tangan siap disimpan (klik Simpan Branding WO di bawah)' : 'Belum ada goresan baru'"></span>
+                    <button type="button" data-slot="button" data-variant="ghost" data-size="xs"
+                      x-show="sigPreview && !removeSig" x-cloak
+                      @click="clearSig()" style="color:var(--destructive);">
+                      <i data-lucide="trash-2"></i> Hapus TTD Tersimpan
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label for="id_default_invoice_tnc">Default Term &amp; Condition Invoice (Opsional)</label>
+                <textarea name="default_invoice_tnc" id="id_default_invoice_tnc" rows="4" class="wp-input"
+                  placeholder="Kosongkan untuk pakai template T&C standar WO Indonesia, atau tulis ketentuan tetap WO Anda di sini...">{{ profile.default_invoice_tnc|default:'' }}</textarea>
+              </div>
+            </div>
           </div>
 
           <!-- Right: Live Preview -->
@@ -528,199 +1399,255 @@
             </div>
           </div>
         </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-          <button type="button" data-slot="button" data-variant="ghost" @click="brandingOpen = false">Batal</button>
-          <button type="submit" data-slot="button" data-variant="default">
-            <i data-lucide="save"></i> Simpan Branding WO
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Create Client Project Panel (Collapsible) -->
-  <div data-slot="card" style="margin-bottom: 20px;" x-show="createOpen" x-transition x-cloak>
-    <div data-slot="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <div>
-        <h2 data-slot="card-title">Buat Project Pernikahan Klien Baru</h2>
-        <p data-slot="card-description">Sistem akan otomatis membuat template 55+ tugas, kategori anggaran, dan link undangan khusus Pengantin.</p>
       </div>
-      <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="createOpen = false" aria-label="Tutup form">
-        <i data-lucide="x"></i>
-      </button>
-    </div>
-    <div data-slot="card-content">
-      {% if not profile.can_create_wo_project %}
-      <div data-slot="alert" data-variant="destructive" style="margin-bottom: 14px; font-size: 0.84rem; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-        <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:220px;">
-          <i data-lucide="alert-circle" style="flex-shrink:0;margin-top:2px;"></i>
-          <div>
-            Kredit project Anda (<strong>{{ profile.total_managed_count }} / {{ profile.project_quota }} project</strong>) sudah habis terpakai. Lakukan Top-Up kredit untuk menambah klien baru (kredit tidak hangus &amp; tanpa biaya bulanan).
-          </div>
-        </div>
-        <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="createOpen = false; topupOpen = true">
-          <i data-lucide="plus-circle"></i> Top-Up Kuota
+      <div class="wo-modal-foot">
+        <button type="button" data-slot="button" data-variant="ghost" @click="brandingOpen = false">Batal</button>
+        <button type="submit" data-slot="button" data-variant="default">
+          <i data-lucide="save"></i> Simpan Branding WO
         </button>
       </div>
-      {% endif %}
-      <form method="post" action="{% url 'core:wo_create_project' %}" hx-boost="false">
-        {% csrf_token %}
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px;margin-bottom:16px;min-width:0;">
-          <div class="form-group">
+    </form>
+  </div>
+
+  <!-- Floating Overlay Modal 3: Buat Project Pernikahan Klien Baru -->
+  <div class="wo-modal-backdrop" x-show="createOpen" x-transition.opacity.duration.150ms x-cloak
+       @click.self="createOpen = false" @keydown.escape.window="createOpen = false">
+    <form method="post" action="{% url 'core:wo_create_project' %}" hx-boost="false" class="wo-modal-card is-sm">
+      {% csrf_token %}
+      <div class="wo-modal-head">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;font-weight:750;">Buat Project Pernikahan Klien Baru</h2>
+          <p style="margin:4px 0 0;font-size:0.79rem;color:var(--muted-foreground);">Otomatis membuat template 55+ tugas, kategori anggaran, dan link undangan khusus Pengantin.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="createOpen = false" aria-label="Tutup form">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="wo-modal-body">
+        {% if not profile.can_create_wo_project %}
+        <div data-slot="alert" data-variant="destructive" style="margin-bottom: 14px; font-size: 0.82rem; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:200px;">
+            <i data-lucide="alert-circle" style="flex-shrink:0;margin-top:2px;"></i>
+            <div>
+              Kredit project Anda (<strong>{{ profile.total_managed_count }} / {{ profile.project_quota }} project</strong>) sudah habis terpakai. Lakukan Top-Up kredit untuk menambah klien baru.
+            </div>
+          </div>
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="createOpen = false; topupOpen = true">
+            <i data-lucide="plus-circle"></i> Top-Up Kuota
+          </button>
+        </div>
+        {% endif %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;min-width:0;">
+          <div class="form-group" style="margin:0;">
             <label for="id_groom_name">Nama Pengantin Pria</label>
             {{ create_form.groom_name }}
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin:0;">
             <label for="id_bride_name">Nama Pengantin Wanita</label>
             {{ create_form.bride_name }}
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin:0;">
             <label for="id_wedding_date">Tanggal Pernikahan</label>
             {{ create_form.wedding_date }}
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin:0;">
             <label for="id_budget_style">Preset Gaya Anggaran</label>
             {{ create_form.budget_style }}
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" data-slot="button" data-variant="ghost" @click="createOpen = false">Batal</button>
-          <button type="submit" data-slot="button" data-variant="default" {% if not profile.can_create_wo_project %}disabled style="opacity:0.5;cursor:not-allowed;"{% endif %}>
-            <i data-lucide="folder-plus"></i> Simpan &amp; Buat Workspace
+      </div>
+      <div class="wo-modal-foot">
+        <button type="button" data-slot="button" data-variant="ghost" @click="createOpen = false">Batal</button>
+        <button type="submit" data-slot="button" data-variant="default" {% if not profile.can_create_wo_project %}disabled style="opacity:0.5;cursor:not-allowed;"{% endif %}>
+          <i data-lucide="folder-plus"></i> Simpan &amp; Buat Workspace
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Main Agency Command Center Toolbar (Tactile 2-Tab Pill Switcher) -->
+  <div class="wo-toolbar" data-sm-reveal data-sm-stagger="220">
+    <nav class="bento-tabs wo-portal-tabs" role="tablist" aria-label="Menu Portal WO">
+      <button type="button" role="tab" class="bento-tab"
+              :class="{ 'is-active': portalTab === 'projects' }"
+              :aria-selected="portalTab === 'projects'"
+              @click="setPortalTab('projects')">
+        <span>Project Klien</span>
+        <span class="wo-tab-cnt">{{ active_count }}</span>
+      </button>
+      <button type="button" role="tab" class="bento-tab"
+              :class="{ 'is-active': portalTab === 'invoices' }"
+              :aria-selected="portalTab === 'invoices'"
+              @click="setPortalTab('invoices')">
+        <span>Semua Invoice</span>
+        <span class="wo-tab-cnt">{{ agency_inv_count }}</span>
+      </button>
+    </nav>
+
+    <!-- Right Controls for Tab 1 (Project Klien) -->
+    <div x-show="portalTab === 'projects'" class="wo-toolbar-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      {% if archived_projects %}
+      <div class="wo-sub-seg">
+        <button type="button" :class="{ 'is-active': projectTab === 'active' }" @click="projectTab = 'active'">Aktif ({{ projects|length }})</button>
+        <button type="button" :class="{ 'is-active': projectTab === 'archived' }" @click="projectTab = 'archived'">Arsip ({{ archived_projects|length }})</button>
+      </div>
+      {% endif %}
+      <input type="search" class="wo-soft-search" x-model="projectSearch" placeholder="Cari nama klien / venue...">
+    </div>
+  </div>
+
+  <!-- ==================== TAB 1: PROJECT KLIEN ==================== -->
+  <div x-show="portalTab === 'projects'">
+    <!-- Active Client Projects -->
+    <div x-show="projectTab === 'active'">
+      {% if projects %}
+      <div class="wo-proj-list" data-sm-reveal data-sm-stagger="245" hx-boost="false">
+        {% for p in projects %}
+        <div class="wo-proj-card"
+             x-show="!projectSearch.trim() || '{{ p.search_blob|escapejs }}'.includes(projectSearch.trim().toLowerCase())">
+          <!-- Left: Identity + Task Progress -->
+          <div style="min-width:0;">
+            <h3 class="wo-proj-title">
+              <span>{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</span>
+              {% if p.days_since_wedding %}
+              <span class="wo-tag is-rose tabular-nums" title="Project WO otomatis masuk Mode Arsip 30 hari setelah hari-H">H+{{ p.days_since_wedding }} &middot; Auto-arsip H+30</span>
+              {% elif p.days_remaining is not None %}
+              <span class="wo-tag {% if p.days_remaining <= 14 %}is-brand{% else %}is-slate{% endif %} tabular-nums">H-{{ p.days_remaining }}</span>
+              {% endif %}
+              {% if p.couple_members %}
+              <span class="wo-tag is-emerald">Pengantin Bergabung ({{ p.couple_members|length }})</span>
+              {% else %}
+              <span class="wo-tag is-slate">Menunggu Pengantin</span>
+              {% endif %}
+              {% if not p.wedding.allow_wo_budget_access %}
+              <span class="wo-tag is-slate" title="Pengantin mengunci akses Budget &amp; Kas dari WO">
+                <i data-lucide="lock" style="width:11px;height:11px;"></i> Budget Privat
+              </span>
+              {% endif %}
+            </h3>
+
+            <div class="wo-proj-meta tabular-nums">
+              <span><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;"></i>{% if p.wedding.wedding_date %}{{ p.wedding.wedding_date|date:"d M Y" }}{% else %}Tanggal belum diatur{% endif %}{% if p.wedding.venue_name %} &middot; {{ p.wedding.venue_name }}{% endif %}</span>
+              <span><i data-lucide="check-square" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;"></i>{{ p.done_tasks }}/{{ p.total_tasks }} tugas ({{ p.progress }}%)</span>
+              <span><i data-lucide="users" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;"></i>{{ p.crew_count }} Crew</span>
+            </div>
+
+            <div class="dw-hatch-track" style="max-width:300px;height:6px;margin-top:9px;">
+              <div class="dw-hatch-fill" style="width:{{ p.progress }}%;"></div>
+            </div>
+          </div>
+
+          <!-- Vertical Whisper Divider -->
+          <span class="wo-proj-vdiv" aria-hidden="true"></span>
+
+          <!-- Middle-Right: Per-Project Invoice Summary (Clean Columns, No Box-in-Box) -->
+          <div class="wo-proj-fin tabular-nums">
+            <div class="wo-proj-fin-top">
+              <span>{% if p.inv_count %}{{ p.inv_count }} Invoice Klien{% else %}Invoice Klien{% endif %}</span>
+              {% if p.inv_status_key == 'paid' %}
+              <span class="wo-tag is-emerald">Lunas</span>
+              {% elif p.inv_status_key == 'overdue' %}
+              <span class="wo-tag is-rose">Jatuh Tempo</span>
+              {% elif p.inv_status_key == 'partial' %}
+              <span class="wo-tag is-brand">DP / Sebagian</span>
+              {% elif p.inv_status_key == 'unpaid' %}
+              <span class="wo-tag is-slate">Belum Bayar</span>
+              {% else %}
+              <span class="wo-tag is-slate">Belum ada</span>
+              {% endif %}
+            </div>
+            {% if p.inv_count %}
+            <div class="wo-proj-fin-vals">
+              <span class="wo-proj-fin-total">Rp{{ p.inv_billed|intcomma }}</span>
+              <span class="wo-proj-fin-rem {% if p.inv_remaining > 0 %}wo-tone-due{% else %}wo-tone-paid{% endif %}">Sisa Rp{{ p.inv_remaining|intcomma }}</span>
+            </div>
+            {% else %}
+            <div style="font-size:0.78rem;color:var(--muted-foreground);">Klik tombol Invoice untuk buat tagihan resmi</div>
+            {% endif %}
+          </div>
+
+          <!-- Right: Compact Actions (Undang Popover + Invoice + Buka Workspace) -->
+          <div class="wo-proj-actions">
+            <div class="wo-pop-wrap" x-data="{ menuOpen: false }" @click.outside="menuOpen = false" @keydown.escape.window="menuOpen = false">
+              <button type="button" class="wo-soft-btn" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen">
+                <span>Undang</span>
+                <i data-lucide="chevron-down" style="width:13px;height:13px;opacity:0.7;"></i>
+              </button>
+              <div class="wo-pop-menu" x-show="menuOpen" x-transition.opacity.duration.120ms x-cloak>
+                {% if p.couple_invite %}
+                <button type="button" class="wo-pop-item" @click="copyInvite('{{ p.couple_invite.code }}')">
+                  <span><i data-lucide="heart" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;color:var(--primary);"></i>Link Pengantin</span>
+                  <span class="font-mono" style="font-size:0.72rem;color:var(--muted-foreground);" x-text="copiedCode === '{{ p.couple_invite.code }}' ? 'Tersalin!' : '{{ p.couple_invite.code }}'"></span>
+                </button>
+                <button type="button" class="wo-pop-item" @click="shareInviteWA('{{ p.couple_invite.code }}', '{{ p.wedding.groom_name|title|escapejs }} &amp; {{ p.wedding.bride_name|title|escapejs }}'); menuOpen = false">
+                  <span><i data-lucide="send" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;color:var(--primary);"></i>Kirim ke WA Pengantin</span>
+                </button>
+                {% endif %}
+                {% if p.crew_invite %}
+                <button type="button" class="wo-pop-item" @click="copyInvite('{{ p.crew_invite.code }}')">
+                  <span><i data-lucide="hard-hat" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;"></i>Link Crew</span>
+                  <span class="font-mono" style="font-size:0.72rem;color:var(--muted-foreground);" x-text="copiedCode === '{{ p.crew_invite.code }}' ? 'Tersalin!' : '{{ p.crew_invite.code }}'"></span>
+                </button>
+                {% endif %}
+                <div class="wo-pop-sep"></div>
+                <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;"
+                  data-confirm="Project {{ p.wedding.groom_name|title }} & {{ p.wedding.bride_name|title }} akan dikunci permanen ke Mode Arsip (Lihat Saja). Data & cetak PDF Rundown tetap bisa dibuka, namun tidak dapat diedit lagi kecuali dibantu Admin Rangkai."
+                  data-confirm-title="Selesaikan & Arsipkan Project?"
+                  data-confirm-ok="Ya, Arsipkan Permanen"
+                  data-confirm-variant="destructive">
+                  {% csrf_token %}
+                  <button type="submit" class="wo-pop-item is-danger">
+                    <span><i data-lucide="archive" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;"></i>Arsipkan Project</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <a href="{{ p.invoice_url }}" class="wo-soft-btn" title="Buka halaman Invoice Klien ini">
+              <i data-lucide="file-text" style="width:13px;height:13px;"></i> Invoice
+            </a>
+            <a href="{% url 'core:switch_workspace' p.wedding.pk %}" data-slot="button" data-variant="default" data-size="sm">
+              Buka Workspace <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div data-slot="empty">
+        <div data-slot="empty-icon"><i data-lucide="briefcase"></i></div>
+        <h3 data-slot="empty-title">Belum ada project pernikahan klien aktif</h3>
+        <p data-slot="empty-description">Buat project pertama Anda untuk mulai mengatur timeline, tamu, rundown, dan mengirimkan akses portal berlogo WO Anda ke calon pengantin.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" data-slot="button" data-variant="outline" @click="brandingOpen = true">
+            <i data-lucide="palette"></i> Atur Branding WO
+          </button>
+          <button type="button" data-slot="button" data-variant="default" @click="createOpen = true">
+            <i data-lucide="plus"></i> Buat Project Klien Pertama
           </button>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Active / Archived Tabs (when archived projects exist) -->
-  {% if archived_projects %}
-  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-    <button type="button" class="bento-tab" :class="{ 'is-active': projectTab === 'active' }" @click="projectTab = 'active'">
-      <span>Project Aktif</span>
-      <span class="bento-card-count">{{ projects|length }}</span>
-    </button>
-    <button type="button" class="bento-tab" :class="{ 'is-active': projectTab === 'archived' }" @click="projectTab = 'archived'">
-      <span>Arsip Selesai</span>
-      <span class="bento-card-count">{{ archived_projects|length }}</span>
-    </button>
-  </div>
-  {% endif %}
-
-  <!-- Active Client Projects List -->
-  <div x-show="projectTab === 'active'">
-    {% if projects %}
-    <div class="portal-project-list" data-sm-reveal data-sm-stagger="190" data-sm-cascade=".portal-project-row" data-sm-cascade-delay="180" hx-boost="false">
-      {% for p in projects %}
-      <div class="portal-project-row">
-        <div class="portal-project-info">
-          <h3 class="portal-project-title">
-            <span>{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</span>
-            {% if p.days_since_wedding %}
-            <span data-slot="badge" data-variant="amber" class="font-mono" title="Project WO otomatis masuk Mode Arsip 30 hari setelah hari-H">Hari-H lewat (H+{{ p.days_since_wedding }}) &middot; Auto-arsip H+30</span>
-            {% elif p.days_remaining is not None %}
-            <span data-slot="badge" data-variant="secondary" class="font-mono">H-{{ p.days_remaining }}</span>
-            {% endif %}
-            {% if p.couple_members %}
-            <span data-slot="badge" data-variant="emerald">Pengantin Bergabung ({{ p.couple_members|length }})</span>
-            {% else %}
-            <span data-slot="badge" data-variant="amber">Menunggu Pengantin</span>
-            {% endif %}
-            {% if not p.wedding.allow_wo_budget_access %}
-            <span data-slot="badge" data-variant="outline" title="Pengantin mengunci akses Budget &amp; Kas dari WO">
-              <i data-lucide="lock" style="width:12px;height:12px;"></i> Budget Privat
-            </span>
-            {% endif %}
-          </h3>
-
-          <div class="portal-project-meta">
-            <span><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;"></i> {% if p.wedding.wedding_date %}{{ p.wedding.wedding_date|date:"d M Y" }}{% else %}Tanggal belum ditentukan{% endif %}</span>
-            <span class="font-mono"><i data-lucide="check-square" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ p.done_tasks }}/{{ p.total_tasks }} tugas ({{ p.progress }}%)</span>
-            <span><i data-lucide="users" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ p.crew_count }} Crew</span>
-          </div>
-
-          <div class="dw-hatch-track" style="max-width: 340px; height: 7px; margin: 2px 0 4px;">
-            <div class="dw-hatch-fill" style="width: {{ p.progress }}%;"></div>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            {% if p.couple_invite %}
-            <button type="button" class="portal-code-pill" @click="copyInvite('{{ p.couple_invite.code }}')" title="Klik untuk salin link undangan khusus Pengantin (maks. 2 orang: Owner &amp; Co-Owner)">
-              <i data-lucide="heart" style="width:13px;height:13px;color:var(--primary);"></i>
-              <span>Link Pengantin: <strong class="font-mono">{{ p.couple_invite.code }}</strong></span>
-              <i data-lucide="copy" style="width:12px;height:12px;opacity:0.6;" x-show="copiedCode !== '{{ p.couple_invite.code }}'"></i>
-              <span x-show="copiedCode === '{{ p.couple_invite.code }}'" style="color:var(--primary);font-weight:600;" x-cloak>Tersalin!</span>
-            </button>
-            <button type="button" class="portal-code-pill" @click="shareInviteWA('{{ p.couple_invite.code }}', '{{ p.wedding.groom_name|title|escapejs }} &amp; {{ p.wedding.bride_name|title|escapejs }}')" title="Kirim undangan portal klien langsung lewat WhatsApp">
-              <i data-lucide="send" style="width:12px;height:12px;color:var(--primary);"></i>
-              <span>Kirim ke WA Pengantin</span>
-            </button>
-            {% endif %}
-            {% if p.crew_invite %}
-            <button type="button" class="portal-code-pill" @click="copyInvite('{{ p.crew_invite.code }}')" title="Klik untuk salin link undangan Crew Operasional">
-              <i data-lucide="hard-hat" style="width:13px;height:13px;"></i>
-              <span>Link Crew: <strong class="font-mono">{{ p.crew_invite.code }}</strong></span>
-              <i data-lucide="copy" style="width:12px;height:12px;opacity:0.6;" x-show="copiedCode !== '{{ p.crew_invite.code }}'"></i>
-              <span x-show="copiedCode === '{{ p.crew_invite.code }}'" style="color:var(--primary);font-weight:600;" x-cloak>Tersalin!</span>
-            </button>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="portal-project-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;"
-            data-confirm="Project {{ p.wedding.groom_name|title }} & {{ p.wedding.bride_name|title }} akan dikunci permanen ke Mode Arsip (Lihat Saja). Data & cetak PDF Rundown tetap bisa dibuka, namun tidak dapat diedit lagi kecuali dibantu Admin Rangkai."
-            data-confirm-title="Selesaikan & Arsipkan Project?"
-            data-confirm-ok="Ya, Arsipkan Permanen"
-            data-confirm-variant="destructive">
-            {% csrf_token %}
-            <button type="submit" data-slot="button" data-variant="ghost" data-size="sm" title="Selesaikan & arsipkan project ke Mode Lihat Saja">
-              <i data-lucide="archive"></i> Arsipkan
-            </button>
-          </form>
-          <a href="{% url 'core:switch_workspace' p.wedding.pk %}" data-slot="button" data-variant="default" data-size="sm">
-            Buka Workspace <i data-lucide="arrow-right"></i>
-          </a>
-        </div>
       </div>
-      {% endfor %}
+      {% endif %}
     </div>
-    {% else %}
-    <div data-slot="empty">
-      <div data-slot="empty-icon"><i data-lucide="briefcase"></i></div>
-      <h3 data-slot="empty-title">Belum ada project pernikahan klien aktif</h3>
-      <p data-slot="empty-description">Buat project pertama Anda untuk mulai mengatur timeline, tamu, rundown, dan mengirimkan akses portal berlogo WO Anda ke calon pengantin.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-        <button type="button" data-slot="button" data-variant="outline" @click="brandingOpen = true">
-          <i data-lucide="palette"></i> Atur Branding WO
-        </button>
-        <button type="button" data-slot="button" data-variant="default" @click="createOpen = true">
-          <i data-lucide="plus"></i> Buat Project Klien Pertama
-        </button>
-      </div>
-    </div>
-    {% endif %}
-  </div>
 
-  <!-- Archived Projects List -->
-  {% if archived_projects %}
-  <div x-show="projectTab === 'archived'" x-cloak>
-    <div class="portal-project-list" data-sm-reveal data-sm-stagger="190" data-sm-cascade=".portal-project-row" data-sm-cascade-delay="180" hx-boost="false">
-      {% for p in archived_projects %}
-      <div class="portal-project-row" style="opacity:0.85;">
-        <div class="portal-project-info">
-          <h3 class="portal-project-title">
-            <span>{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</span>
-            <span data-slot="badge" data-variant="secondary">Diarsipkan</span>
-          </h3>
-          <div class="portal-project-meta">
-            <span><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;"></i> {% if p.wedding.wedding_date %}{{ p.wedding.wedding_date|date:"d M Y" }}{% else %}Tanpa tanggal{% endif %}</span>
-            <span class="font-mono"><i data-lucide="check-square" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ p.done_tasks }}/{{ p.total_tasks }} tugas ({{ p.progress }}%)</span>
+    <!-- Archived Projects -->
+    {% if archived_projects %}
+    <div x-show="projectTab === 'archived'" x-cloak>
+      <div class="wo-proj-list" hx-boost="false">
+        {% for p in archived_projects %}
+        <div class="wo-proj-card" style="opacity:0.86;grid-template-columns:minmax(0,1fr) auto;">
+          <div>
+            <h3 class="wo-proj-title">
+              <span>{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</span>
+              <span class="wo-tag is-slate">Diarsipkan</span>
+            </h3>
+            <div class="wo-proj-meta tabular-nums">
+              <span><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;"></i>{% if p.wedding.wedding_date %}{{ p.wedding.wedding_date|date:"d M Y" }}{% else %}Tanpa tanggal{% endif %}</span>
+              <span><i data-lucide="check-square" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;"></i>{{ p.done_tasks }}/{{ p.total_tasks }} tugas ({{ p.progress }}%)</span>
+              {% if p.inv_count %}<span>{{ p.inv_count }} Invoice &middot; Total Rp{{ p.inv_billed|intcomma }}</span>{% endif %}
+            </div>
           </div>
-        </div>
-        <div class="portal-project-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <div class="wo-proj-actions">
             {% if is_platform_admin %}
             <form method="post" action="{% url 'core:wo_toggle_project_status' p.wedding.pk %}" style="margin:0;"
               data-confirm="Aktifkan kembali project {{ p.wedding.groom_name|title }} & {{ p.wedding.bride_name|title }} ke status Aktif?"
@@ -728,36 +1655,158 @@
               data-confirm-ok="Ya, Aktifkan Lagi"
               data-confirm-variant="default">
               {% csrf_token %}
-              <button type="submit" data-slot="button" data-variant="outline" data-size="sm">
-                <i data-lucide="rotate-ccw"></i> Aktifkan Lagi
+              <button type="submit" class="wo-soft-btn">
+                <i data-lucide="rotate-ccw" style="width:13px;height:13px;"></i> Aktifkan Lagi
               </button>
             </form>
-            {% else %}
-            {% if support_whatsapp_number %}
+            {% elif support_whatsapp_number %}
             <a href="https://wa.me/{{ support_whatsapp_number }}?text=Halo%20Admin%20Rangkai.click%2C%20saya%20dari%20{{ profile.organization_name|default:user.username|urlencode }}%20ingin%20meminta%20bantuan%20mengaktifkan%20kembali%20project%20{{ p.wedding.groom_name|title|urlencode }}%20%26%20{{ p.wedding.bride_name|title|urlencode }}%20yang%20terarsip."
-              target="_blank" rel="noopener noreferrer" data-slot="button" data-variant="outline" data-size="sm">
-              <i data-lucide="message-circle"></i> Hubungi Admin untuk Mengaktifkan Kembali
-            </a>
-            {% else %}
-            <a href="mailto:hello@rangkai.click?subject=Permintaan%20Aktifkan%20Kembali%20Project%20{{ p.wedding.groom_name|title|urlencode }}%20%26%20{{ p.wedding.bride_name|title|urlencode }}"
-              data-slot="button" data-variant="outline" data-size="sm">
-              <i data-lucide="mail"></i> Hubungi Admin untuk Mengaktifkan Kembali
+              target="_blank" rel="noopener noreferrer" class="wo-soft-btn">
+              <i data-lucide="message-circle" style="width:13px;height:13px;"></i> Hubungi Admin
             </a>
             {% endif %}
-            {% endif %}
-            <a href="{% url 'core:switch_workspace' p.wedding.pk %}" data-slot="button" data-variant="ghost" data-size="sm">
-              Lihat Arsip <i data-lucide="arrow-right"></i>
+            <a href="{% url 'core:switch_workspace' p.wedding.pk %}" class="wo-soft-btn">
+              Lihat Arsip <i data-lucide="arrow-right" style="width:13px;height:13px;"></i>
             </a>
           </div>
-          {% if not is_platform_admin %}
-          <span style="font-size:0.74rem;color:var(--muted-foreground);">Tidak sengaja menekan arsip? Hubungi admin untuk bantu mengaktifkan kembali.</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ==================== TAB 2: SEMUA INVOICE LINTAS KLIEN ==================== -->
+  <div x-show="portalTab === 'invoices'" x-cloak>
+    <section class="wo-panel">
+      <div class="wo-panel-bar">
+        <div class="wo-sub-seg">
+          <button type="button" :class="{ 'is-active': invStatusFilter === 'all' }" @click="invStatusFilter = 'all'">
+            Semua (<span x-text="invCountBy('all')"></span>)
+          </button>
+          <button type="button" :class="{ 'is-active': invStatusFilter === 'unpaid' }" @click="invStatusFilter = 'unpaid'">
+            Belum Bayar (<span x-text="invCountBy('unpaid')"></span>)
+          </button>
+          <button type="button" :class="{ 'is-active': invStatusFilter === 'partial' }" @click="invStatusFilter = 'partial'">
+            DP (<span x-text="invCountBy('partial')"></span>)
+          </button>
+          <button type="button" :class="{ 'is-active': invStatusFilter === 'paid' }" @click="invStatusFilter = 'paid'">
+            Lunas (<span x-text="invCountBy('paid')"></span>)
+          </button>
+          <template x-if="invCountBy('overdue') > 0">
+            <button type="button" :class="{ 'is-active': invStatusFilter === 'overdue' }" @click="invStatusFilter = 'overdue'">
+              Jatuh Tempo (<span x-text="invCountBy('overdue')"></span>)
+            </button>
+          </template>
+        </div>
+
+        <div class="wo-panel-bar-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="search" class="wo-soft-search" x-model="invSearch" placeholder="Cari no. invoice / nama klien...">
+          {% if projects|length == 1 %}
+          <a href="{{ projects.0.new_invoice_url }}" data-slot="button" data-variant="default" data-size="sm" hx-boost="false">
+            <i data-lucide="plus"></i> Buat Invoice
+          </a>
+          {% elif projects|length > 1 %}
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="newInvModalOpen = true">
+            <i data-lucide="plus"></i> Buat Invoice
+          </button>
           {% endif %}
         </div>
       </div>
-      {% endfor %}
+
+      <template x-if="filteredInvoices().length > 0">
+        <div class="wo-inv-table-wrap">
+          <table class="wo-inv-table tabular-nums">
+            <thead>
+              <tr>
+                <th>No. Invoice</th>
+                <th>Klien &amp; Acara</th>
+                <th>Tanggal</th>
+                <th class="is-num">Total</th>
+                <th class="is-num">Sisa</th>
+                <th>Status</th>
+                <th class="is-num">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="inv in filteredInvoices()" :key="inv.id">
+                <tr>
+                  <td><strong class="font-mono" style="font-size:0.78rem;" x-text="inv.invoice_number"></strong></td>
+                  <td>
+                    <strong style="color:var(--foreground);" x-text="inv.client_name"></strong>
+                    <div style="font-size:0.73rem;color:var(--muted-foreground);" x-text="inv.event_name"></div>
+                  </td>
+                  <td style="font-size:0.76rem;color:var(--muted-foreground);">
+                    <div x-text="inv.issue_date"></div>
+                    <template x-if="inv.due_date">
+                      <div style="font-size:0.7rem;" :class="inv.is_overdue ? 'wo-tone-due' : ''" :style="inv.is_overdue ? 'font-weight:700;' : ''" x-text="'JT: ' + inv.due_date"></div>
+                    </template>
+                  </td>
+                  <td class="is-num" style="font-weight:650;" x-text="formatRp(inv.grand_total)"></td>
+                  <td class="is-num" style="font-weight:750;"
+                      :class="inv.remaining_balance === 0 ? 'wo-tone-paid' : (inv.is_overdue ? 'wo-tone-due' : '')"
+                      x-text="formatRp(inv.remaining_balance)"></td>
+                  <td>
+                    <span class="wo-tag"
+                          :class="inv.status_key === 'paid' ? 'is-emerald' : (inv.status_key === 'overdue' ? 'is-rose' : (inv.status_key === 'partial' ? 'is-brand' : 'is-slate'))"
+                          x-text="inv.status_label"></span>
+                  </td>
+                  <td class="is-num">
+                    <div style="display:inline-flex;gap:6px;">
+                      <a :href="inv.print_url" target="_blank" rel="noopener" class="wo-soft-btn">PDF</a>
+                      <a :href="inv.edit_url" class="wo-soft-btn" hx-boost="false">Edit</a>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template x-if="filteredInvoices().length === 0">
+        <div style="padding:44px 20px;text-align:center;">
+          <div style="font-size:0.94rem;font-weight:700;color:var(--foreground);">Belum ada invoice yang cocok</div>
+          <p style="margin:4px 0 14px;font-size:0.8rem;color:var(--muted-foreground);">Buat invoice resmi ber-kop brand WO Anda dari project klien aktif.</p>
+          {% if projects|length == 1 %}
+          <a href="{{ projects.0.new_invoice_url }}" data-slot="button" data-variant="default" data-size="sm" hx-boost="false">
+            <i data-lucide="plus"></i> Buat Invoice Pertama
+          </a>
+          {% elif projects|length > 1 %}
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="newInvModalOpen = true">
+            <i data-lucide="plus"></i> Buat Invoice Pertama
+          </button>
+          {% endif %}
+        </div>
+      </template>
+    </section>
+  </div>
+
+  <!-- Client Picker Modal for + Buat Invoice from Tab 2 -->
+  <div class="wo-modal-backdrop" x-show="newInvModalOpen" x-cloak @click.self="newInvModalOpen = false" @keydown.escape.window="newInvModalOpen = false">
+    <div class="wo-modal-card">
+      <div class="wo-modal-head">
+        <div>
+          <h3 style="margin:0;font-size:0.98rem;font-weight:750;">Pilih Project Klien</h3>
+          <p style="margin:3px 0 0;font-size:0.78rem;color:var(--muted-foreground);">Invoice baru akan otomatis menarik data acara &amp; item anggaran klien tersebut.</p>
+        </div>
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="newInvModalOpen = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="wo-modal-list" hx-boost="false">
+        {% for p in projects %}
+        <a href="{{ p.new_invoice_url }}" class="wo-client-pick">
+          <div>
+            <div style="font-size:0.86rem;font-weight:700;">{{ p.wedding.groom_name|title }} &amp; {{ p.wedding.bride_name|title }}</div>
+            <div style="font-size:0.74rem;color:var(--muted-foreground);margin-top:2px;">{% if p.wedding.wedding_date %}{{ p.wedding.wedding_date|date:"d M Y" }}{% else %}Tanggal belum diatur{% endif %} &middot; {{ p.inv_count }} invoice</div>
+          </div>
+          <span class="wo-soft-btn">Buat &rarr;</span>
+        </a>
+        {% endfor %}
+      </div>
     </div>
   </div>
-  {% endif %}
 
   {% include "partials/video_guide_modal.html" with modal_var="videoModalOpen" video_start=0 modal_title="Video Panduan Lengkap Portal WO (3 Menit)" modal_sub="Alur lengkap dari klaim kode, setting whitelabel 12 warna, pembagian 3 peran, hingga cetak PDF Rundown." %}
 </div>

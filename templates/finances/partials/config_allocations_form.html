@@ -458,7 +458,7 @@
       </div>
 
       <div class="wp-alloc-kpi">
-        <div class="wp-alloc-kpi-label">Dana Tabungan Terkumpul</div>
+        <div class="wp-alloc-kpi-label">Dana Tabungan</div>
         <div class="wp-alloc-kpi-val">Rp {{ total_saved|intcomma }}</div>
         <div class="wp-alloc-kpi-sub"
              x-text="Math.max(totalBudget, totalNominal) > {{ total_saved|default:0 }} ? ('Kurang: Rp ' + formatRpNum(Math.max(totalBudget, totalNominal) - {{ total_saved|default:0 }})) : 'Dana tabungan mencukupi'"></div>
@@ -526,7 +526,7 @@
 
       <!-- 1. Category Name & Realized Reference -->
       <div class="wp-alloc-cat">
-        <span class="wp-alloc-cat-icon">{{ form.instance.icon|safe }}</span>
+        <span class="wp-alloc-cat-icon">{{ form.instance.icon_html|safe }}</span>
         <div style="min-width:0;">
           <div class="wp-alloc-cat-name" title="{{ form.instance.name }}">{{ form.instance.name }}</div>
           <div class="wp-alloc-cat-real"

@@ -11,8 +11,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, Http404
 from django.db.models import Sum
+from django.views.decorators.http import require_POST
 
 from core.decorators import couple_only_required, finance_access_required
 from finances.models import BudgetCategory, BudgetItem, ContributionShare, SavingsGoal, SavingsDeposit
@@ -221,11 +222,161 @@ def _compute_financial_state(wedding):
     }
 
 
+def _render_operational_budget(request, wedding, is_wo_view):
+    """
+    Operational Payment Tracker view (Tracker Pembayaran):
+    - Default & exclusive view for WO Manager (hides Sankey, total_budget, payer, savings, and couple-private items).
+    - Optional operational table view for Couple via ?view=operational.
+    """
+    today = datetime.date.today()
+    categories = list(BudgetCategory.objects.filter(wedding=wedding).prefetch_related('items').order_by('sort_order', 'name'))
+
+    all_items = []
+    op_categories = []
+    for cat in categories:
+        cat_items = []
+        for it in cat.items.all():
+            if is_wo_view and it.is_private_to_couple:
+                continue
+            it.category = cat
+            deal = int(it.actual_cost or 0)
+            paid = int(it.paid_amount or 0)
+            rem = max(0, deal - paid)
+            is_ov = bool(it.due_date and it.due_date < today and it.payment_status != 'settled')
+            it.op_deal = deal
+            it.op_paid = paid
+            it.op_remaining = rem
+            it.op_is_overdue = is_ov
+            it.op_paid_pct = min(100, round((paid / deal) * 100)) if deal > 0 else (100 if it.payment_status == 'settled' else 0)
+            cat_items.append(it)
+            all_items.append(it)
+
+        cat_items.sort(key=lambda x: (
+            0 if x.op_is_overdue else (1 if x.payment_status != 'settled' else 2),
+            x.due_date is None,
+            x.due_date or datetime.date.max,
+            (x.name or '').lower(),
+        ))
+        cat_deal = sum(x.op_deal for x in cat_items)
+        cat_paid = sum(x.op_paid for x in cat_items)
+        cat_rem = sum(x.op_remaining for x in cat_items)
+        cat_overdue = sum(1 for x in cat_items if x.op_is_overdue)
+        cat_settled = sum(1 for x in cat_items if x.payment_status == 'settled')
+        op_categories.append({
+            'cat': cat,
+            'items': cat_items,
+            'count': len(cat_items),
+            'deal': cat_deal,
+            'paid': cat_paid,
+            'remaining': cat_rem,
+            'paid_pct': min(100, round((cat_paid / cat_deal) * 100)) if cat_deal > 0 else 0,
+            'overdue_count': cat_overdue,
+            'settled_count': cat_settled,
+        })
+
+    all_items.sort(key=lambda x: (
+        0 if x.op_is_overdue else (1 if x.payment_status != 'settled' else 2),
+        x.due_date is None,
+        x.due_date or datetime.date.max,
+        (x.name or '').lower(),
+    ))
+
+    total_deal = sum(x.op_deal for x in all_items)
+    total_paid = sum(x.op_paid for x in all_items)
+    total_remaining = sum(x.op_remaining for x in all_items)
+    paid_pct = min(100, round((total_paid / total_deal) * 100)) if total_deal > 0 else 0
+
+    overdue_items = [x for x in all_items if x.op_is_overdue]
+    upcoming_items = [
+        x for x in all_items
+        if x.due_date and not x.op_is_overdue and x.payment_status != 'settled'
+        and x.due_date <= (today + datetime.timedelta(days=14))
+    ]
+    unpaid_items = [x for x in all_items if x.payment_status != 'settled']
+    settled_items = [x for x in all_items if x.payment_status == 'settled']
+    overdue_amount = sum(x.op_remaining for x in overdue_items)
+
+    focus_cat_pk = None
+    raw_cat = request.GET.get('cat')
+    if raw_cat:
+        try:
+            c_val = int(raw_cat)
+            if any(c.pk == c_val for c in categories):
+                focus_cat_pk = c_val
+        except (ValueError, TypeError):
+            pass
+
+    focus_item_pk = None
+    raw_item = request.GET.get('item')
+    if raw_item:
+        try:
+            i_val = int(raw_item)
+            if any(x.pk == i_val for x in all_items):
+                focus_item_pk = i_val
+        except (ValueError, TypeError):
+            pass
+
+    auto_open_add = (request.GET.get('add') == '1')
+
+    return render(request, 'finances/wo_budget_operational.html', {
+        'is_wo_view': is_wo_view,
+        'categories': categories,
+        'op_categories': op_categories,
+        'all_items': all_items,
+        'total_deal': total_deal,
+        'total_paid': total_paid,
+        'total_remaining': total_remaining,
+        'paid_pct': paid_pct,
+        'overdue_count': len(overdue_items),
+        'overdue_amount': overdue_amount,
+        'upcoming_count': len(upcoming_items),
+        'unpaid_count': len(unpaid_items),
+        'settled_count': len(settled_items),
+        'total_items_count': len(all_items),
+        'payment_status_choices': BudgetItem.PAYMENT_STATUS_CHOICES,
+        'payer_choices': BudgetItem.PAYER_CHOICES,
+        'focus_cat_pk': focus_cat_pk,
+        'focus_item_pk': focus_item_pk,
+        'auto_open_add': auto_open_add,
+        'today': today,
+    })
+
+
+@login_required
+@finance_access_required
+def payment_tracker_view(request):
+    """Operational Payment Tracker (Tracker Pembayaran): shared Deal/DP/Sisa/Deadline table for WO & Pengantin."""
+    wedding = request.wedding
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    return _render_operational_budget(request, wedding, is_wo_view=is_wo_role)
+
+
+def _format_rp_compact(amount):
+    """Format rupiah compactly for tight chart labels (e.g. Rp23jt, Rp16,5jt, Rp850rb)."""
+    val = int(round(amount or 0))
+    sign = '-' if val < 0 else ''
+    av = abs(val)
+    if av >= 1_000_000_000:
+        num = f'{av / 1_000_000_000:.1f}'.rstrip('0').rstrip('.').replace('.', ',')
+        return f'{sign}Rp{num}M'
+    if av >= 1_000_000:
+        num = f'{av / 1_000_000:.1f}'.rstrip('0').rstrip('.').replace('.', ',')
+        return f'{sign}Rp{num}jt'
+    if av >= 1_000:
+        num = f'{av / 1_000:.0f}'
+        return f'{sign}Rp{num}rb'
+    return f'{sign}Rp{av}'
+
+
 @login_required
 @finance_access_required
 def budget_dashboard(request):
-    """Finance & Cash Flow hub integrated with Savings Pool."""
+    """Anggaran & Pagu (Sankey + Plafon + Sumber Dana): private planning view for Pengantin; redirects WO to Tracker Pembayaran."""
     wedding = request.wedding
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    if is_wo_role or request.GET.get('view') == 'operational':
+        return redirect('finances:payment_tracker')
+
     state = _compute_financial_state(wedding)
     categories = state['categories']
     items = state['items']
@@ -235,11 +386,19 @@ def budget_dashboard(request):
     for item in items:
         if not item.due_date:
             continue
+        rem = max(0, int((item.actual_cost or 0) - (item.paid_amount or 0)))
+        if rem <= 0:
+            continue
         month_key = item.due_date.strftime('%Y-%m')
         month_label = item.due_date.strftime('%b %Y')
         if month_key not in cash_out_by_month:
             cash_out_by_month[month_key] = {'label': month_label, 'amount': 0}
-        cash_out_by_month[month_key]['amount'] += int(item.actual_cost - item.paid_amount)
+        cash_out_by_month[month_key]['amount'] += rem
+
+    cash_out_list = []
+    for _, entry in sorted(cash_out_by_month.items()):
+        entry['short_amount'] = _format_rp_compact(entry['amount'])
+        cash_out_list.append(entry)
 
     # Split-bill shares
     shares = ContributionShare.objects.filter(wedding=wedding)
@@ -396,7 +555,9 @@ def budget_dashboard(request):
                 'payment_status_display': item.get_payment_status_display(),
                 'payer': item.payer,
                 'payer_display': item.get_payer_display(),
+                'is_private_to_couple': bool(item.is_private_to_couple),
                 'due_date': item.due_date.strftime('%Y-%m-%d') if item.due_date else '',
+                'due_date_display': item.due_date.strftime('%d %b %Y') if item.due_date else '-',
                 'notes': item.notes or '',
                 'update_url': reverse('finances:update_item', args=[item.pk]),
                 'delete_url': reverse('finances:delete_item', args=[item.pk]),
@@ -442,7 +603,7 @@ def budget_dashboard(request):
 
     context = {
         **state,
-        'cash_out_data': list(cash_out_by_month.values()),
+        'cash_out_data': cash_out_list,
         'shares': shares,
         'payer_breakdown': payer_breakdown,
         'sankey_data_json': sankey_data_json,
@@ -462,18 +623,37 @@ def budget_dashboard(request):
 def add_budget_item(request):
     """HTMX endpoint: Add a new budget item."""
     wedding = request.wedding
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    from_op = (request.POST.get('from_operational') == '1') or is_wo_role
     if request.method == 'POST':
         form = BudgetItemForm(request.POST, wedding=wedding)
         if form.is_valid():
             item = form.save(commit=False)
             item.wedding = wedding
+            if is_wo_role:
+                item.is_private_to_couple = False
+                item.payer = 'joint'
+            else:
+                item.is_private_to_couple = (request.POST.get('is_private_to_couple') == '1')
+            if item.payment_status == 'settled' and item.paid_amount == 0 and item.actual_cost > 0:
+                item.paid_amount = item.actual_cost
+            elif item.paid_amount >= item.actual_cost > 0:
+                item.payment_status = 'settled'
+            elif item.paid_amount > 0 and item.payment_status == 'unpaid':
+                item.payment_status = 'dp_paid'
             item.save()
             from core.tutorial import emit_tutorial_event
+            if from_op:
+                target = reverse('finances:payment_tracker')
+                return emit_tutorial_event(request, redirect(target), 'budget_saved')
             cat_pk = item.category.pk if item.category else None
             if cat_pk:
                 return emit_tutorial_event(request, redirect(f"{reverse('finances:dashboard')}?cat={cat_pk}"), 'budget_saved')
             return emit_tutorial_event(request, redirect('finances:dashboard'), 'budget_saved')
         else:
+            if from_op:
+                messages.error(request, 'Gagal menambahkan item tagihan. Pastikan kategori dan nama item diisi.')
+                return redirect('finances:payment_tracker')
             return render(request, 'finances/partials/budget_item_form.html', {
                 'form': form,
             })
@@ -507,17 +687,28 @@ def add_item_to_category(request, category_pk):
 def update_budget_item(request, pk):
     """HTMX endpoint: Update a budget item."""
     item = get_object_or_404(BudgetItem, pk=pk, wedding=request.wedding)
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    if is_wo_role and item.is_private_to_couple:
+        raise Http404('Item tidak ditemukan.')
+    from_op = (request.POST.get('from_operational') == '1') or is_wo_role
     if request.GET.get('cancel') == '1':
         return render(request, 'finances/partials/budget_item_row.html', {'item': item})
     if request.method == 'POST':
+        orig_payer = item.payer
+        orig_private = item.is_private_to_couple
         form = BudgetItemForm(request.POST, instance=item, wedding=request.wedding)
         if form.is_valid():
             updated = form.save(commit=False)
+            if is_wo_role:
+                updated.payer = orig_payer
+                updated.is_private_to_couple = orig_private
             if updated.payment_status == 'settled' and updated.paid_amount == 0 and updated.actual_cost > 0:
                 updated.paid_amount = updated.actual_cost
             elif updated.paid_amount >= updated.actual_cost > 0:
                 updated.payment_status = 'settled'
             updated.save()
+            if from_op:
+                return redirect('finances:payment_tracker')
             cat_pk = updated.category.pk if updated.category else None
             if cat_pk:
                 return redirect(f"{reverse('finances:dashboard')}?cat={cat_pk}")
@@ -537,8 +728,14 @@ def update_budget_item(request, pk):
 def delete_budget_item(request, pk):
     """HTMX endpoint: Delete a budget item."""
     item = get_object_or_404(BudgetItem, pk=pk, wedding=request.wedding)
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    if is_wo_role and item.is_private_to_couple:
+        raise Http404('Item tidak ditemukan.')
+    from_op = (request.POST.get('from_operational') == '1' or request.GET.get('from_operational') == '1') or is_wo_role
     cat_pk = item.category.pk if item.category else None
     item.delete()
+    if from_op:
+        return redirect('finances:payment_tracker')
     if cat_pk:
         return redirect(f"{reverse('finances:dashboard')}?cat={cat_pk}")
     return redirect('finances:dashboard')
@@ -549,8 +746,12 @@ def delete_budget_item(request, pk):
 def toggle_payment_status(request, pk):
     """HTMX endpoint: Quick update or toggle payment status / payer & sync paid_amount."""
     item = get_object_or_404(BudgetItem, pk=pk, wedding=request.wedding)
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    if is_wo_role and item.is_private_to_couple:
+        raise Http404('Item tidak ditemukan.')
+    from_op = (request.POST.get('from_operational') == '1' or request.GET.get('from_operational') == '1') or is_wo_role
     new_status = request.POST.get('payment_status') or request.GET.get('payment_status')
-    new_payer = request.POST.get('payer') or request.GET.get('payer')
+    new_payer = (request.POST.get('payer') or request.GET.get('payer')) if not is_wo_role else None
     update_fields = []
 
     if new_status and new_status in dict(BudgetItem.PAYMENT_STATUS_CHOICES):
@@ -589,6 +790,98 @@ def toggle_payment_status(request, pk):
 
     if request.GET.get('from') == 'dashboard':
         return redirect('core:dashboard')
+    if from_op:
+        return redirect('finances:payment_tracker')
+    cat_pk = item.category.pk if item.category else None
+    if cat_pk:
+        return redirect(f"{reverse('finances:dashboard')}?cat={cat_pk}")
+    return redirect('finances:dashboard')
+
+
+@login_required
+@finance_access_required
+@require_POST
+def record_payment(request, pk):
+    """Operational quick payment update: update deal price, add/set paid amount, due date, status & notes."""
+    item = get_object_or_404(BudgetItem, pk=pk, wedding=request.wedding)
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    if is_wo_role and item.is_private_to_couple:
+        raise Http404('Item tidak ditemukan.')
+
+    def _clean_int(val, default=0):
+        raw = str(val or '').strip().replace('.', '').replace(',', '').replace('Rp', '').replace(' ', '')
+        try:
+            return max(0, int(float(raw))) if raw else default
+        except (ValueError, TypeError):
+            return default
+
+    if 'name' in request.POST and request.POST.get('name', '').strip():
+        item.name = request.POST.get('name', '').strip()[:150]
+    if 'vendor_name' in request.POST:
+        item.vendor_name = request.POST.get('vendor_name', '').strip()[:150]
+    if 'category' in request.POST and request.POST.get('category'):
+        cat = BudgetCategory.objects.filter(pk=request.POST.get('category'), wedding=request.wedding).first()
+        if cat:
+            item.category = cat
+    if 'actual_cost' in request.POST:
+        item.actual_cost = _clean_int(request.POST.get('actual_cost'), int(item.actual_cost or 0))
+
+    mode = request.POST.get('pay_mode', 'set')
+    if mode == 'add':
+        add_val = _clean_int(request.POST.get('add_payment'), 0)
+        item.paid_amount = int(item.paid_amount or 0) + add_val
+    elif 'paid_amount' in request.POST:
+        item.paid_amount = _clean_int(request.POST.get('paid_amount'), int(item.paid_amount or 0))
+
+    due_raw = (request.POST.get('due_date') or '').strip()
+    if 'due_date' in request.POST:
+        if due_raw:
+            try:
+                item.due_date = datetime.date.fromisoformat(due_raw)
+            except ValueError:
+                pass
+        else:
+            item.due_date = None
+
+    if 'notes' in request.POST:
+        item.notes = (request.POST.get('notes') or '').strip()
+
+    if not is_wo_role:
+        req_payer = (request.POST.get('payer') or '').strip()
+        if req_payer in dict(BudgetItem.PAYER_CHOICES):
+            item.payer = req_payer
+        if request.POST.get('is_private_to_couple_present') == '1':
+            item.is_private_to_couple = (request.POST.get('is_private_to_couple') == '1')
+
+    req_status = (request.POST.get('payment_status') or '').strip()
+    if item.actual_cost > 0 and item.paid_amount >= item.actual_cost:
+        item.payment_status = 'settled'
+    elif req_status in dict(BudgetItem.PAYMENT_STATUS_CHOICES):
+        item.payment_status = req_status
+        if req_status == 'settled' and item.actual_cost > 0:
+            item.paid_amount = item.actual_cost
+        elif req_status == 'unpaid':
+            item.paid_amount = 0
+    elif item.paid_amount > 0:
+        item.payment_status = 'dp_paid' if item.payment_status == 'unpaid' else item.payment_status
+    else:
+        item.payment_status = 'unpaid'
+
+    item.save()
+    messages.success(request, f'Pembayaran "{item.name}" berhasil diperbarui.')
+    return redirect('finances:payment_tracker')
+
+
+@login_required
+@couple_only_required
+@require_POST
+def toggle_item_privacy(request, pk):
+    """Couple-only toggle: hide or reveal a personal BudgetItem (e.g. Mahar/Cincin) from WO Manager."""
+    item = get_object_or_404(BudgetItem, pk=pk, wedding=request.wedding)
+    item.is_private_to_couple = not item.is_private_to_couple
+    item.save(update_fields=['is_private_to_couple'])
+    if request.POST.get('from_operational') == '1' or request.GET.get('from_operational') == '1':
+        return redirect('finances:payment_tracker')
     cat_pk = item.category.pk if item.category else None
     if cat_pk:
         return redirect(f"{reverse('finances:dashboard')}?cat={cat_pk}")
@@ -613,23 +906,41 @@ def _sync_category_nominal_and_pct(cat, wedding):
 @login_required
 @finance_access_required
 def add_budget_category(request):
-    """HTMX endpoint: Create a new budget category (by Nominal Rp or Percentage %)."""
+    """HTMX/POST endpoint: Create a new budget category. WO may add category names only (pagu stays 0)."""
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
+    from_op = (request.POST.get('from_operational') == '1') or is_wo_role
     if request.method == 'POST':
         form = BudgetCategoryForm(request.POST)
         if form.is_valid():
             cat = form.save(commit=False)
             cat.wedding = request.wedding
-            _sync_category_nominal_and_pct(cat, request.wedding)
+            if is_wo_role:
+                cat.allocated_budget = 0
+                cat.allocation_percentage = 0
+            else:
+                _sync_category_nominal_and_pct(cat, request.wedding)
+            from django.db.models import Max
+            max_order = (
+                BudgetCategory.objects.filter(wedding=request.wedding)
+                .aggregate(m=Max('sort_order'))['m'] or 0
+            )
+            cat.sort_order = max_order + 1
             cat.save()
-            if not request.wedding.total_budget and cat.allocated_budget > 0:
+            if not is_wo_role and not request.wedding.total_budget and cat.allocated_budget > 0:
                 request.wedding.total_budget = sum(c.allocated_amount for c in BudgetCategory.objects.filter(wedding=request.wedding))
                 request.wedding.save(update_fields=['total_budget'])
+            if from_op:
+                messages.success(request, f'Kategori "{cat.name}" berhasil ditambahkan.')
+                return redirect(f"{reverse('finances:payment_tracker')}?cat={cat.pk}")
             return redirect(f"{reverse('finances:dashboard')}?cat={cat.pk}")
-    return redirect('finances:dashboard')
+        elif from_op:
+            messages.error(request, 'Nama kategori wajib diisi.')
+            return redirect('finances:payment_tracker')
+    return redirect('finances:payment_tracker' if from_op else 'finances:dashboard')
 
 
 @login_required
-@finance_access_required
+@couple_only_required
 def update_budget_category(request, pk):
     """HTMX endpoint: Update budget category allocation (by Nominal Rp or Percentage %)."""
     category = get_object_or_404(BudgetCategory, pk=pk, wedding=request.wedding)
@@ -658,7 +969,7 @@ def update_budget_category(request, pk):
 
 
 @login_required
-@finance_access_required
+@couple_only_required
 def delete_budget_category(request, pk):
     """HTMX endpoint: Delete a budget category."""
     category = get_object_or_404(BudgetCategory, pk=pk, wedding=request.wedding)
@@ -667,7 +978,7 @@ def delete_budget_category(request, pk):
 
 
 @login_required
-@finance_access_required
+@couple_only_required
 def update_total_budget(request):
     """HTMX/POST endpoint: Quickly update wedding.total_budget & recalculate category nominals/percentages."""
     if request.method == 'POST':
@@ -701,7 +1012,7 @@ def update_total_budget(request):
 
 
 @login_required
-@finance_access_required
+@couple_only_required
 def config_allocations(request):
     """HTMX endpoint: Configure all category allocations (Nominal Rp & Percentage %) and total_budget at once."""
     CategoryFormSet = modelformset_factory(

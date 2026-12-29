@@ -1640,11 +1640,18 @@ def switch_workspace_view(request, pk):
     """Switch active Wedding workspace in session (for WO Manager, multi-project Crew, or Platform Admin)."""
     wedding = get_object_or_404(Wedding, pk=pk)
     if not getattr(request, 'is_platform_admin', False):
-        if not WeddingMembership.objects.filter(user=request.user, wedding=wedding).exists():
+        has_access = (
+            wedding.managed_by_id == request.user.id
+            or WeddingMembership.objects.filter(user=request.user, wedding=wedding).exists()
+        )
+        if not has_access:
             messages.error(request, 'Anda tidak memiliki akses ke workspace tersebut.')
             return redirect('core:dashboard')
 
     request.session['active_wedding_id'] = wedding.pk
+    next_url = (request.GET.get('next') or '').strip()
+    if next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
     messages.success(request, f'Berpindah ke workspace {wedding}.')
     return redirect('core:dashboard')
 
@@ -1664,7 +1671,14 @@ def exit_workspace_inspect_view(request):
 @login_required
 @wo_portal_required
 def wo_portal_view(request):
-    """Agency dashboard for WO Manager (and Platform Admin) to manage multiple client weddings."""
+    """Agency Command Center for WO Manager (and Platform Admin): Projects, All Invoices, and Agency Schedule."""
+    from collections import defaultdict
+    from datetime import timedelta
+    from decimal import Decimal
+    from urllib.parse import quote
+    from finances.models import WOInvoice
+    from operations.models import TaskMilestone
+
     profile = get_or_create_profile(request.user)
     if profile.is_platform_admin:
         weddings_qs = Wedding.objects.all().prefetch_related('memberships__user', 'invitations')
@@ -1681,7 +1695,6 @@ def wo_portal_view(request):
         Wedding.objects.filter(pk__in=weddings_qs.values_list('pk', flat=True))
     )
 
-    from operations.models import TaskMilestone
     weddings_list = list(weddings_qs)
     task_counts_map = {
         row['wedding_id']: (row['total'], row['done'])
@@ -1693,10 +1706,80 @@ def wo_portal_view(request):
         )
     }
 
+    # Load all agency invoices in 1 query for per-project summaries + Tab 2 (Semua Invoice)
+    all_invoices = list(
+        WOInvoice.objects
+        .filter(wedding__in=weddings_list)
+        .select_related('wedding')
+        .prefetch_related('items', 'payment_terms')
+        .order_by('-issue_date', '-created_at')
+    )
+    today = timezone.localdate()
+    due_soon_cutoff = today + timedelta(days=7)
+
+    invoices_by_wedding = defaultdict(list)
+    all_invoices_payload = []
+    agency_billed = Decimal('0')
+    agency_paid = Decimal('0')
+    agency_remaining = Decimal('0')
+    agency_lunas_count = 0
+    overdue_invoices_count = 0
+    overdue_remaining_total = Decimal('0')
+
+    for inv in all_invoices:
+        invoices_by_wedding[inv.wedding_id].append(inv)
+        gt = inv.grand_total
+        tp = inv.total_paid
+        rem = inv.remaining_balance
+        agency_billed += gt
+        agency_paid += tp
+        agency_remaining += rem
+        if inv.is_lunas:
+            agency_lunas_count += 1
+
+        is_overdue = bool(inv.due_date and rem > 0 and inv.due_date < today)
+        is_due_soon = bool(inv.due_date and rem > 0 and today <= inv.due_date <= due_soon_cutoff)
+        if is_overdue or is_due_soon:
+            overdue_invoices_count += 1
+            overdue_remaining_total += rem
+
+        status_key = 'overdue' if is_overdue else inv.payment_status_key
+        status_label = 'Jatuh Tempo' if is_overdue else (
+            'Lunas' if inv.payment_status_key == 'paid' else (
+                'DP' if inv.payment_status_key == 'partial' else 'Belum Bayar'
+            )
+        )
+        edit_next = quote(f'/budgets/invoices/?edit={inv.pk}', safe='')
+        all_invoices_payload.append({
+            'id': inv.pk,
+            'invoice_number': inv.invoice_number,
+            'wedding_id': inv.wedding_id,
+            'wedding_name': str(inv.wedding),
+            'client_name': inv.client_name or str(inv.wedding),
+            'event_name': inv.event_name or 'Akad & Resepsi',
+            'issue_date': inv.issue_date.strftime('%d %b %Y') if inv.issue_date else '',
+            'due_date': inv.due_date.strftime('%d %b %Y') if inv.due_date else '',
+            'grand_total': int(gt),
+            'total_paid': int(tp),
+            'remaining_balance': int(rem),
+            'payment_status_key': inv.payment_status_key,
+            'status_key': status_key,
+            'status_label': status_label,
+            'is_overdue': is_overdue,
+            'is_due_soon': is_due_soon,
+            'print_url': reverse('finances:wo_invoice_print', kwargs={'pk': inv.pk}),
+            'edit_url': f"{reverse('core:switch_workspace', kwargs={'pk': inv.wedding_id})}?next={edit_next}",
+        })
+
+    agency_collected_pct = min(100, int(round((agency_paid / agency_billed) * 100))) if agency_billed > 0 else 0
+
     projects = []
     archived_projects = []
     nearest_days = None
     nearest_wedding = None
+    urgent_projects = []
+    pending_couple_count = 0
+
     for w in weddings_list:
         total_tasks, done_tasks = task_counts_map.get(w.pk, (0, 0))
         progress = round((done_tasks / total_tasks) * 100) if total_tasks else 0
@@ -1706,10 +1789,30 @@ def wo_portal_view(request):
         couple_invite = next((inv for inv in w.invitations.all() if inv.role == 'owner' and inv.is_valid), None)
         crew_invite = next((inv for inv in w.invitations.all() if inv.role == 'crew' and inv.is_valid), None)
 
+        w_invs = invoices_by_wedding.get(w.pk, [])
+        w_billed = sum((i.grand_total for i in w_invs), Decimal('0'))
+        w_paid = sum((i.total_paid for i in w_invs), Decimal('0'))
+        w_rem = sum((i.remaining_balance for i in w_invs), Decimal('0'))
+        w_overdue = any(bool(i.due_date and i.remaining_balance > 0 and i.due_date < today) for i in w_invs)
+        if not w_invs:
+            w_inv_status_key, w_inv_status_label = 'none', 'Belum ada invoice'
+        elif w_rem == 0 and w_billed > 0:
+            w_inv_status_key, w_inv_status_label = 'paid', 'Lunas'
+        elif w_overdue:
+            w_inv_status_key, w_inv_status_label = 'overdue', 'Jatuh Tempo'
+        elif w_paid > 0:
+            w_inv_status_key, w_inv_status_label = 'partial', 'DP / Sebagian'
+        else:
+            w_inv_status_key, w_inv_status_label = 'unpaid', 'Belum Bayar'
+
         days = w.days_remaining
         if w.status == 'active' and days is not None and not w.days_since_wedding and (nearest_days is None or days < nearest_days):
             nearest_days = days
             nearest_wedding = w
+
+        inv_next = quote('/budgets/invoices/', safe='')
+        inv_new_next = quote('/budgets/invoices/?new=1', safe='')
+        ops_next = quote('/operations/', safe='')
 
         item = {
             'wedding': w,
@@ -1722,16 +1825,65 @@ def wo_portal_view(request):
             'crew_invite': crew_invite,
             'days_remaining': days,
             'days_since_wedding': w.days_since_wedding,
+            'inv_count': len(w_invs),
+            'inv_billed': w_billed,
+            'inv_paid': w_paid,
+            'inv_remaining': w_rem,
+            'inv_status_key': w_inv_status_key,
+            'inv_status_label': w_inv_status_label,
+            'invoice_url': f"{reverse('core:switch_workspace', kwargs={'pk': w.pk})}?next={inv_next}",
+            'new_invoice_url': f"{reverse('core:switch_workspace', kwargs={'pk': w.pk})}?next={inv_new_next}",
+            'ops_url': f"{reverse('core:switch_workspace', kwargs={'pk': w.pk})}?next={ops_next}",
+            'search_blob': f"{w.groom_name} {w.bride_name} {getattr(w, 'venue_name', '') or ''}".lower(),
         }
         if w.status == 'archived':
             archived_projects.append(item)
         else:
             projects.append(item)
+            if days is not None and not w.days_since_wedding and 0 <= days <= 14:
+                urgent_projects.append(item)
+            if not couple_members:
+                pending_couple_count += 1
+
+    # Tab 3: Agency Monthly Schedule (Jadwal Hari-H) with automatic back-to-back detection
+    MONTH_ID = [
+        '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ]
+    DOW_ID = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+    dated_active = sorted(
+        [p for p in projects if p['wedding'].wedding_date],
+        key=lambda p: p['wedding'].wedding_date,
+    )
+    undated_active = [p for p in projects if not p['wedding'].wedding_date]
+    all_dates = [p['wedding'].wedding_date for p in dated_active]
+    month_buckets = {}
+    for idx_d, p in enumerate(dated_active):
+        d = p['wedding'].wedding_date
+        is_b2b = any(
+            idx_other != idx_d and abs((d - d_other).days) <= 2
+            for idx_other, d_other in enumerate(all_dates)
+        )
+        mkey = (d.year, d.month)
+        if mkey not in month_buckets:
+            month_buckets[mkey] = {
+                'label': f"{MONTH_ID[d.month]} {d.year}",
+                'events': [],
+            }
+        month_buckets[mkey]['events'].append({
+            **p,
+            'day_num': d.day,
+            'dow_label': DOW_ID[d.weekday()],
+            'is_back_to_back': is_b2b,
+        })
+    schedule_months = list(month_buckets.values())
 
     wo_step1_done = bool(profile.has_brand_logo or (profile.organization_name or '').strip())
     wo_step2_done = bool(projects or archived_projects)
     wo_step3_done = any(bool(p['couple_members']) or p['done_tasks'] > 0 for p in projects) or bool(archived_projects)
     wo_onboarding_done_count = sum([wo_step1_done, wo_step2_done, wo_step3_done])
+
+    has_priority_alerts = bool(overdue_invoices_count or urgent_projects or pending_couple_count)
 
     return render(request, 'core/wo_portal.html', {
         'profile': profile,
@@ -1740,6 +1892,20 @@ def wo_portal_view(request):
         'active_count': len(projects),
         'nearest_days': nearest_days,
         'nearest_wedding': nearest_wedding,
+        'agency_inv_count': len(all_invoices),
+        'agency_billed': agency_billed,
+        'agency_paid': agency_paid,
+        'agency_remaining': agency_remaining,
+        'agency_collected_pct': agency_collected_pct,
+        'agency_lunas_count': agency_lunas_count,
+        'overdue_invoices_count': overdue_invoices_count,
+        'overdue_remaining_total': overdue_remaining_total,
+        'urgent_projects': urgent_projects,
+        'pending_couple_count': pending_couple_count,
+        'has_priority_alerts': has_priority_alerts,
+        'all_invoices_json': json.dumps(all_invoices_payload),
+        'schedule_months': schedule_months,
+        'undated_active': undated_active,
         'create_form': WOProjectCreateForm(),
         'branding_form': WOBrandingForm(instance=profile),
         'brand_accent_swatches': WO_ACCENT_SWATCHES,
@@ -1848,11 +2014,30 @@ def brand_logo_view(request, profile_id):
     return resp
 
 
+def brand_signature_view(request, profile_id):
+    """Serve sanitized WO invoice signature / stamp image bytes with cache."""
+    profile = AccountProfile.objects.filter(pk=profile_id).only('invoice_signature_data').first()
+    if not profile or not profile.has_invoice_signature:
+        raise Http404('Tanda tangan tidak ditemukan.')
+    try:
+        header, b64_data = profile.invoice_signature_data.split(',', 1)
+        mime = header.split(';')[0].split(':')[1] if ':' in header else 'image/png'
+        if mime not in ('image/png', 'image/jpeg', 'image/webp'):
+            mime = 'image/png'
+        raw_bytes = base64.b64decode(b64_data)
+    except Exception:
+        raise Http404('Tanda tangan tidak valid.')
+    resp = HttpResponse(raw_bytes, content_type=mime)
+    resp['Cache-Control'] = 'public, max-age=604800, immutable'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
 @login_required
 @wo_portal_required
 @require_POST
 def wo_update_branding_view(request):
-    """Save Level-1 Whitelabel branding settings (name, tagline, contact, accent, logo) for WO Manager."""
+    """Save Whitelabel branding & invoice identity settings for WO Manager."""
     profile = get_or_create_profile(request.user)
     form = WOBrandingForm(request.POST, request.FILES, instance=profile)
     if form.is_valid():
@@ -1862,10 +2047,18 @@ def wo_update_branding_view(request):
             updated.brand_logo_data = ''
         elif logo_data:
             updated.brand_logo_data = logo_data
+        sig_data = form.cleaned_data.get('invoice_signature_file')
+        sig_drawn = form.cleaned_data.get('invoice_signature_drawn')
+        if form.cleaned_data.get('remove_signature'):
+            updated.invoice_signature_data = ''
+        elif sig_drawn:
+            updated.invoice_signature_data = sig_drawn
+        elif sig_data:
+            updated.invoice_signature_data = sig_data
         updated.save()
         messages.success(
             request,
-            'Branding WO berhasil disimpan! Logo, nama, dan warna aksen otomatis tampil di workspace klien, link undangan, dan cetak Rundown.',
+            'Branding WO & info invoice berhasil disimpan! Otomatis tampil di workspace klien, link undangan, Invoice PDF, dan Buku Panduan.',
         )
     else:
         err_msgs = []
@@ -2480,8 +2673,19 @@ def admin_console_view(request):
         for l in outreach_qs
     ])
 
+    from vendors.models import DirectoryVendor
+    pending_vendors = list(
+        DirectoryVendor.objects.filter(submission_status='pending')
+        .select_related('submitted_by')
+        .order_by('-created_at')
+    )
+    approved_community_vendors = list(
+        DirectoryVendor.objects.filter(is_community_contributed=True, submission_status='approved')
+        .order_by('-created_at')[:30]
+    )
+
     initial_tab = request.GET.get('tab', 'workspaces')
-    if initial_tab not in ('workspaces', 'users', 'activation', 'codes', 'orders', 'outreach'):
+    if initial_tab not in ('workspaces', 'users', 'activation', 'codes', 'orders', 'outreach', 'vendors'):
         initial_tab = 'workspaces'
 
     return render(request, 'core/admin_console.html', {
@@ -2507,8 +2711,31 @@ def admin_console_view(request):
         'outreach_cities': outreach_cities,
         'outreach_leads_json': outreach_leads_json,
         'outreach_status_choices': OutreachLead.STATUS_CHOICES,
+        'pending_vendors': pending_vendors,
+        'pending_vendors_count': len(pending_vendors),
+        'approved_community_vendors': approved_community_vendors,
         'initial_tab': initial_tab,
     })
+
+
+@login_required
+@platform_admin_required
+@require_POST
+def admin_vendor_moderate_view(request, pk):
+    """Approve (publish globally) or reject/delete a community-contributed DirectoryVendor."""
+    from vendors.models import DirectoryVendor
+    dv = get_object_or_404(DirectoryVendor, pk=pk)
+    action = (request.POST.get('action') or '').strip()
+    if action == 'approve':
+        dv.submission_status = 'approved'
+        dv.is_active = True
+        dv.save(update_fields=['submission_status', 'is_active'])
+        messages.success(request, f'Vendor "{dv.name}" ({dv.city_name}) disetujui dan sekarang live global di Direktori!')
+    elif action == 'reject':
+        vname = dv.name
+        dv.delete()
+        messages.info(request, f'Kontribusi vendor "{vname}" ditolak dan dihapus dari sistem.')
+    return redirect(f"{reverse('core:admin_console')}?tab=vendors")
 
 
 def _import_outreach_csv_rows(reader):
@@ -2669,11 +2896,14 @@ def dashboard_view(request):
     overdue_items = []
     category_totals = []
 
+    is_wo_role = (getattr(request, 'wedding_role', None) == 'wo_manager')
     for cat in categories_with_items:
         cat_items = list(cat.items.all())
         items_with_cost = []
         cat_total = 0.0
         for item in cat_items:
+            if is_wo_role and item.is_private_to_couple:
+                continue
             total_actual += item.actual_cost or 0
             total_paid += item.paid_amount or 0
             if item.actual_cost and item.actual_cost > 0:
@@ -2684,18 +2914,19 @@ def dashboard_view(request):
 
         if cat_total > 0:
             category_totals.append((cat.name, cat_total))
-            # Layer 1: Total Budget → Category
-            sankey_data.append(['Total Budget', cat.name, cat_total])
-            # Layer 2: Category → each Item
-            for item in items_with_cost:
-                base_name = item.name
-                count = seen_item_names.get(base_name, 0)
-                item_node = base_name + ('\u200b' * count)
-                seen_item_names[base_name] = count + 1
-                sankey_data.append([cat.name, item_node, float(item.actual_cost)])
+            if not is_wo_role:
+                # Layer 1: Total Budget → Category
+                sankey_data.append(['Total Budget', cat.name, cat_total])
+                # Layer 2: Category → each Item
+                for item in items_with_cost:
+                    base_name = item.name
+                    count = seen_item_names.get(base_name, 0)
+                    item_node = base_name + ('\u200b' * count)
+                    seen_item_names[base_name] = count + 1
+                    sankey_data.append([cat.name, item_node, float(item.actual_cost)])
 
     overdue_items.sort(key=lambda i: i.due_date)
-    budget_remaining = wedding.total_budget - total_actual
+    budget_remaining = max(0, total_actual - total_paid) if is_wo_role else (wedding.total_budget - total_actual)
     paid_pct = min(100, round((float(total_paid) / float(total_actual)) * 100)) if total_actual and total_actual > 0 else 0
 
     # Top 4 budget categories for hatched vertical column widget
@@ -2725,7 +2956,7 @@ def dashboard_view(request):
             'is_top': idx_c == 0,
         })
 
-    if budget_remaining > 0:
+    if not is_wo_role and budget_remaining > 0:
         sankey_data.append(['Total Budget', 'Sisa Budget', float(budget_remaining)])
 
     sankey_data_json = json.dumps(sankey_data)
@@ -3014,9 +3245,7 @@ def dashboard_view(request):
 def settings_view(request):
     """Edit wedding workspace settings, role-bound invitations, privacy controls & collaborators."""
     wedding = request.wedding
-    hide_budget_fields = (
-        request.wedding_role == 'wo_manager' and not wedding.allow_wo_budget_access
-    )
+    hide_budget_fields = (request.wedding_role == 'wo_manager')
     lock_couple_names = (request.wedding_role == 'wo_manager')
 
     if request.method == 'POST':

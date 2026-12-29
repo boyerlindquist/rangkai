@@ -19,8 +19,8 @@
     --ph-blue-bg: rgba(37, 99, 235, 0.10);
     --ph-violet: #7c3aed;
     --ph-violet-bg: rgba(124, 58, 237, 0.10);
-    --ph-amber: #d97706;
-    --ph-amber-bg: rgba(217, 119, 6, 0.12);
+    --ph-amber: #0284c7;
+    --ph-amber-bg: rgba(2, 132, 199, 0.10);
     --ph-rose: #e11d48;
     --ph-rose-bg: rgba(225, 29, 72, 0.10);
     --ph-teal: #0d9488;
@@ -36,8 +36,8 @@
     --ph-blue-bg: rgba(96, 165, 250, 0.15);
     --ph-violet: #a78bfa;
     --ph-violet-bg: rgba(167, 139, 250, 0.15);
-    --ph-amber: #fbbf24;
-    --ph-amber-bg: rgba(251, 191, 36, 0.15);
+    --ph-amber: #38bdf8;
+    --ph-amber-bg: rgba(56, 189, 248, 0.15);
     --ph-rose: #fb7185;
     --ph-rose-bg: rgba(251, 113, 133, 0.15);
     --ph-teal: #2dd4bf;
@@ -236,7 +236,7 @@
 
   .cal-h-tag {
     font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted-foreground);
   }
@@ -249,7 +249,7 @@
   }
 
   .cal-marker-chip {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
     padding: 2px 5px;
     border-radius: 4px;
@@ -258,6 +258,24 @@
     text-overflow: ellipsis;
     line-height: 1.25;
   }
+
+  .cal-mobile-dots {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .cal-mobile-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--primary);
+    flex-shrink: 0;
+  }
+  .cal-mobile-dot.is-done { opacity: 0.45; }
+  .cal-mobile-dot.is-overdue { background: var(--destructive); }
+  .cal-mobile-dot.is-pay { background: var(--foreground); opacity: 0.65; }
 
   .cal-marker-wedding {
     background: var(--primary);
@@ -434,7 +452,11 @@
     }
     .cal-unified-panel {
       position: static;
-      max-height: 560px;
+      max-height: none;
+      overflow: visible;
+    }
+    .cal-panel-scroll {
+      overflow-y: visible;
     }
     .cal-status-bar {
       padding: 13px 15px;
@@ -452,10 +474,21 @@
     }
     .cal-cell {
       min-height: 54px;
-      padding: 4px 4px 3px;
+      padding: 5px 4px 4px;
     }
     .cal-h-tag {
       display: none;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .cal-cell-foot .cal-marker-task,
+    .cal-cell-foot .cal-marker-pay,
+    .cal-cell-foot .cal-marker-more {
+      display: none;
+    }
+    .cal-mobile-dots {
+      display: flex;
     }
   }
 </style>
@@ -730,10 +763,19 @@ window.rangkaiCalendarApp = function () {
                 ></span>
               </template>
               <span
+                class="cal-marker-more"
                 x-show="cell.events.length > 2"
-                style="font-size:0.68rem;color:var(--muted-foreground);font-family:var(--font-mono);"
+                style="font-size:0.7rem;color:var(--muted-foreground);font-family:var(--font-mono);"
                 x-text="'+' + (cell.events.length - 2) + ' lagi'"
               ></span>
+              <div class="cal-mobile-dots" x-show="cell.events.length > 0">
+                <template x-for="(ev, idx) in cell.events.slice(0, 3)" :key="'d' + idx">
+                  <span
+                    class="cal-mobile-dot"
+                    :class="ev.type === 'task' ? ((ev.status === 'done' ? ' is-done' : '') + (ev.is_overdue ? ' is-overdue' : '')) : 'is-pay'"
+                  ></span>
+                </template>
+              </div>
             </div>
           </button>
         </template>
@@ -741,7 +783,7 @@ window.rangkaiCalendarApp = function () {
     </section>
 
     <!-- RIGHT: Unified Single Card (Selected Date Inspector + Phase Map Legend, exact height match & scrollable) -->
-    <aside class="cal-side-slot" data-sm-reveal data-sm-stagger="165" aria-label="Detail Tanggal dan Peta Fase">
+    <aside class="cal-side-slot" aria-label="Detail Tanggal dan Peta Fase">
       <div class="cal-unified-panel">
         <div class="cal-panel-head" x-show="selectedInfo">
           <h2 x-text="selectedInfo ? selectedInfo.dateText : ''"></h2>

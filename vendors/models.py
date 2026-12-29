@@ -2,6 +2,7 @@
 Vendor models: VendorCandidate for multi-factor scoring & DirectoryVendor curated catalog.
 """
 import urllib.parse
+from django.conf import settings
 from django.db import models
 from core.models import Wedding
 
@@ -55,6 +56,26 @@ class DirectoryVendor(models.Model):
 
     is_featured = models.BooleanField('Unggulan', default=False, db_index=True)
     is_active = models.BooleanField('Aktif', default=True, db_index=True)
+    SUBMISSION_STATUS_CHOICES = [
+        ('approved', 'Disetujui'),
+        ('pending', 'Menunggu Review Admin'),
+        ('rejected', 'Ditolak'),
+    ]
+    submission_status = models.CharField(
+        'Status Moderasi',
+        max_length=15,
+        choices=SUBMISSION_STATUS_CHOICES,
+        default='approved',
+        db_index=True,
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='submitted_directory_vendors',
+    )
+    is_community_contributed = models.BooleanField('Kontribusi WO', default=False)
     rank_order = models.PositiveIntegerField('Urutan Kurasi', default=9999)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -241,10 +262,17 @@ class VendorCandidate(models.Model):
     contact_pic = models.CharField('PIC / Kontak', max_length=200, blank=True)
     phone = models.CharField('No. HP / WhatsApp', max_length=20, blank=True)
     price_estimate = models.DecimalField(
-        'Estimasi Harga (Rp)',
+        'Estimasi Harga / Min (Rp)',
         max_digits=15,
         decimal_places=0,
         default=0,
+    )
+    price_max = models.DecimalField(
+        'Estimasi Harga Maksimal (Rp)',
+        max_digits=15,
+        decimal_places=0,
+        null=True,
+        blank=True,
     )
     offer_link = models.URLField('Link Penawaran', blank=True)
     status = models.CharField(
@@ -312,6 +340,36 @@ class VendorCandidate(models.Model):
         return f'/vendors/{self.pk}/photo/?v={ts}'
 
     @property
+    def has_price_range(self):
+        return bool(self.price_max and self.price_max > (self.price_estimate or 0))
+
+    @property
+    def price_display(self):
+        def _fmt(val):
+            return f"Rp{int(val or 0):,}".replace(',', '.')
+        if self.has_price_range:
+            return f"{_fmt(self.price_estimate)} - {_fmt(self.price_max)}"
+        return _fmt(self.price_estimate)
+
+    @property
+    def price_chip_display(self):
+        """Compact price display for card chips so ranges never clip with ellipsis."""
+        def _compact(val):
+            v = int(val or 0)
+            if v >= 1_000_000_000:
+                s = f"{v / 1_000_000_000:.1f}".rstrip('0').rstrip('.').replace('.', ',')
+                return f"Rp{s}M"
+            if v >= 1_000_000:
+                s = f"{v / 1_000_000:.1f}".rstrip('0').rstrip('.').replace('.', ',')
+                return f"Rp{s}jt"
+            if v >= 1_000:
+                return f"Rp{v // 1_000}rb"
+            return f"Rp{v}"
+        if self.has_price_range:
+            return f"{_compact(self.price_estimate)} - {_compact(self.price_max)}"
+        return self.price_display
+
+    @property
     def weighted_total_score(self):
         """
         Calculate weighted total score (0-100).
@@ -336,3 +394,32 @@ class VendorCandidate(models.Model):
     def save(self, *args, **kwargs):
         self.weighted_total_score_db = self.weighted_total_score
         super().save(*args, **kwargs)
+
+
+class VendorPricelistImage(models.Model):
+    """Up to 5 pricelist/brochure images per VendorCandidate for fullscreen lightbox viewing."""
+    MAX_PER_VENDOR = 5
+
+    candidate = models.ForeignKey(
+        VendorCandidate,
+        on_delete=models.CASCADE,
+        related_name='pricelist_images',
+    )
+    image_data = models.TextField('Gambar Pricelist (Data URI)')
+    caption = models.CharField('Keterangan Slide', max_length=120, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+        verbose_name = 'Vendor Pricelist Image'
+
+    def __str__(self):
+        return f"Pricelist {self.candidate.name} #{self.pk}"
+
+    @property
+    def image_url(self):
+        if not self.pk:
+            return ''
+        ts = int(self.created_at.timestamp()) if self.created_at else 1
+        return f'/vendors/pricelist-image/{self.pk}/?v={ts}'

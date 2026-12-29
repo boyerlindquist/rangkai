@@ -34,8 +34,8 @@
         {% endif %}
       {% endif %}
 
-      <div class="vc-a-price-chip font-mono tabular-nums" title="Estimasi harga Rp {{ vendor.price_estimate|intcomma }}">
-        Rp {{ vendor.price_estimate|intcomma }}
+      <div class="vc-a-price-chip font-mono tabular-nums" title="{{ vendor.price_display }}">
+        {{ vendor.price_chip_display }}
       </div>
     </div>
 
@@ -124,6 +124,27 @@
       <span class="vc-a-muted-dash">Belum ada catatan survei</span>
       {% endif %}
     </p>
+
+    {% if vendor.pricelist_images.all %}
+    <div class="vc-pl-strip"
+         data-vendor-name="{{ vendor.name }}"
+         data-pl-urls='[{% for pl in vendor.pricelist_images.all %}"{{ pl.image_url|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]'>
+      <div class="vc-pl-head">
+        <span class="vc-pl-label"><i data-lucide="file-image" style="width:12px;height:12px;"></i> Pricelist ({{ vendor.pricelist_images.all|length }})</span>
+        <span class="vc-pl-hint">Klik untuk zoom</span>
+      </div>
+      <div class="vc-pl-thumbs">
+        {% for pl in vendor.pricelist_images.all %}
+        <button type="button"
+                class="vc-pl-thumb"
+                @click="const box = $el.closest('.vc-pl-strip'); $dispatch('open-pricelist-lightbox', { vendorName: box.dataset.vendorName, images: JSON.parse(box.dataset.plUrls), index: {{ forloop.counter0 }} })"
+                title="Lihat pricelist halaman {{ forloop.counter }}">
+          <img src="{{ pl.image_url }}" alt="Pricelist {{ vendor.name }} {{ forloop.counter }}" loading="lazy">
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Bottom ~1/3 Compact Score Dock (2x2 Mini Bars + Radial Score Ring) -->
@@ -162,7 +183,7 @@
       </div>
     </div>
 
-    <div class="vc-a-ring-wrap" title="Skor Evaluasi Berbobot: {{ vendor.weighted_total_score }}/100">
+    <div class="vc-a-ring-wrap" title="Skor Evaluasi Berbobot: {{ vendor.weighted_total_score }}/100" aria-label="Skor {{ vendor.weighted_total_score }} dari 100">
       <svg class="vc-a-ring-svg" viewBox="0 0 52 52" aria-hidden="true">
         <circle class="vc-a-ring-track" cx="26" cy="26" r="21"></circle>
         <circle class="vc-a-ring-fill" cx="26" cy="26" r="21"
@@ -170,7 +191,6 @@
       </svg>
       <div class="vc-a-ring-val font-mono tabular-nums">
         <span>{{ vendor.weighted_total_score }}</span>
-        <span class="vc-a-ring-sub">skor</span>
       </div>
     </div>
   </div>

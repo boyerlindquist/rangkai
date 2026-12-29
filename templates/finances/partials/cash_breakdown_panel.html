@@ -13,23 +13,26 @@
       </div>
     </div>
     <div style="height: 10px; width: 100%; background: var(--wp-border-light); border-radius: var(--wp-radius-pill); overflow: hidden; display: flex;">
-      <div style="width: {{ bar_paid_pct|default:0 }}%; background: var(--wp-sage-main); transition: width 0.4s;" title="Sudah Dibayarkan ke Vendor: Rp {{ total_paid|intcomma }}"></div>
-      <div style="width: {{ bar_free_pct|default:0 }}%; background: var(--wp-gold-main); transition: width 0.4s;" title="Sisa Kas Tabungan Siap Pakai: Rp {{ available_cash_positive|intcomma }}"></div>
+      <div style="width: {{ bar_paid_pct|default:0 }}%; background: var(--primary); transition: width 0.4s;" title="Sudah Dibayarkan ke Vendor: Rp {{ total_paid|intcomma }}"></div>
+      <div style="width: {{ bar_free_pct|default:0 }}%; background: color-mix(in srgb, var(--primary) 42%, var(--card)); transition: width 0.4s;" title="Sisa Kas Tabungan Siap Pakai: Rp {{ available_cash_positive|intcomma }}"></div>
     </div>
-    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.78rem; color: var(--wp-text-secondary);">
-      <span class="legend-item" style="display: inline-flex; align-items: baseline; gap: 6px;">
-        <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--wp-sage-main); display: inline-block; flex-shrink: 0;"></span>
-        Sudah Terpakai: <strong class="tabular-nums">Rp {{ total_paid|intcomma }}</strong>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 0.78rem; color: var(--wp-text-secondary);">
+      <span class="legend-item" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--primary); display: inline-block; flex-shrink: 0;"></span>
+        <span>Sudah Terpakai:</span>
+        <strong class="tabular-nums" style="white-space: nowrap;">Rp {{ total_paid|intcomma }}</strong>
       </span>
-      <span class="legend-item" style="display: inline-flex; align-items: baseline; gap: 6px;">
-        <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--wp-gold-main); display: inline-block; flex-shrink: 0;"></span>
-        Kas Siap Pakai: <strong class="tabular-nums">Rp {{ available_cash_positive|intcomma }}</strong>
+      <span class="legend-item" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 42%, var(--card)); display: inline-block; flex-shrink: 0;"></span>
+        <span>Kas Siap Pakai:</span>
+        <strong class="tabular-nums" style="white-space: nowrap;">Rp {{ available_cash_positive|intcomma }}</strong>
       </span>
-      <span class="legend-item" style="display: inline-flex; align-items: baseline; gap: 6px;">
+      <span class="legend-item" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;">
         <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--wp-border-hover); display: inline-block; flex-shrink: 0;"></span>
-        Masih Kurang: <strong class="tabular-nums" style="color: var(--wp-terracotta-main);">Rp {{ shortfall_from_saved|intcomma }}</strong>
+        <span>Masih Kurang:</span>
+        <strong class="tabular-nums" style="color: var(--destructive); white-space: nowrap;">Rp {{ shortfall_from_saved|intcomma }}</strong>
         {% if months_needed > 0 %}
-          (<strong>~{{ months_needed }} bln</strong> @ Rp {{ monthly_saving_rate|intcomma }}/bln)
+          <span class="tabular-nums" style="white-space: nowrap;">(<strong>~{{ months_needed }} bln</strong> @ Rp {{ monthly_saving_rate|intcomma }}/bln)</span>
         {% endif %}
       </span>
     </div>
@@ -96,7 +99,7 @@
     <div style="border: 1px solid var(--wp-hairline); border-radius: var(--wp-radius-sm); overflow: hidden;">
       <div style="padding: 11px 14px; background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline); display: flex; justify-content: space-between; align-items: center;">
         <strong style="font-size: 0.84rem; display: flex; align-items: center; gap: 7px; color: var(--wp-text-main); white-space: nowrap;">
-          <i data-lucide="check-check" style="width: 15px; height: 15px; color: var(--wp-gold-main); flex-shrink: 0;"></i>
+          <i data-lucide="check-check" style="width: 15px; height: 15px; color: var(--primary); flex-shrink: 0;"></i>
           Pemakaian Pagu per Kategori
         </strong>
         <span class="status-pill" style="white-space: nowrap;">{{ categories|length }} kategori</span>
@@ -132,7 +135,7 @@
                 {% if cat.realization_status == 'overbudget' %}
                   <span class="status-pill status-danger tabular-nums" style="font-size: 0.75rem;">Overbudget ({{ cat.cat_used_pct }}%)</span>
                 {% elif cat.realization_status == 'near_limit' %}
-                  <span class="status-pill status-warning tabular-nums" style="font-size: 0.75rem;">{{ cat.cat_used_pct }}% terpakai</span>
+                  <span class="status-pill tabular-nums" style="font-size: 0.75rem; background: color-mix(in srgb, var(--primary) 11%, transparent); color: var(--primary);">{{ cat.cat_used_pct }}% terpakai</span>
                 {% elif cat.realization_status == 'used' %}
                   <span class="status-pill status-done tabular-nums" style="font-size: 0.75rem;">{{ cat.cat_used_pct }}% terpakai</span>
                 {% else %}

@@ -8,14 +8,15 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from vendors.models import VendorCandidate
 
 MAX_VENDOR_PHOTO_BYTES = 5 * 1024 * 1024  # 5 MB raw upload cap
+MAX_PRICELIST_IMAGE_BYTES = 6 * 1024 * 1024  # 6 MB raw upload cap
 
 
-def process_vendor_photo_upload(uploaded_file):
-    """Validate, auto-orient, resize (max 960x640), and compress a vendor photo into a Data URI."""
+def _process_image_to_data_uri(uploaded_file, max_size=(960, 640), max_bytes=MAX_VENDOR_PHOTO_BYTES, quality=82, label='foto'):
     if not uploaded_file:
         return ''
-    if uploaded_file.size > MAX_VENDOR_PHOTO_BYTES:
-        raise forms.ValidationError('Ukuran foto vendor maksimal 5 MB.')
+    if uploaded_file.size > max_bytes:
+        mb = max_bytes // (1024 * 1024)
+        raise forms.ValidationError(f'Ukuran {label} maksimal {mb} MB.')
 
     try:
         uploaded_file.seek(0)
@@ -38,19 +39,29 @@ def process_vendor_photo_upload(uploaded_file):
     else:
         img = img.convert('RGB')
 
-    img.thumbnail((960, 640), Image.Resampling.LANCZOS)
+    img.thumbnail(max_size, Image.Resampling.LANCZOS)
 
     buf = io.BytesIO()
     try:
-        img.save(buf, format='WEBP', quality=82, method=4)
+        img.save(buf, format='WEBP', quality=quality, method=4)
         mime = 'image/webp'
     except Exception:
         buf = io.BytesIO()
-        img.save(buf, format='JPEG', quality=82, optimize=True)
+        img.save(buf, format='JPEG', quality=quality, optimize=True)
         mime = 'image/jpeg'
 
     b64 = base64.b64encode(buf.getvalue()).decode('ascii')
     return f'data:{mime};base64,{b64}'
+
+
+def process_vendor_photo_upload(uploaded_file):
+    """Validate, auto-orient, resize (max 960x640), and compress a vendor photo into a Data URI."""
+    return _process_image_to_data_uri(uploaded_file, max_size=(960, 640), max_bytes=MAX_VENDOR_PHOTO_BYTES, quality=82, label='foto vendor')
+
+
+def process_pricelist_image_upload(uploaded_file):
+    """Validate & compress a pricelist brochure image preserving text legibility (max 1440x1920)."""
+    return _process_image_to_data_uri(uploaded_file, max_size=(1440, 1920), max_bytes=MAX_PRICELIST_IMAGE_BYTES, quality=85, label='gambar pricelist')
 
 
 class VendorCandidateForm(forms.ModelForm):
@@ -72,7 +83,7 @@ class VendorCandidateForm(forms.ModelForm):
         model = VendorCandidate
         fields = [
             'name', 'category', 'contact_pic', 'phone',
-            'price_estimate', 'offer_link', 'status',
+            'price_estimate', 'price_max', 'offer_link', 'status',
             'score_price', 'score_quality', 'score_facility', 'score_reputation',
             'weight_price', 'weight_quality', 'weight_facility', 'weight_reputation',
             'notes',
@@ -82,7 +93,8 @@ class VendorCandidateForm(forms.ModelForm):
             'category': 'Kategori *',
             'contact_pic': 'PIC / Kontak',
             'phone': 'No. HP / WhatsApp',
-            'price_estimate': 'Estimasi Harga (Rp)',
+            'price_estimate': 'Harga Mulai / Fix (Rp)',
+            'price_max': 'Harga Maksimal (Opsional)',
             'offer_link': 'Link Penawaran',
             'status': 'Status Keputusan',
             'score_price': 'Skor Harga (1-5)',
@@ -97,6 +109,7 @@ class VendorCandidateForm(forms.ModelForm):
             'contact_pic': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': 'Nama PIC'}),
             'phone': forms.TextInput(attrs={'class': 'wp-input', 'placeholder': '08xxxxxxxxxx'}),
             'price_estimate': forms.NumberInput(attrs={'class': 'wp-input', 'placeholder': '0'}),
+            'price_max': forms.NumberInput(attrs={'class': 'wp-input', 'placeholder': 'Kosongkan jika harga fix'}),
             'offer_link': forms.URLInput(attrs={'class': 'wp-input', 'placeholder': 'https://...'}),
             'status': forms.Select(attrs={'class': 'wp-input'}),
             'score_price': forms.NumberInput(attrs={'class': 'wp-input', 'min': '1', 'max': '5', 'placeholder': '1-5'}),
@@ -112,13 +125,27 @@ class VendorCandidateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for f in ['price_estimate', 'score_price', 'score_quality', 'score_facility', 'score_reputation',
+        for f in ['price_estimate', 'price_max', 'score_price', 'score_quality', 'score_facility', 'score_reputation',
                   'weight_price', 'weight_quality', 'weight_facility', 'weight_reputation']:
             if f in self.fields:
                 self.fields[f].required = False
 
     def clean_price_estimate(self):
         return self.cleaned_data.get('price_estimate') or 0
+
+    def clean_price_max(self):
+        val = self.cleaned_data.get('price_max')
+        if val is None or val == '' or val <= 0:
+            return None
+        return val
+
+    def clean(self):
+        cleaned = super().clean()
+        pmin = cleaned.get('price_estimate') or 0
+        pmax = cleaned.get('price_max')
+        if pmax is not None and pmin > 0 and pmax < pmin:
+            cleaned['price_estimate'], cleaned['price_max'] = pmax, pmin
+        return cleaned
 
     def clean_score_price(self):
         return self.cleaned_data.get('score_price') or 3

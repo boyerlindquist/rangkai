@@ -1,30 +1,547 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Rundown &amp; Hari-H — Rangkai{% endblock %}
+{% block title %}Rundown &amp; Buku Panduan | Rangkai.click{% endblock %}
 {% block breadcrumb %}Rundown &amp; Hari-H{% endblock %}
 
 {% block header_actions %}{% endblock %}
 
 {% block content %}
+<style>
+  .gb-section {
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .gb-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    background: var(--card);
+  }
+  .gb-section-head:hover { background: color-mix(in srgb, var(--muted) 65%, var(--card)); }
+  .gb-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: var(--foreground);
+    min-width: 0;
+  }
+  .gb-section-body {
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    padding: 16px 18px;
+  }
+  .gb-session-card {
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    margin-bottom: 16px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .gb-session-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 13px 18px;
+    background: color-mix(in srgb, var(--muted) 68%, var(--card));
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+  .gb-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  .gb-mini-table th {
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .gb-mini-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .gb-mini-table tr:last-child td { border-bottom: none; }
+  .gb-look-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .gb-look-card {
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    background: var(--background);
+  }
+  .ops-tab-pad {
+    padding: 16px 24px 22px;
+  }
+  .ops-asset-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  /* Non-amber in-transit asset pill & checkbox */
+  [data-sm-page="operations-hub"] .wp-dropdown-trigger.wp-dropdown-pill.ops-status-transit {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+  }
+  [data-sm-page="operations-hub"] [data-slot="checkbox"][data-state="indeterminate"] {
+    background: var(--primary-soft) !important;
+    border-color: var(--primary) !important;
+    color: var(--primary) !important;
+  }
+  @media (max-width: 640px) {
+    .ops-tab-pad {
+      padding: 14px 14px 20px !important;
+    }
+    .ops-gantt-label-col {
+      width: 148px;
+      min-width: 148px;
+      max-width: 148px;
+      padding: 7px 10px;
+    }
+    .ops-gantt-table {
+      min-width: 560px;
+    }
+    .ops-modal-backdrop {
+      padding: 12px;
+    }
+    .ops-modal-card {
+      padding: 16px 16px 18px;
+      max-height: 90dvh;
+    }
+    .gb-section-head {
+      padding: 12px 14px;
+    }
+    .gb-section-body {
+      padding: 14px;
+    }
+    .gb-session-banner {
+      padding: 12px 14px;
+    }
+    .ops-asset-controls {
+      width: 100%;
+      justify-content: space-between;
+      padding-left: 30px;
+      margin-top: 2px;
+    }
+  }
+  .gb-look-img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+    background: var(--muted);
+  }
+
+  /* Flexible Rundown Sub-tasks (plain lines vs "- " bullets) */
+  .rd-subtasks {
+    margin: 6px 0 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.82rem;
+    color: var(--foreground);
+    line-height: 1.5;
+  }
+  .rd-sub-plain {
+    color: var(--foreground);
+  }
+  .rd-sub-bullet {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding-left: 6px;
+  }
+  .rd-sub-mark {
+    color: var(--primary);
+    font-weight: 800;
+    line-height: 1.45;
+    flex-shrink: 0;
+  }
+
+  /* Bottom Dashed "+ Tambah Agenda" Button (matches Invoice add-row) */
+  .ops-add-agenda-row {
+    width: 100%;
+    margin-top: 10px;
+    padding: 11px 16px;
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+  .ops-add-agenda-row:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+  }
+  .ops-add-agenda-row svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Centered Floating Modal Overlay for Tambah Sesi / Tambah Agenda */
+  .ops-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .ops-modal-card {
+    width: 100%;
+    max-width: 680px;
+    max-height: min(88vh, 760px);
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+    padding: 20px 22px 22px;
+  }
+  .ops-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ops-modal-head h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+
+  /* Session Timeline / Gantt Chart */
+  .ops-gantt-wrap {
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--muted) 22%, var(--card));
+  }
+  .ops-gantt-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+  .ops-gantt-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ops-gantt-heading {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--foreground);
+  }
+  .ops-gantt-span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    background: var(--muted);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .ops-gantt-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .ops-gantt-toggle:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .ops-gantt-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ops-gantt-table {
+    min-width: 720px;
+    width: 100%;
+  }
+  .ops-gantt-head {
+    display: flex;
+    align-items: stretch;
+    background: color-mix(in srgb, var(--muted) 60%, var(--card));
+    border-bottom: 1px solid var(--border);
+  }
+  .ops-gantt-label-col {
+    width: 232px;
+    min-width: 232px;
+    max-width: 232px;
+    padding: 8px 14px;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ops-gantt-head-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+  }
+  .ops-gantt-axis {
+    flex: 1;
+    display: flex;
+    position: relative;
+    min-width: calc(var(--gantt-hours, 6) * 58px);
+  }
+  .ops-gantt-hour-cell {
+    flex: 1 0 58px;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    border-left: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    white-space: nowrap;
+  }
+  .ops-gantt-hour-cell:first-child {
+    border-left: none;
+  }
+  .ops-gantt-end-tick {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    opacity: 0.78;
+    pointer-events: none;
+  }
+  .ops-gantt-row {
+    display: flex;
+    align-items: stretch;
+    background: var(--card);
+  }
+  .ops-gantt-row.is-even {
+    background: color-mix(in srgb, var(--muted) 38%, var(--card));
+  }
+  .ops-gantt-item-name {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--foreground);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ops-gantt-item-time {
+    font-size: 0.7rem;
+    color: var(--muted-foreground);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ops-gantt-track {
+    flex: 1;
+    position: relative;
+    min-width: calc(var(--gantt-hours, 6) * 58px);
+    display: flex;
+    align-items: center;
+  }
+  .ops-gantt-gridlines {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+  }
+  .ops-gantt-gridcol {
+    flex: 1 0 58px;
+    border-left: 1px dashed color-mix(in srgb, var(--border) 65%, transparent);
+  }
+  .ops-gantt-gridcol:first-child {
+    border-left: none;
+  }
+  .ops-gantt-bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 22px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 28%, transparent);
+    cursor: default;
+    overflow: hidden;
+    z-index: 2;
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+  .ops-gantt-bar:hover {
+    transform: translateY(-50%) scaleY(1.08);
+    filter: brightness(1.06);
+  }
+  .ops-gantt-bar.is-milestone {
+    background: color-mix(in srgb, var(--primary) 20%, var(--card));
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    box-shadow: none;
+  }
+  .ops-gantt-bar-lbl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Modern Look Photo Upload Dropzone (matches WO Branding logo dropzone) */
+  .gb-photo-upload-form {
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gb-photo-dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    background: color-mix(in srgb, var(--muted) 32%, var(--card));
+    transition: border-color 160ms ease, background-color 160ms ease;
+    cursor: pointer;
+  }
+  .gb-photo-dropzone:hover,
+  .gb-photo-dropzone.is-dragging {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  }
+  .gb-photo-drop-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .gb-photo-drop-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .gb-photo-icon-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .gb-photo-drop-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .gb-photo-preview-thumb {
+    width: 54px;
+    height: 70px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--muted);
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  }
+</style>
+
 <div class="bento-page"
      data-sm-page="operations-hub"
      x-data="{
-       activeTab: sessionStorage.getItem('wp_ops_tab') || 'rundown',
+       activeTab: '{{ initial_tab }}' || sessionStorage.getItem('wp_ops_tab') || 'rundown',
        showRundownForm: false,
+       showSessionForm: false,
+       presetSessionId: '',
+       presetSessionLabel: '',
        showAssetForm: false,
        showFabricForm: false,
        q: '',
+       gbOpen: { profile: true, committee: true, makeup: false, attire: false, meals: false, photos: false },
        setTab(t) {
          this.activeTab = t;
          sessionStorage.setItem('wp_ops_tab', t);
          this.showRundownForm = false;
+         this.showSessionForm = false;
          this.showAssetForm = false;
          this.showFabricForm = false;
          this.q = '';
+       },
+       openAddAgenda(sessId, sessTitle) {
+         this.presetSessionId = sessId ? String(sessId) : '';
+         this.presetSessionLabel = sessTitle || '';
+         this.showSessionForm = false;
+         this.showRundownForm = true;
          this.$nextTick(() => {
-           if (window.RangkaiShowcaseCore) {
-             window.RangkaiShowcaseCore.cascade(document.getElementById('ops-hub-card'));
+           const sel = document.getElementById('id_session');
+           if (sel) {
+             sel.value = this.presetSessionId;
+             sel.dispatchEvent(new Event('change', { bubbles: true }));
            }
+           if (window.lucide) lucide.createIcons();
+         });
+       },
+       openAddSession() {
+         this.showRundownForm = false;
+         this.showSessionForm = true;
+         this.$nextTick(() => {
+           if (window.lucide) lucide.createIcons();
          });
        }
      }">
@@ -32,32 +549,45 @@
   <!-- Page Header -->
   <header class="bento-head" id="guide-operations" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
-      <h1 class="bento-title">Rundown &amp; Hari-H</h1>
+      <h1 class="bento-title">Rundown &amp; Buku Panduan</h1>
     </div>
-    <div class="bento-actions">
-      <a x-show="activeTab === 'rundown'"
-         href="{% url 'operations-hub:rundown_print' %}"
+    <div class="bento-actions" style="flex-wrap: wrap;">
+      <a href="{% url 'operations-hub:rundown_print' %}?mode=rundown"
          target="_blank"
          rel="noopener"
          data-slot="button"
          data-variant="outline"
+         data-size="sm"
          hx-boost="false">
         <i data-lucide="printer"></i>
-        <span>Cetak / PDF</span>
+        <span>Cetak Rundown</span>
       </a>
+      <a href="{% url 'operations-hub:rundown_print' %}?mode=guidebook"
+         target="_blank"
+         rel="noopener"
+         data-slot="button"
+         data-variant="outline"
+         data-size="sm"
+         hx-boost="false">
+        <i data-lucide="book-open"></i>
+        <span>Buku Panduan (PDF)</span>
+      </a>
+      {% if not is_crew %}
       <button x-show="activeTab === 'rundown'"
               type="button"
               data-slot="button"
               data-variant="default"
-              @click="showRundownForm = !showRundownForm">
-        <i data-lucide="plus"></i>
-        <span>Tambah Agenda</span>
+              data-size="sm"
+              @click="openAddSession()">
+        <i data-lucide="folder-plus"></i>
+        <span>Tambah Sesi</span>
       </button>
       <button x-show="activeTab === 'assets'"
               x-cloak
               type="button"
               data-slot="button"
               data-variant="default"
+              data-size="sm"
               @click="showAssetForm = !showAssetForm">
         <i data-lucide="plus"></i>
         <span>Tambah Aset</span>
@@ -67,10 +597,12 @@
               type="button"
               data-slot="button"
               data-variant="default"
+              data-size="sm"
               @click="showFabricForm = !showFabricForm">
         <i data-lucide="plus"></i>
         <span>Tambah Penerima</span>
       </button>
+      {% endif %}
     </div>
   </header>
 
@@ -82,11 +614,11 @@
         <circle cx="92" cy="96" r="24" stroke="currentColor" stroke-width="10"/>
       </svg>
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Rundown Hari-H</span>
-        <span class="dw-hero-badge">Jadwal</span>
+        <span class="bento-kpi-label">Rundown Acara</span>
+        <span class="dw-hero-badge tabular-nums">{{ rundown_sessions|length }} Sesi</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ rundown|length }} Sesi</span>
+        <span class="bento-kpi-val tabular-nums">{{ rundown|length }} Agenda</span>
       </div>
       <div class="dw-hero-static-pill tabular-nums">
         <span>{% if rundown_time_span %}Rentang {{ rundown_time_span }}{% else %}Belum ada agenda terjadwal{% endif %}</span>
@@ -94,115 +626,165 @@
       </div>
     </div>
 
-    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="cursor: pointer;" @click="setTab('assets')">
+    <div class="bento-kpi" data-sm-reveal data-sm-stagger="96" style="cursor: pointer;" @click="setTab('guidebook')">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Aset &amp; Perlengkapan</span>
-        <span class="dw-pill-ink tabular-nums">{{ assets_ready_pct }}% siap</span>
+        <span class="bento-kpi-label">Buku Panduan Acara</span>
+        <span class="dw-pill-ink tabular-nums">{{ committee_all|length }} PIC &amp; Vendor</span>
       </div>
       <div class="bento-kpi-num-row">
-        <span class="bento-kpi-val tabular-nums">{{ assets_total }} Item</span>
-        <span class="bento-kpi-sub tabular-nums" style="margin-left:auto;">{{ fabric_entries|length }} kain</span>
+        <span class="bento-kpi-val tabular-nums">{{ total_meal_pax }} Pax</span>
+        <span class="bento-kpi-sub tabular-nums" style="margin-left:auto;">meal crew</span>
       </div>
-      <div class="dw-hatch-track" aria-label="Kesiapan aset {{ assets_ready_pct }} persen">
-        <div class="dw-hatch-fill" data-sm-width="{{ assets_ready_pct|default:0 }}" style="width: {{ assets_ready_pct }}%;"></div>
+      <div class="bento-kpi-sub tabular-nums">
+        {{ makeup_entries|length }} jadwal MUA &middot; {{ attire_photos|length }} foto look &middot; {{ booked_vendors|length }} vendor deal
       </div>
-      <div class="bento-kpi-sub tabular-nums">{{ assets_ready_count }}/{{ assets_total }} dimuat &middot; {{ critical_assets|length }} krusial</div>
     </div>
 
-    <div class="bento-kpi dw-kpi-dark" data-sm-reveal data-sm-stagger="144" style="cursor: pointer;" @click="setTab('rundown')">
+    <div class="bento-kpi dw-kpi-dark" data-sm-reveal data-sm-stagger="144" style="cursor: pointer;" @click="setTab('assets')">
       <div class="bento-kpi-top">
-        <span class="bento-kpi-label">Validasi Jadwal</span>
-        <span class="dw-hero-badge tabular-nums">{% if sanity_warnings %}Perlu Cek{% else %}{{ rundown|length }} sesi{% endif %}</span>
+        <span class="bento-kpi-label">Aset &amp; Validasi</span>
+        <span class="dw-hero-badge tabular-nums">{{ assets_ready_pct }}% siap</span>
       </div>
       <div class="bento-kpi-num-row">
         {% if sanity_warnings %}
         <span class="bento-kpi-val tabular-nums">{{ sanity_warnings|length }} Peringatan</span>
         {% else %}
-        <span class="bento-kpi-val">Terkendali</span>
+        <span class="bento-kpi-val tabular-nums">{{ assets_total }} Aset</span>
         {% endif %}
       </div>
       <div class="dw-hero-static-pill">
         {% if sanity_warnings %}
-        <span>Ada bentrok atau jeda sempit</span>
+        <span>Cek jeda/durasi rundown</span>
         <i data-lucide="alert-triangle" style="width: 13px; height: 13px;"></i>
         {% else %}
-        <span>Tidak ada bentrok jadwal</span>
+        <span>Jadwal aman &middot; {{ critical_assets|length }} aset kritis</span>
         <i data-lucide="shield-check" style="width: 13px; height: 13px;"></i>
         {% endif %}
       </div>
     </div>
   </section>
 
-  <!-- Main 20px Soft Tactile Bento Workspace Card -->
-  <section id="ops-hub-card" class="bento-card is-flush" data-sm-reveal data-sm-stagger="195" data-sm-cascade="tbody tr, .ops-asset-item" data-sm-cascade-delay="175">
+  <!-- Main Bento Workspace Card -->
+  <section id="ops-hub-card" class="bento-card is-flush" data-sm-reveal data-sm-stagger="195">
     <!-- Pillowy Segmented Tab Toolbar + Search -->
     <div class="bento-toolbar">
       <div class="bento-tabs" role="tablist" aria-label="Pilih modul hari-H">
-        <button type="button"
-                role="tab"
-                class="bento-tab"
-                :class="{ 'is-active': activeTab === 'rundown' }"
-                @click="setTab('rundown')">
-          <span>Rundown Hari-H</span>
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': activeTab === 'rundown' }" @click="setTab('rundown')">
+          <span>Rundown Acara</span>
           <span class="bento-card-count">{{ rundown|length }}</span>
         </button>
-        <button type="button"
-                role="tab"
-                class="bento-tab"
-                :class="{ 'is-active': activeTab === 'assets' }"
-                @click="setTab('assets')">
-          <span>Aset &amp; Perlengkapan</span>
-          <span class="bento-card-count">{% with eq_len=equipment_assets|length %}{{ critical_assets|length|add:eq_len }}{% endwith %}</span>
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': activeTab === 'guidebook' }" @click="setTab('guidebook')">
+          <span>Buku Panduan</span>
+          <span class="bento-card-count">{{ committee_all|length }}</span>
         </button>
-        <button type="button"
-                role="tab"
-                class="bento-tab"
-                :class="{ 'is-active': activeTab === 'fabric' }"
-                @click="setTab('fabric')">
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': activeTab === 'assets' }" @click="setTab('assets')">
+          <span>Aset &amp; Logistik</span>
+          <span class="bento-card-count">{{ assets_total }}</span>
+        </button>
+        <button type="button" role="tab" class="bento-tab" :class="{ 'is-active': activeTab === 'fabric' }" @click="setTab('fabric')">
           <span>Kain Seragam</span>
           <span class="bento-card-count">{{ fabric_entries|length }}</span>
         </button>
       </div>
 
-      <div class="cl-search-wrap" style="max-width: 250px;">
+      <div class="cl-search-wrap" style="max-width: 240px;" x-show="activeTab !== 'guidebook'">
         <i data-lucide="search" class="cl-search-icon"></i>
         <input type="search"
                class="cl-search-input"
                x-model="q"
-               :placeholder="activeTab === 'rundown' ? 'Cari agenda atau PIC...' : (activeTab === 'assets' ? 'Cari aset atau PIC...' : 'Cari penerima...')"
+               :placeholder="activeTab === 'rundown' ? 'Cari agenda, vendor, PIC...' : (activeTab === 'assets' ? 'Cari aset atau PIC...' : 'Cari penerima...')"
                aria-label="Cari data operasional">
       </div>
     </div>
 
-    <!-- Collapsible Inline Form Drawers -->
-    <div x-show="showRundownForm && activeTab === 'rundown'" x-transition x-cloak class="arch-drawer">
-      <div class="arch-drawer-head">
-        <h3>Tambah Sesi Rundown</h3>
-        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showRundownForm = false" aria-label="Tutup form rundown">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-      <form method="post" action="{% url 'operations-hub:add_rundown' %}">
-        {% csrf_token %}
-        <div class="form-row">
-          {% for field in rundown_form %}
-          <div class="form-group" style="margin-bottom: 0; {% if field.name == 'notes' %}grid-column: 1 / -1;{% endif %}">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
+    {% if not is_crew %}
+    <!-- Floating Modal: Tambah Sesi Rundown -->
+    <template x-teleport="body">
+      <div x-show="showSessionForm"
+           x-transition.opacity
+           x-cloak
+           class="ops-modal-backdrop"
+           @click.self="showSessionForm = false"
+           @keydown.escape.window="showSessionForm = false">
+        <div class="ops-modal-card" @click.stop>
+          <div class="ops-modal-head">
+            <h3>Buat Sesi Acara Baru</h3>
+            <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showSessionForm = false" aria-label="Tutup">
+              <i data-lucide="x"></i>
+            </button>
           </div>
-          {% endfor %}
+          <form method="post" action="{% url 'operations-hub:add_session' %}">
+            {% csrf_token %}
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+                <label>Judul Sesi *</label>
+                <input type="text" name="title" class="wp-input" placeholder="Misal: Loading H-1 / Akad Nikah / Resepsi" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Keterangan Jam (Opsional)</label>
+                <input type="text" name="time_label" class="wp-input" placeholder="Misal: Pukul 07.00 - 10.00 WIB">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Tanggal Sesi (Opsional)</label>
+                <input type="date" name="session_date" class="wp-input">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Lokasi / Venue Sesi</label>
+                <input type="text" name="venue_name" class="wp-input" placeholder="Misal: Grand Ballroom Hotel">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Info Tamu / Kapasitas</label>
+                <input type="text" name="guest_info" class="wp-input" placeholder="Misal: 300 pax / Intimate 80 pax">
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showSessionForm = false">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Sesi</button>
+            </div>
+          </form>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
-          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="showRundownForm = false">Batal</button>
-          <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Agenda</button>
-        </div>
-      </form>
-    </div>
+      </div>
+    </template>
 
+    <!-- Floating Modal: Tambah Agenda Rundown -->
+    <template x-teleport="body">
+      <div x-show="showRundownForm"
+           x-transition.opacity
+           x-cloak
+           class="ops-modal-backdrop"
+           @click.self="showRundownForm = false"
+           @keydown.escape.window="showRundownForm = false">
+        <div class="ops-modal-card" @click.stop>
+          <div class="ops-modal-head">
+            <h3 x-text="presetSessionLabel ? ('Tambah Agenda di ' + presetSessionLabel) : 'Tambah Agenda Rundown'">Tambah Agenda Rundown</h3>
+            <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showRundownForm = false" aria-label="Tutup">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+          <form method="post" action="{% url 'operations-hub:add_rundown' %}">
+            {% csrf_token %}
+            <div class="form-row">
+              {% for field in rundown_form %}
+              <div class="form-group" style="margin-bottom: 0; {% if field.name == 'activity' or field.name == 'sub_tasks' or field.name == 'notes' %}grid-column: 1 / -1;{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              </div>
+              {% endfor %}
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+              <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="showRundownForm = false">Batal</button>
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Agenda</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    <!-- Drawer: Tambah Aset -->
     <div x-show="showAssetForm && activeTab === 'assets'" x-transition x-cloak class="arch-drawer">
       <div class="arch-drawer-head">
         <h3>Daftarkan Aset atau Perlengkapan</h3>
-        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showAssetForm = false" aria-label="Tutup form aset">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showAssetForm = false">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -223,10 +805,11 @@
       </form>
     </div>
 
+    <!-- Drawer: Tambah Penerima Kain -->
     <div x-show="showFabricForm && activeTab === 'fabric'" x-transition x-cloak class="arch-drawer">
       <div class="arch-drawer-head">
         <h3>Tambah Penerima Kain Seragam</h3>
-        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showFabricForm = false" aria-label="Tutup form seragam">
+        <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" @click="showFabricForm = false">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -246,11 +829,12 @@
         </div>
       </form>
     </div>
+    {% endif %}
 
-    <!-- TAB 1: VERTICAL TIMELINE SCHEDULE (D-DAY RUN SHEET) -->
-    <div x-show="activeTab === 'rundown'" id="guide-rundown" style="padding: 10px 24px 20px;">
+    <!-- TAB 1: MULTI-SESSION RUNDOWN -->
+    <div x-show="activeTab === 'rundown'" id="guide-rundown" class="ops-tab-pad">
       {% if sanity_warnings %}
-      <div style="padding: 12px 16px; margin: 8px 0 12px; border-radius: 12px; background: var(--destructive-soft); display: flex; flex-direction: column; gap: 5px;">
+      <div style="padding: 12px 16px; margin-bottom: 14px; border-radius: 12px; background: var(--destructive-soft); display: flex; flex-direction: column; gap: 5px;">
         {% for warning in sanity_warnings %}
         <div style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--destructive); font-weight: 550;">
           <span>{{ warning.icon|safe }}</span>
@@ -260,102 +844,663 @@
       </div>
       {% endif %}
 
-      {% if rundown %}
-      <div class="arch-timeline">
-        {% for event in rundown %}
-        <div x-data="{ editingEvent: false }"
-             data-search="{{ event.activity|lower }} {{ event.location|default:''|lower }} {{ event.pic|default:''|lower }} {{ event.notes|default:''|lower }}"
-             x-show="!q.trim() || $el.dataset.search.includes(q.trim().toLowerCase())">
-          <div class="arch-tl-item" style="border-radius: 14px; padding: 16px 12px;" x-show="!editingEvent">
-            <div class="arch-tl-time">
-              <span class="arch-tl-clock">{{ event.start_time|time:"H:i" }} – {{ event.end_time|time:"H:i" }}</span>
-              <span class="bento-delta {% if event.duration_minutes < 30 %}is-warn{% else %}is-neutral{% endif %}" style="width: fit-content; margin-top: 2px;">{{ event.duration_minutes }} menit</span>
+      <!-- Grouped Sessions -->
+      {% for block in session_blocks %}
+      <div class="gb-session-card">
+        <div class="gb-session-banner">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <strong style="font-size: 0.96rem; color: var(--foreground);">{{ block.session.title }}</strong>
+              {% if block.session.time_label %}<span data-slot="badge" data-variant="secondary">{{ block.session.time_label }}</span>{% endif %}
+              <span style="font-size: 0.78rem; color: var(--muted-foreground);">{{ block.events|length }} agenda</span>
             </div>
-
-            <div class="arch-tl-rail" aria-hidden="true">
-              <span class="arch-tl-dot"></span>
+            <div style="font-size: 0.78rem; color: var(--muted-foreground); margin-top: 3px; display: flex; gap: 12px; flex-wrap: wrap;">
+              {% if block.session.session_date %}<span><i data-lucide="calendar" style="width:12px;height:12px;"></i> {{ block.session.session_date|date:"l, d M Y" }}</span>{% endif %}
+              {% if block.session.venue_name %}<span><i data-lucide="map-pin" style="width:12px;height:12px;"></i> {{ block.session.venue_name }}</span>{% endif %}
+              {% if block.session.guest_info %}<span><i data-lucide="users" style="width:12px;height:12px;"></i> {{ block.session.guest_info }}</span>{% endif %}
             </div>
-
-            <div class="arch-tl-body">
-              <div class="arch-tl-title">{{ event.activity }}</div>
-              <div class="arch-tl-meta">
-                {% if event.location %}
-                <span>
-                  <i data-lucide="map-pin" style="width: 13px; height: 13px;"></i>
-                  {{ event.location }}
-                </span>
-                {% endif %}
-                {% if event.pic %}
-                <span>
-                  PIC: <strong>{{ event.pic }}</strong>
-                </span>
-                {% endif %}
-              </div>
-              {% if event.notes %}
-              <div class="arch-tl-notes">{{ event.notes }}</div>
-              {% endif %}
-            </div>
-
-            <div class="arch-tl-actions">
-              <button type="button"
-                      data-slot="button"
-                      data-variant="ghost"
-                      data-size="icon-sm"
-                      style="color: var(--muted-foreground);"
-                      @click="editingEvent = true"
-                      title="Edit Agenda"
-                      aria-label="Edit Agenda">
-                <i data-lucide="pencil"></i>
-              </button>
-              <button type="button"
-                      data-slot="button"
-                      data-variant="ghost"
-                      data-size="icon-sm"
-                      class="cl-action-danger"
-                      hx-post="{% url 'operations-hub:delete_rundown' event.pk %}"
-                      hx-confirm="Hapus agenda '{{ event.activity }}'?"
-                      hx-target=".main-content"
-                      hx-select=".main-content"
-                      hx-swap="outerHTML show:none"
-                      title="Hapus Agenda"
-                      aria-label="Hapus Agenda">
+          </div>
+          {% if not is_crew %}
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <form method="post" action="{% url 'operations-hub:delete_session' block.session.pk %}" style="margin: 0;"
+                  data-confirm="Hapus sesi {{ block.session.title }}? Agenda di dalamnya tetap tersimpan di Jadwal Utama."
+                  data-confirm-title="Hapus Sesi Acara?"
+                  data-confirm-ok="Ya, Hapus Sesi"
+                  data-confirm-variant="destructive">
+              {% csrf_token %}
+              <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" title="Hapus Sesi">
                 <i data-lucide="trash-2"></i>
               </button>
-            </div>
-          </div>
-
-          <div x-show="editingEvent" x-cloak class="arch-drawer" style="border-radius: 14px; margin: 6px 0;">
-            <form method="post" action="{% url 'operations-hub:update_rundown' event.pk %}" class="rg-stack" style="display: grid; grid-template-columns: 110px 110px 2fr 1fr 1fr 1.5fr auto; gap: 10px; align-items: center;">
-              {% csrf_token %}
-              <input type="time" name="start_time" class="wp-input" value="{{ event.start_time|time:'H:i' }}" aria-label="Waktu mulai" required>
-              <input type="time" name="end_time" class="wp-input" value="{{ event.end_time|time:'H:i' }}" aria-label="Waktu selesai" required>
-              <input type="text" name="activity" class="wp-input" value="{{ event.activity }}" placeholder="Nama agenda" aria-label="Nama agenda" required>
-              <input type="text" name="location" class="wp-input" value="{{ event.location }}" placeholder="Lokasi" aria-label="Lokasi">
-              <input type="text" name="pic" class="wp-input" value="{{ event.pic }}" placeholder="PIC Teknis" aria-label="PIC Teknis">
-              <input type="text" name="notes" class="wp-input" value="{{ event.notes }}" placeholder="Catatan / cue" aria-label="Catatan">
-              <div style="display: flex; gap: 6px;">
-                <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="editingEvent = false">Batal</button>
-                <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan</button>
-              </div>
             </form>
           </div>
+          {% endif %}
         </div>
-        {% endfor %}
+
+        {% if block.gantt %}
+          {% include "operations/partials/rundown_gantt.html" with gantt=block.gantt %}
+        {% endif %}
+
+        <div style="padding: 8px 16px 14px;">
+          {% if block.events %}
+          <div class="arch-timeline">
+            {% for event in block.events %}
+              {% include "operations/partials/rundown_event_row.html" with event=event %}
+            {% endfor %}
+          </div>
+          {% else %}
+          <div style="padding: 18px; text-align: center; font-size: 0.82rem; color: var(--muted-foreground);">
+            Belum ada agenda di sesi <strong>{{ block.session.title }}</strong>.
+          </div>
+          {% endif %}
+
+          {% if not is_crew %}
+          <button type="button"
+                  class="ops-add-agenda-row"
+                  @click="openAddAgenda('{{ block.session.pk }}', '{{ block.session.title|escapejs }}')">
+            <i data-lucide="plus"></i>
+            <span>Tambah Agenda di {{ block.session.title }}</span>
+          </button>
+          {% endif %}
+        </div>
       </div>
-      {% else %}
+      {% endfor %}
+
+      <!-- Unassigned Events (Jadwal Utama) -->
+      {% if unassigned_events %}
+      <div class="gb-session-card">
+        {% if session_blocks %}
+        <div class="gb-session-banner">
+          <div>
+            <strong style="font-size: 0.94rem;">Jadwal Utama (Umum)</strong>
+            <span style="font-size: 0.78rem; color: var(--muted-foreground); margin-left: 8px;">{{ unassigned_events|length }} agenda</span>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if unassigned_gantt %}
+          {% include "operations/partials/rundown_gantt.html" with gantt=unassigned_gantt %}
+        {% endif %}
+
+        <div style="padding: 8px 16px 14px;">
+          <div class="arch-timeline">
+            {% for event in unassigned_events %}
+              {% include "operations/partials/rundown_event_row.html" with event=event %}
+            {% endfor %}
+          </div>
+
+          {% if not is_crew %}
+          <button type="button"
+                  class="ops-add-agenda-row"
+                  @click="openAddAgenda('', '')">
+            <i data-lucide="plus"></i>
+            <span>Tambah Agenda</span>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if not session_blocks and not unassigned_events %}
       <div class="arch-empty" style="padding: 56px 16px;">
-        <p class="arch-empty-title">Belum ada sesi rundown</p>
-        <p class="arch-empty-desc">Susun urutan acara mulai dari makeup, akad nikah, hingga resepsi beserta lokasi dan PIC-nya.</p>
-        <button type="button" data-slot="button" data-variant="default" data-size="sm" style="margin-top: 8px;" @click="showRundownForm = true">
-          <i data-lucide="plus"></i>
-          <span>Tambah Agenda Pertama</span>
-        </button>
+        <p class="arch-empty-title">Belum ada sesi atau agenda rundown</p>
+        <p class="arch-empty-desc">Buat sesi seperti Loading H-1, Akad Nikah, dan Resepsi lalu isi agenda lengkap dengan rincian tugas, vendor, dan PIC.</p>
+        {% if not is_crew %}
+        <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+          <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="openAddSession()">
+            <i data-lucide="folder-plus"></i> Buat Sesi (Akad / Resepsi)
+          </button>
+          <button type="button" data-slot="button" data-variant="default" data-size="sm" @click="openAddAgenda('', '')">
+            <i data-lucide="plus"></i> Tambah Agenda Pertama
+          </button>
+        </div>
+        {% endif %}
       </div>
       {% endif %}
     </div>
 
-    <!-- TAB 2: ASSET CUSTODIAN HUB -->
-    <div x-show="activeTab === 'assets'" x-cloak id="guide-assets" style="padding: 6px 24px 12px;">
+    <!-- TAB 2: BUKU PANDUAN ACARA PERNIKAHAN -->
+    <div x-show="activeTab === 'guidebook'" x-cloak class="ops-tab-pad">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--muted);">
+        <div style="font-size: 0.83rem; color: var(--foreground);">
+          <strong>Buku Panduan Acara Pernikahan</strong> menggabungkan Profil Mempelai, Panitia &amp; Vendor, Rundown Multi-Sesi, Makeup, Look Busana, Meal Crew, List Foto, dan Lampiran Vendor Booked ke satu dokumen PDF A4 ber-kop WO.
+        </div>
+        <a href="{% url 'operations-hub:rundown_print' %}?mode=guidebook" target="_blank" rel="noopener" data-slot="button" data-variant="default" data-size="sm" hx-boost="false">
+          <i data-lucide="printer"></i> Preview &amp; Export PDF Lengkap
+        </a>
+      </div>
+
+      <!-- Profil Mempelai & Orang Tua -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.profile = !gbOpen.profile">
+          <div class="gb-section-title">
+            <i data-lucide="heart" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Profil Lengkap Mempelai &amp; Orang Tua</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.profile">
+          <form method="post" action="{% url 'operations-hub:save_guide_profile' %}">
+            {% csrf_token %}
+            <input type="hidden" name="section" value="profile">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Lengkap Mempelai Pria (CPP)</label>
+                <input type="text" name="groom_full_name" class="wp-input" value="{{ guide_profile.groom_full_name }}" placeholder="{{ wedding.groom_name|title }}" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Putra Ke- / IG CPP</label>
+                <input type="text" name="groom_child_order" class="wp-input" value="{{ guide_profile.groom_child_order }}" placeholder="Putra Pertama" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Ayah CPP</label>
+                <input type="text" name="groom_father" class="wp-input" value="{{ guide_profile.groom_father }}" placeholder="Bpk. ..." {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Ibu CPP</label>
+                <input type="text" name="groom_mother" class="wp-input" value="{{ guide_profile.groom_mother }}" placeholder="Ibu ..." {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Lengkap Mempelai Wanita (CPW)</label>
+                <input type="text" name="bride_full_name" class="wp-input" value="{{ guide_profile.bride_full_name }}" placeholder="{{ wedding.bride_name|title }}" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Putri Ke-</label>
+                <input type="text" name="bride_child_order" class="wp-input" value="{{ guide_profile.bride_child_order }}" placeholder="Putri Kedua" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Ayah CPW</label>
+                <input type="text" name="bride_father" class="wp-input" value="{{ guide_profile.bride_father }}" placeholder="Bpk. ..." {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Nama Ibu CPW</label>
+                <input type="text" name="bride_mother" class="wp-input" value="{{ guide_profile.bride_mother }}" placeholder="Ibu ..." {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Alamat Keluarga CPP</label>
+                <input type="text" name="groom_address" class="wp-input" value="{{ guide_profile.groom_address }}" placeholder="Alamat singkat" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Alamat Keluarga CPW</label>
+                <input type="text" name="bride_address" class="wp-input" value="{{ guide_profile.bride_address }}" placeholder="Alamat singkat" {% if is_crew %}readonly{% endif %}>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Saudara Kandung CPP</label>
+                <textarea name="groom_siblings" class="wp-input" rows="2" placeholder="Nama saudara kandung CPP"{% if is_crew %} readonly{% endif %}>{{ guide_profile.groom_siblings }}</textarea>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Saudara Kandung CPW</label>
+                <textarea name="bride_siblings" class="wp-input" rows="2" placeholder="Nama saudara kandung CPW"{% if is_crew %} readonly{% endif %}>{{ guide_profile.bride_siblings }}</textarea>
+              </div>
+            </div>
+            {% if not is_crew %}
+            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Profil Acara</button>
+            </div>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+
+      <!-- Susunan Panitia & Kontak Vendor -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.committee = !gbOpen.committee">
+          <div class="gb-section-title">
+            <i data-lucide="users" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Susunan Panitia Keluarga, Petugas Akad &amp; Kontak Vendor</span>
+            <span class="bento-card-count">{{ committee_all|length }}</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.committee">
+          {% if not is_crew %}
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+            <form method="post" action="{% url 'operations-hub:import_booked_vendors' %}" style="margin: 0;">
+              {% csrf_token %}
+              <button type="submit" data-slot="button" data-variant="outline" data-size="sm">
+                <i data-lucide="download"></i> Tarik Otomatis dari Vendor Booked ({{ booked_vendors|length }})
+              </button>
+            </form>
+          </div>
+          {% endif %}
+
+          {% if committee_all %}
+          <div style="overflow-x: auto; margin-bottom: 14px;">
+            <table class="gb-mini-table">
+              <thead>
+                <tr>
+                  <th>Bagian</th>
+                  <th>Jabatan / Divisi</th>
+                  <th>Nama / Vendor</th>
+                  <th>Kontak WA</th>
+                  <th>Catatan</th>
+                  {% if not is_crew %}<th style="text-align:right;">Aksi</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in committee_all %}
+                <tr>
+                  <td><span data-slot="badge" data-variant="{% if c.section == 'vendor' %}emerald{% elif c.section == 'akad' %}default{% else %}secondary{% endif %}">{{ c.get_section_display }}</span></td>
+                  <td style="font-weight: 600;">{{ c.role_title }}</td>
+                  <td>{{ c.person_name }}</td>
+                  <td class="font-mono" style="font-size: 0.78rem;">{{ c.phone|default:"-" }}</td>
+                  <td style="color: var(--muted-foreground);">{{ c.notes|default:"-" }}</td>
+                  {% if not is_crew %}
+                  <td style="text-align: right;">
+                    <form method="post" action="{% url 'operations-hub:delete_committee' c.pk %}" style="margin: 0; display: inline;"
+                          data-confirm="Hapus '{{ c.person_name }}' dari susunan panitia?"
+                          data-confirm-title="Hapus Kontak?"
+                          data-confirm-ok="Ya, Hapus"
+                          data-confirm-variant="destructive">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Hapus kontak"><i data-lucide="trash-2"></i></button>
+                    </form>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+
+          {% if not is_crew %}
+          <form method="post" action="{% url 'operations-hub:add_committee' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; align-items: end; padding-top: 10px; border-top: 1px dashed var(--border);">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Bagian</label>
+              <select name="section" class="wp-input">
+                {% for code, label in committee_section_choices %}
+                <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Jabatan / Divisi *</label>
+              <input type="text" name="role_title" class="wp-input" placeholder="Ketua Panitia / Dekorasi" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Nama / Nama Vendor *</label>
+              <input type="text" name="person_name" class="wp-input" placeholder="Nama lengkap / brand" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>No. HP / WA</label>
+              <input type="text" name="phone" class="wp-input" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Catatan</label>
+              <input type="text" name="notes" class="wp-input" placeholder="PIC / tugas singkat">
+            </div>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="height: 38px;">+ Tambah</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Jadwal Makeup & Busana Keluarga -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.makeup = !gbOpen.makeup">
+          <div class="gb-section-title">
+            <i data-lucide="sparkles" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Jadwal Makeup &amp; Attire Keluarga</span>
+            <span class="bento-card-count">{{ makeup_entries|length }}</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.makeup" x-cloak>
+          {% if makeup_entries %}
+          <div style="overflow-x: auto; margin-bottom: 14px;">
+            <table class="gb-mini-table">
+              <thead>
+                <tr>
+                  <th>Sesi</th>
+                  <th>Jam</th>
+                  <th>Nama / Peran</th>
+                  <th>MUA / Vendor</th>
+                  <th>Hijabdo / Busana</th>
+                  <th>Lokasi</th>
+                  {% if not is_crew %}<th style="text-align:right;">Aksi</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for m in makeup_entries %}
+                <tr>
+                  <td>{{ m.get_session_type_display }}</td>
+                  <td class="font-mono" style="white-space: nowrap;">{{ m.time_label|default:"-" }}</td>
+                  <td style="font-weight: 600;">{{ m.person_name }}</td>
+                  <td>{{ m.mua_name|default:"-" }}</td>
+                  <td>{{ m.style_type|default:"-" }}</td>
+                  <td>{{ m.location|default:"-" }}</td>
+                  {% if not is_crew %}
+                  <td style="text-align: right;">
+                    <form method="post" action="{% url 'operations-hub:delete_makeup' m.pk %}" style="margin: 0; display: inline;"
+                          data-confirm="Hapus jadwal makeup '{{ m.person_name }}'?"
+                          data-confirm-title="Hapus Jadwal Makeup?"
+                          data-confirm-ok="Ya, Hapus"
+                          data-confirm-variant="destructive">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Hapus jadwal makeup"><i data-lucide="trash-2"></i></button>
+                    </form>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+          {% if not is_crew %}
+          <form method="post" action="{% url 'operations-hub:add_makeup' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; align-items: end; padding-top: 10px; border-top: 1px dashed var(--border);">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Sesi</label>
+              <select name="session_type" class="wp-input">
+                {% for code, label in makeup_session_choices %}
+                <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Jam</label>
+              <input type="text" name="time_label" class="wp-input" placeholder="04:00 - 06:30">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Nama / Peran *</label>
+              <input type="text" name="person_name" class="wp-input" placeholder="CPW / Ibu CPW" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>MUA</label>
+              <input type="text" name="mua_name" class="wp-input" placeholder="Nama MUA">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Hijabdo / Busana</label>
+              <input type="text" name="style_type" class="wp-input" placeholder="Kebaya Putih / Hairdo">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Lokasi</label>
+              <input type="text" name="location" class="wp-input" placeholder="Suite 501">
+            </div>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="height: 38px;">+ Tambah</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Referensi Foto Look Busana -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.attire = !gbOpen.attire">
+          <div class="gb-section-title">
+            <i data-lucide="image" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Referensi Foto Look Busana</span>
+            <span class="bento-card-count">{{ attire_photos|length }}</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.attire" x-cloak>
+          {% if attire_photos %}
+          <div class="gb-look-grid">
+            {% for ap in attire_photos %}
+            <div class="gb-look-card">
+              <img src="{{ ap.photo_url }}" alt="{{ ap.title }}" class="gb-look-img" loading="lazy">
+              <div style="padding: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;">
+                <div style="min-width: 0;">
+                  <div style="font-weight: 650; font-size: 0.82rem;">{{ ap.title }}</div>
+                  {% if ap.vendor_name %}<div style="font-size: 0.72rem; color: var(--primary); font-weight: 600;">{{ ap.vendor_name }}</div>{% endif %}
+                </div>
+                {% if not is_crew %}
+                <form method="post" action="{% url 'operations-hub:delete_attire_photo' ap.pk %}" style="margin: 0;"
+                      data-confirm="Hapus foto look busana '{{ ap.title }}'?"
+                      data-confirm-title="Hapus Foto Look?"
+                      data-confirm-ok="Ya, Hapus"
+                      data-confirm-variant="destructive">
+                  {% csrf_token %}
+                  <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Hapus foto look"><i data-lucide="trash-2"></i></button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if not is_crew %}
+          <form method="post"
+                enctype="multipart/form-data"
+                action="{% url 'operations-hub:add_attire_photo' %}"
+                class="gb-photo-upload-form"
+                x-data="{
+                  dragging: false,
+                  previewUrl: '',
+                  fileName: '',
+                  fileSize: '',
+                  applyFile(file) {
+                    if (!file) return;
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.previewUrl = URL.createObjectURL(file);
+                    this.fileName = file.name;
+                    const kb = Math.round(file.size / 1024);
+                    this.fileSize = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+                  },
+                  pickFile(e) {
+                    const f = e.target.files && e.target.files[0];
+                    if (f) this.applyFile(f);
+                  },
+                  dropFile(e) {
+                    this.dragging = false;
+                    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (!f) return;
+                    const dt = new DataTransfer();
+                    dt.items.add(f);
+                    this.$refs.lookInput.files = dt.files;
+                    this.applyFile(f);
+                  },
+                  clearFile() {
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.previewUrl = '';
+                    this.fileName = '';
+                    this.fileSize = '';
+                    this.$refs.lookInput.value = '';
+                  }
+                }">
+            {% csrf_token %}
+            <input type="file"
+                   name="photo_file"
+                   accept="image/png,image/jpeg,image/webp"
+                   x-ref="lookInput"
+                   @change="pickFile($event)"
+                   required
+                   style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
+
+            <div class="gb-photo-dropzone"
+                 :class="{ 'is-dragging': dragging }"
+                 @click="$refs.lookInput.click()"
+                 @dragover.prevent="dragging = true"
+                 @dragleave.prevent="dragging = false"
+                 @drop.prevent="dropFile($event)">
+              <div class="gb-photo-drop-empty" x-show="!previewUrl">
+                <div class="gb-photo-drop-left">
+                  <div class="gb-photo-icon-tile">
+                    <i data-lucide="image-plus" style="width: 20px; height: 20px;"></i>
+                  </div>
+                  <div>
+                    <div style="font-size: 0.86rem; font-weight: 650; color: var(--foreground);">Pilih Foto Referensi Look Busana</div>
+                    <div style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 2px;">Klik area ini atau tarik file PNG / JPG / WebP (rasio 3:4 direkomendasikan)</div>
+                  </div>
+                </div>
+                <span data-slot="button" data-variant="outline" data-size="sm" style="pointer-events: none;">
+                  <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+                  <span>Pilih Foto</span>
+                </span>
+              </div>
+
+              <div class="gb-photo-drop-preview" x-show="previewUrl" x-cloak @click.stop>
+                <div class="gb-photo-drop-left">
+                  <img :src="previewUrl" alt="Preview look busana" class="gb-photo-preview-thumb">
+                  <div>
+                    <div style="font-size: 0.85rem; font-weight: 650; color: var(--foreground);" x-text="fileName"></div>
+                    <div style="font-size: 0.74rem; color: var(--muted-foreground); margin-top: 2px;" x-text="fileSize + ' · Siap diunggah'"></div>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="$refs.lookInput.click()">
+                    <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i>
+                    <span>Ganti Foto</span>
+                  </button>
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" @click="clearFile()" title="Hapus pilihan foto" aria-label="Hapus pilihan foto">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Keterangan Look Busana *</label>
+                <input type="text" name="title" class="wp-input" placeholder="Busana Akad CPW &amp; CPP" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Vendor Busana</label>
+                <input type="text" name="vendor_name" class="wp-input" placeholder="Nama desainer / attire">
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="height: 38px;">
+                  <i data-lucide="upload-cloud" style="width: 14px; height: 14px;"></i>
+                  <span>Upload Look</span>
+                </button>
+              </div>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Konsumsi / Meal Crew Vendor -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.meals = !gbOpen.meals">
+          <div class="gb-section-title">
+            <i data-lucide="utensils" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>Konsumsi / Meal Crew Vendor</span>
+            <span class="bento-card-count tabular-nums">{{ total_meal_pax }} pax</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.meals" x-cloak>
+          {% if meal_totals_by_group %}
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            {% for grp_lbl, grp_pax in meal_totals_by_group %}
+            <span data-slot="badge" data-variant="secondary" class="tabular-nums">{{ grp_lbl }}: {{ grp_pax }} box</span>
+            {% endfor %}
+            <span data-slot="badge" data-variant="emerald" class="tabular-nums">Total: {{ total_meal_pax }} box</span>
+          </div>
+          {% endif %}
+
+          {% if vendor_meals %}
+          <div style="overflow-x: auto; margin-bottom: 14px;">
+            <table class="gb-mini-table">
+              <thead>
+                <tr>
+                  <th>Kelompok Meal</th>
+                  <th>Vendor / Tim</th>
+                  <th>Jumlah Crew (Pax)</th>
+                  <th>Catatan</th>
+                  {% if not is_crew %}<th style="text-align:right;">Aksi</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for meal in vendor_meals %}
+                <tr>
+                  <td>{{ meal.group_label }}</td>
+                  <td style="font-weight: 600;">{{ meal.vendor_name }}</td>
+                  <td class="font-mono tabular-nums" style="font-weight: 700;">{{ meal.crew_count }} pax</td>
+                  <td style="color: var(--muted-foreground);">{{ meal.notes|default:"-" }}</td>
+                  {% if not is_crew %}
+                  <td style="text-align: right;">
+                    <form method="post" action="{% url 'operations-hub:delete_vendor_meal' meal.pk %}" style="margin: 0; display: inline;"
+                          data-confirm="Hapus meal crew '{{ meal.vendor_name }}'?"
+                          data-confirm-title="Hapus Meal Crew?"
+                          data-confirm-ok="Ya, Hapus"
+                          data-confirm-variant="destructive">
+                      {% csrf_token %}
+                      <button type="submit" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger" aria-label="Hapus meal crew"><i data-lucide="trash-2"></i></button>
+                    </form>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+
+          {% if not is_crew %}
+          <form method="post" action="{% url 'operations-hub:add_vendor_meal' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; padding-top: 10px; border-top: 1px dashed var(--border);">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Kelompok Meal</label>
+              <input type="text" name="group_label" class="wp-input" value="Makan Siang" placeholder="Sarapan / Makan Siang / Malam">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Nama Vendor / Tim *</label>
+              <input type="text" name="vendor_name" class="wp-input" placeholder="Tim WO / Dokumentasi / Dekor" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Jumlah Pax *</label>
+              <input type="number" name="crew_count" class="wp-input tabular-nums" value="4" min="1" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Catatan</label>
+              <input type="text" name="notes" class="wp-input" placeholder="No pork / alergi">
+            </div>
+            <button type="submit" data-slot="button" data-variant="default" data-size="sm" style="height: 38px;">+ Tambah</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- List Foto Prioritas (Akad & Resepsi) -->
+      <div class="gb-section">
+        <div class="gb-section-head" @click="gbOpen.photos = !gbOpen.photos">
+          <div class="gb-section-title">
+            <i data-lucide="camera" style="width: 16px; height: 16px; color: var(--primary); flex-shrink: 0;"></i>
+            <span>List Foto Prioritas (Akad &amp; Resepsi)</span>
+          </div>
+          <i data-lucide="chevron-down" style="width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0;"></i>
+        </div>
+        <div class="gb-section-body" x-show="gbOpen.photos" x-cloak>
+          {% if not is_crew %}
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
+            <form method="post" action="{% url 'operations-hub:save_guide_profile' %}" style="margin: 0;">
+              {% csrf_token %}
+              <input type="hidden" name="fill_default_photos" value="1">
+              <button type="submit" data-slot="button" data-variant="outline" data-size="sm">
+                <i data-lucide="sparkles"></i> Isi Template Standar WO
+              </button>
+            </form>
+          </div>
+          {% endif %}
+          <form method="post" action="{% url 'operations-hub:save_guide_profile' %}">
+            {% csrf_token %}
+            <input type="hidden" name="section" value="photos">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Urutan Foto Sesi Akad / Pemberkatan</label>
+                <textarea name="photo_list_akad" class="wp-input" rows="8" placeholder="1. Kedua Mempelai&#10;2. Kedua Orang Tua..."{% if is_crew %} readonly{% endif %}>{{ guide_profile.photo_list_akad }}</textarea>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Urutan Foto Sesi Resepsi</label>
+                <textarea name="photo_list_resepsi" class="wp-input" rows="8" placeholder="1. Kedua Mempelai + Orang Tua&#10;2. Keluarga Inti..."{% if is_crew %} readonly{% endif %}>{{ guide_profile.photo_list_resepsi }}</textarea>
+              </div>
+            </div>
+            {% if not is_crew %}
+            <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan List Foto</button>
+            </div>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ASSET CUSTODIAN HUB -->
+    <div x-show="activeTab === 'assets'" x-cloak id="guide-assets" class="ops-tab-pad" style="padding-top: 8px;">
       <div class="arch-split" style="border-bottom: 0;">
         <div class="arch-pane">
           <div class="arch-section-head">
@@ -401,7 +1546,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: FABRIC YARDAGE CALCULATOR -->
+    <!-- TAB 4: FABRIC YARDAGE CALCULATOR -->
     <div x-show="activeTab === 'fabric'" x-cloak id="guide-attire">
       {% if fabric_entries %}
       <div class="bento-table-wrap">
@@ -434,28 +1579,13 @@
               </td>
               <td style="text-align: right; padding-right: 24px;">
                 <div style="display: inline-flex; gap: 2px;">
-                  <button type="button"
-                          data-slot="button"
-                          data-variant="ghost"
-                          data-size="icon-sm"
-                          style="color: var(--muted-foreground);"
-                          @click="editingFabric = true"
-                          title="Edit Penerima"
-                          aria-label="Edit Penerima">
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" style="color: var(--muted-foreground);" @click="editingFabric = true" title="Edit Penerima">
                     <i data-lucide="pencil"></i>
                   </button>
-                  <button type="button"
-                          data-slot="button"
-                          data-variant="ghost"
-                          data-size="icon-sm"
-                          class="cl-action-danger"
+                  <button type="button" data-slot="button" data-variant="ghost" data-size="icon-sm" class="cl-action-danger"
                           hx-post="{% url 'operations-hub:delete_fabric' entry.pk %}"
                           hx-confirm="Hapus penerima '{{ entry.recipient_name }}'?"
-                          hx-target=".main-content"
-                          hx-select=".main-content"
-                          hx-swap="outerHTML show:none"
-                          title="Hapus Penerima"
-                          aria-label="Hapus Penerima">
+                          hx-target=".main-content" hx-select=".main-content" hx-swap="outerHTML show:none" title="Hapus Penerima">
                     <i data-lucide="trash-2"></i>
                   </button>
                 </div>
@@ -510,10 +1640,12 @@
       <div class="arch-empty" style="padding: 56px 16px;">
         <p class="arch-empty-title">Belum ada penerima seragam</p>
         <p class="arch-empty-desc">Tambahkan daftar keluarga dan bridesmaid agar kebutuhan kain terhitung otomatis.</p>
+        {% if not is_crew %}
         <button type="button" data-slot="button" data-variant="default" data-size="sm" style="margin-top: 8px;" @click="showFabricForm = true">
           <i data-lucide="plus"></i>
           <span>Tambah Penerima Pertama</span>
         </button>
+        {% endif %}
       </div>
       {% endif %}
     </div>

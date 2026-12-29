@@ -75,7 +75,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # =============================================================================
 # Database — PostgreSQL when DATABASE_URL is set, fallback to SQLite
 # =============================================================================
-USE_SQLITE = os.getenv('DJANGO_USE_SQLITE', '').lower() in ('1', 'true', 'yes')
+USE_SQLITE = os.getenv('DJANGO_USE_SQLITE', '').strip().lower() in ('1', 'true', 'yes')
 DATABASE_URL = '' if USE_SQLITE else os.getenv('DATABASE_URL')
 if DATABASE_URL:
     import urllib.parse

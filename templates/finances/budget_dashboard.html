@@ -1,9 +1,19 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Anggaran & Arus Kas — Rangkai{% endblock %}
-{% block breadcrumb %}Anggaran &amp; Kas{% endblock %}
+{% block title %}Anggaran &amp; Pagu | Rangkai{% endblock %}
+{% block breadcrumb %}Anggaran &amp; Pagu{% endblock %}
 
 {% block header_actions %}
+<a href="{% url 'finances:payment_tracker' %}"
+   hx-get="{% url 'finances:payment_tracker' %}"
+   hx-target=".main-content"
+   hx-select=".main-content"
+   hx-swap="outerHTML show:top"
+   hx-push-url="true"
+   data-slot="button" data-variant="outline" data-size="sm">
+  <i data-lucide="list-checks"></i>
+  <span>Tracker Pembayaran</span>
+</a>
 <a href="{% url 'finances:savings_tracker' %}"
    hx-get="{% url 'finances:savings_tracker' %}"
    hx-target=".main-content"
@@ -45,6 +55,50 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+  }
+  /* Clean Non-Amber Brand / Slate Status Pills (Zero Yellow AI-Slop) */
+  .budget-quiet .bento-delta.is-brand {
+    background: color-mix(in srgb, var(--primary) 11%, transparent);
+    color: var(--primary);
+  }
+  .budget-quiet .bento-delta.is-slate {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+  .bg-add-cat-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.4fr 1fr auto;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .bg-item-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 768px) {
+    .sankey-outer-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px !important;
+    }
+    .sankey-mobile-hint {
+      display: flex !important;
+    }
+    .bg-add-cat-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 520px) {
+    .bg-item-metrics-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .bg-item-metrics-grid > :last-child {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
   }
 </style>
 <script>
@@ -394,9 +448,16 @@ window.sankeyStudio = function() {
   <!-- Page Header -->
   <header class="bento-head" id="guide-budget" data-sm-reveal data-sm-stagger="0">
     <div class="bento-head-left">
-      <h1 class="bento-title">Anggaran &amp; Arus Kas</h1>
+      <h1 class="bento-title">Anggaran &amp; Pagu</h1>
     </div>
-    <div class="bento-actions">
+    <div class="bento-actions" style="flex-wrap: wrap;">
+      <a href="{% url 'finances:payment_tracker' %}"
+         data-slot="button"
+         data-variant="outline"
+         title="Lihat tabel Tracker Pembayaran operasional (DP, Sisa & Deadline)">
+        <i data-lucide="list-checks"></i>
+        <span>Tracker Pembayaran</span>
+      </a>
       <button type="button"
               data-slot="button"
               :data-variant="mode === 'cash_breakdown' ? 'secondary' : 'outline'"
@@ -666,7 +727,7 @@ window.sankeyStudio = function() {
               <span class="bg-cat-item-icon"><i data-lucide="sparkles"></i></span>
               <span class="bg-cat-item-name">Belum Dialokasikan</span>
             </span>
-            <span class="bento-delta is-warn">Unused</span>
+            <span class="bento-delta is-brand">Unused</span>
           </span>
           <span class="bg-cat-item-meta">
             <strong>Rp {{ unused_budget_amount|intcomma }}</strong>
@@ -687,13 +748,13 @@ window.sankeyStudio = function() {
                 @click="selectCat({{ cat.pk }})">
           <span class="bg-cat-item-top">
             <span class="bg-cat-item-left">
-              <span class="bg-cat-item-icon">{{ cat.icon|safe }}</span>
+              <span class="bg-cat-item-icon">{{ cat.icon_html|safe }}</span>
               <span class="bg-cat-item-name">{{ cat.name }}</span>
             </span>
             {% if cat.realization_status == 'overbudget' %}
               <span class="bento-delta is-down">Over</span>
             {% elif cat.realization_status == 'near_limit' %}
-              <span class="bento-delta is-warn">{{ cat.cat_used_pct }}%</span>
+              <span class="bento-delta is-brand">{{ cat.cat_used_pct }}%</span>
             {% elif cat.realization_status == 'used' %}
               <span class="bento-delta is-up">{{ cat.cat_used_pct }}%</span>
             {% else %}
@@ -819,7 +880,7 @@ window.sankeyStudio = function() {
              style="padding: 16px 20px; position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; flex: 1;">
         <!-- Mobile scroll hint -->
         <div class="sankey-mobile-hint text-muted" style="display: none; align-items: center; gap: 5px; font-size: 0.75rem; padding: 2px 4px 8px 4px; border-bottom: 1px dashed var(--wp-hairline); margin-bottom: 6px; flex-shrink: 0;">
-          <i data-lucide="chevrons-right" style="width: 14px; height: 14px; color: var(--wp-gold-main);"></i>
+          <i data-lucide="chevrons-right" style="width: 14px; height: 14px; color: var(--primary);"></i>
           <span>Geser horizontal &rarr; untuk melihat seluruh alur anggaran</span>
         </div>
         <div id="sankey-tooltip" class="dw-sankey-tip" role="tooltip" aria-hidden="true"></div>
@@ -889,7 +950,7 @@ window.sankeyStudio = function() {
               <div style="font-size: 0.8rem; color: var(--wp-text-secondary); display: flex; gap: 14px; flex-wrap: wrap;">
                 <span>Target Statis: <strong class="tabular-nums" x-text="formatRp(meta.target_budget)"></strong></span>
                 <span>Total Pagu Kategori: <strong class="tabular-nums" x-text="formatRp(meta.total_cat_planned)"></strong></span>
-                <span x-show="meta.unused_amount > 0" style="color: var(--wp-gold-dark);">Belum Dialokasikan (Unused): <strong class="tabular-nums" x-text="formatRp(meta.unused_amount)"></strong></span>
+                <span x-show="meta.unused_amount > 0" style="color: var(--primary);">Belum Dialokasikan (Unused): <strong class="tabular-nums" x-text="formatRp(meta.unused_amount)"></strong></span>
               </div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" @click="backToCategoryOrDefault()">
@@ -915,9 +976,9 @@ window.sankeyStudio = function() {
         <div class="fade-in" style="background: var(--wp-bg-surface-subtle); padding: 16px 20px;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--wp-gold-main);">Layer 2 &middot; Cabang Sisa Pagu Belum Terpakai</div>
+              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary);">Layer 2 &middot; Cabang Sisa Pagu Belum Terpakai</div>
               <h4 style="margin: 2px 0 4px 0; font-size: 1rem;">
-                Belum Dialokasikan (Unused): <span class="tabular-nums" style="color: var(--wp-gold-dark);" x-text="formatRp(meta.unused_amount)"></span>
+                Belum Dialokasikan (Unused): <span class="tabular-nums" style="color: var(--primary);" x-text="formatRp(meta.unused_amount)"></span>
               </h4>
               <p class="text-secondary" style="font-size: 0.8rem; margin: 0;">
                 Dana ini berasal dari selisih Target Tabungan atau dari kategori yang baru dihapus. Jadikan kategori baru atau salurkan ke kategori yang ada:
@@ -989,14 +1050,13 @@ window.sankeyStudio = function() {
         <div class="fade-in" style="background: var(--wp-bg-surface-subtle); padding: 16px 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--wp-gold-main);">Layer 2 &middot; Tambah Kategori Anggaran</div>
+              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary);">Layer 2 &middot; Tambah Kategori Anggaran</div>
               <h4 style="margin: 2px 0 0 0; font-size: 0.98rem;">Buat Kategori Baru</h4>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" @click="backToCategoryOrDefault()">Batal</button>
           </div>
           <form @submit.prevent="submitForm($event, meta.add_category_url)"
-                class="rg-stack"
-                style="display: grid; grid-template-columns: 2fr 1.4fr 1fr auto; gap: 10px; align-items: flex-end;">
+                class="bg-add-cat-grid">
             {% csrf_token %}
             <input type="hidden" name="icon" value='<i data-lucide="folder"></i>'>
             <div class="form-group" style="margin-bottom: 0;">
@@ -1018,181 +1078,87 @@ window.sankeyStudio = function() {
         </div>
       </template>
 
-      <!-- 4. MODE: ADD ITEM (GLOBAL) -->
+      <!-- 4. MODE: ADD ITEM (Redirected conceptually to Tracker Pembayaran) -->
       <template x-if="mode === 'add_item'">
-        <div class="fade-in" style="background: var(--wp-bg-surface-subtle); padding: 16px 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div class="fade-in" style="background: var(--wp-bg-surface-subtle); padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--wp-gold-main);">Layer 3 &middot; Tambah Rincian Item Pengeluaran</div>
-              <h4 style="margin: 2px 0 0 0; font-size: 0.98rem;">Tambah Item Pengeluaran Baru</h4>
+              <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary);">Dikelola di Tracker Pembayaran</div>
+              <h4 style="margin: 4px 0 4px 0; font-size: 1rem;">Tambah Item Pengeluaran</h4>
+              <p class="text-secondary" style="font-size: 0.82rem; margin: 0;">Penambahan item vendor, nominal deal, DP, dan jadwal jatuh tempo dilakukan di Tracker Pembayaran agar sinkron dengan WO.</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" @click="backToCategoryOrDefault()">Batal</button>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="backToCategoryOrDefault()">Tutup</button>
+              <a href="{% url 'finances:payment_tracker' %}?add=1" data-slot="button" data-variant="default" data-size="sm">
+                <i data-lucide="list-checks"></i>
+                <span>Buka Tracker Pembayaran &rarr;</span>
+              </a>
+            </div>
           </div>
-          <template x-if="meta.categories.length > 0">
-            <form @submit.prevent="submitForm($event, meta.add_item_url)">
-              {% csrf_token %}
-              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px;">
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Pilih Kategori *</label>
-                  <select name="category" class="wp-input" x-model.number="newItemCatPk" required>
-                    <template x-for="c in meta.categories" :key="c.pk">
-                      <option :value="c.pk" x-text="c.name"></option>
-                    </template>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Nama Item *</label>
-                  <input type="text" name="name" class="wp-input" placeholder="Misal: DP Gedung / Catering" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Nama Vendor</label>
-                  <input type="text" name="vendor_name" class="wp-input" placeholder="Opsional">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Biaya Kesepakatan (Rp)</label>
-                  <input type="number" name="actual_cost" class="wp-input tabular-nums" value="0" min="0">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Sudah Dibayar (Rp)</label>
-                  <input type="number" name="paid_amount" class="wp-input tabular-nums" value="0" min="0">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Alokasi Target (Rp)</label>
-                  <input type="number" name="allocated_amount" class="wp-input tabular-nums" value="0" min="0">
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Penanggung Jawab</label>
-                  <select name="payer" class="wp-input">
-                    <option value="joint" selected>Tabungan Bersama</option>
-                    <option value="groom">Pengantin Pria</option>
-                    <option value="bride">Pengantin Wanita</option>
-                    <option value="groom_family">Keluarga Pria</option>
-                    <option value="bride_family">Keluarga Wanita</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Status Pembayaran</label>
-                  <select name="payment_status" class="wp-input">
-                    <option value="unpaid" selected>Belum Dibayar</option>
-                    <option value="dp_paid">DP Dibayar</option>
-                    <option value="partial">Sebagian Dibayar</option>
-                    <option value="settled">Lunas</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label>Jatuh Tempo</label>
-                  <input type="date" name="due_date" class="wp-input">
-                </div>
-              </div>
-              <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;">
-                <button type="submit" class="btn btn-gold btn-sm">Simpan Item Baru</button>
-              </div>
-            </form>
-          </template>
         </div>
       </template>
 
-      <!-- 5. MODE: ITEM QUICK EDITOR (When an Item Node in Layer 3 of Sankey is clicked) -->
+      <!-- 5. MODE: ITEM READ-ONLY SUMMARY (Layer 3 Sankey Mirror -> Links to Tracker Pembayaran) -->
       <template x-if="mode === 'item' && activeItem">
-        <div class="fade-in" style="background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline); padding: 16px 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--wp-hairline);">
+        <div class="fade-in" style="background: var(--wp-bg-surface-subtle); border-bottom: 1px solid var(--wp-hairline); padding: 18px 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
             <div>
               <button type="button"
                       class="btn btn-ghost btn-sm"
-                      style="padding: 2px 6px; margin-left: -6px; font-size: 0.75rem; color: var(--wp-sage-main);"
+                      style="padding: 2px 6px; margin-left: -6px; font-size: 0.75rem; color: var(--primary);"
                       @click="selectCategoryByPk(activeItem.category_pk)">
-                &larr; Tampilkan Seluruh Tabel Kategori: <strong x-text="activeItem.category_name"></strong>
+                &larr; Ringkasan Kategori: <strong x-text="activeItem.category_name"></strong>
               </button>
-              <h4 style="margin: 2px 0 0 0; font-size: 1rem;">
-                Edit Item (Layer 3): <span x-text="activeItem.name"></span>
-              </h4>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+                <h4 style="margin: 0; font-size: 1.02rem; font-weight: 650; color: var(--foreground);" x-text="activeItem.name"></h4>
+                <span class="bento-delta"
+                      :class="activeItem.payment_status === 'settled' ? 'is-up' : 'is-neutral'"
+                      x-text="activeItem.payment_status_display"></span>
+                <span x-show="activeItem.is_private_to_couple"
+                      style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600;">
+                  Privat dari WO
+                </span>
+              </div>
+              <div style="font-size: 0.8rem; color: var(--muted-foreground); margin-top: 4px;">
+                <span x-show="activeItem.vendor_name">Vendor: <strong style="color: var(--foreground);" x-text="activeItem.vendor_name"></strong> &middot; </span>
+                <span>PJ: <strong style="color: var(--foreground);" x-text="activeItem.payer_display"></strong></span>
+                <span> &middot; Jatuh Tempo: <strong style="color: var(--foreground);" x-text="activeItem.due_date_display || '-'"></strong></span>
+              </div>
             </div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <template x-if="activeItem.payment_status !== 'settled'">
-                <button type="button"
-                        class="btn btn-secondary btn-sm"
-                        style="color: var(--wp-sage-main); border-color: var(--wp-sage-border);"
-                        @click="postAction(activeItem.toggle_status_url + '?settle=1', {})">
-                  Lunaskan Penuh
-                </button>
-              </template>
-              <button type="button"
-                      class="btn btn-outline btn-sm"
-                      style="color: var(--wp-terracotta-main); border-color: var(--wp-terracotta-border);"
-                      @click="deleteResource(activeItem.delete_url, 'Hapus item pengeluaran ' + activeItem.name + '?')">
-                Hapus Item
-              </button>
+            <a :href="'{% url 'finances:payment_tracker' %}?item=' + activeItem.pk"
+               data-slot="button" data-variant="default" data-size="sm">
+              <i data-lucide="list-checks"></i>
+              <span>Kelola di Tracker Pembayaran &rarr;</span>
+            </a>
+          </div>
+
+          <div class="bg-item-metrics-grid">
+            <div style="background: var(--card); border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+              <div style="font-size: 0.75rem; color: var(--muted-foreground);">Harga Deal</div>
+              <div class="tabular-nums" style="font-size: 1rem; font-weight: 700; color: var(--foreground); margin-top: 2px;" x-text="formatRp(activeItem.actual_cost)"></div>
+            </div>
+            <div style="background: var(--card); border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+              <div style="font-size: 0.75rem; color: var(--muted-foreground);">Sudah Dibayar</div>
+              <div class="tabular-nums" style="font-size: 1rem; font-weight: 700; color: var(--primary); margin-top: 2px;" x-text="formatRp(activeItem.paid_amount)"></div>
+            </div>
+            <div style="background: var(--card); border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+              <div style="font-size: 0.75rem; color: var(--muted-foreground);">Sisa Tagihan</div>
+              <div class="tabular-nums" style="font-size: 1rem; font-weight: 700; color: var(--foreground); margin-top: 2px;" x-text="formatRp(activeItem.remaining)"></div>
             </div>
           </div>
 
-          <form @submit.prevent="submitForm($event, activeItem.update_url)">
-            {% csrf_token %}
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px;">
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Nama Item *</label>
-                <input type="text" name="name" class="wp-input" x-model="itemForm.name" required>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Kategori</label>
-                <select name="category" class="wp-input" x-model.number="itemForm.category_pk">
-                  <template x-for="c in meta.categories" :key="c.pk">
-                    <option :value="c.pk" x-text="c.name"></option>
-                  </template>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Nama Vendor</label>
-                <input type="text" name="vendor_name" class="wp-input" x-model="itemForm.vendor_name">
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Biaya Kesepakatan (Rp)</label>
-                <input type="number" name="actual_cost" class="wp-input tabular-nums" x-model.number="itemForm.actual_cost" min="0">
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Sudah Dibayar (Rp)</label>
-                <input type="number" name="paid_amount" class="wp-input tabular-nums" x-model.number="itemForm.paid_amount" min="0">
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Alokasi Target (Rp)</label>
-                <input type="number" name="allocated_amount" class="wp-input tabular-nums" x-model.number="itemForm.allocated_amount" min="0">
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Status Pembayaran</label>
-                <select name="payment_status" class="wp-input" x-model="itemForm.payment_status">
-                  <option value="unpaid">Belum Dibayar</option>
-                  <option value="dp_paid">DP Dibayar</option>
-                  <option value="partial">Sebagian Dibayar</option>
-                  <option value="settled">Lunas</option>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Penanggung Jawab</label>
-                <select name="payer" class="wp-input" x-model="itemForm.payer">
-                  <option value="joint">Tabungan Bersama</option>
-                  <option value="groom">Pengantin Pria</option>
-                  <option value="bride">Pengantin Wanita</option>
-                  <option value="groom_family">Keluarga Pria</option>
-                  <option value="bride_family">Keluarga Wanita</option>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom: 0;">
-                <label>Jatuh Tempo</label>
-                <input type="date" name="due_date" class="wp-input" x-model="itemForm.due_date">
-              </div>
-              <div class="form-group" style="grid-column: 1 / -1; margin-bottom: 0;">
-                <label>Catatan</label>
-                <input type="text" name="notes" class="wp-input" x-model="itemForm.notes" placeholder="Catatan opsional">
-              </div>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px;">
-              <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click="selectCategoryByPk(activeItem.category_pk)">Batal</button>
-              <button type="submit" data-slot="button" data-variant="default" data-size="sm">Simpan Perubahan Item</button>
-            </div>
-          </form>
+          <div x-show="activeItem.notes" style="margin-top: 10px; font-size: 0.8rem; color: var(--muted-foreground);">
+            Catatan: <span style="color: var(--foreground);" x-text="activeItem.notes"></span>
+          </div>
+
+          <div style="margin-top: 12px; font-size: 0.78rem; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="info" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+            <span>Data ini otomatis disinkronkan dari Tracker Pembayaran (read-only). Edit nominal, DP, atau status bayar di Tracker Pembayaran agar tidak tumpang tindih dengan WO.</span>
+          </div>
         </div>
       </template>
 
-      <!-- 6. DEFAULT / CATEGORY MODE: FULL-WIDTH CATEGORY HEADER & SPREADSHEET ITEM TABLE -->
+      <!-- 6. DEFAULT / CATEGORY MODE: CATEGORY PAGU HEADER + READ-ONLY ITEMS MIRROR -->
       <section class="cat-detail" x-show="mode === 'category' || mode === 'item'">
         {% for cat in categories %}
         <div x-show="selectedCat === {{ cat.pk }}"
@@ -1210,122 +1176,83 @@ window.sankeyStudio = function() {
               <table class="sheet-table">
                 <thead>
                   <tr>
-                    <th style="padding-left: 20px; min-width: 150px;">Item Pengeluaran</th>
-                    <th style="min-width: 110px;">Vendor</th>
-                    <th class="num" style="min-width: 115px; white-space: nowrap;">Biaya Kesepakatan</th>
-                    <th class="num" style="min-width: 105px; white-space: nowrap;">Dibayar</th>
-                    <th style="min-width: 105px; white-space: nowrap;">Status</th>
-                    <th style="min-width: 105px; white-space: nowrap;">Jatuh Tempo</th>
-                    <th style="min-width: 90px; white-space: nowrap;">PJ</th>
-                    <th style="text-align: right; padding-right: 20px; min-width: 115px; white-space: nowrap;">Aksi</th>
+                    <th style="padding-left: 20px;">Item &amp; Vendor</th>
+                    <th class="num" style="white-space: nowrap;">Harga Deal</th>
+                    <th class="num" style="white-space: nowrap;">Dibayar</th>
+                    <th class="num" style="white-space: nowrap;">Sisa</th>
+                    <th style="white-space: nowrap;">Status</th>
+                    <th style="padding-right: 20px; white-space: nowrap; text-align: right;">Jatuh Tempo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {% for item in cat.items.all %}
-                  {% include "finances/partials/budget_item_row.html" %}
+                  <tr id="budget-item-{{ item.pk }}"
+                      data-item-name="{{ item.name }}"
+                      x-show="!payerFilter || payerFilter === '{{ item.get_payer_display }}'"
+                      style="cursor: pointer;"
+                      @click="selectItemByPk({{ item.pk }}, false)"
+                      title="Klik untuk lihat ringkasan item">
+                    <td style="padding-left: 20px;">
+                      <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <strong style="font-weight: 600; color: var(--foreground);">{{ item.name }}</strong>
+                        {% if item.is_private_to_couple %}
+                        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600;" title="Disembunyikan dari WO Manager">
+                          <i data-lucide="lock" style="width: 11px; height: 11px;"></i> Privat
+                        </span>
+                        {% endif %}
+                      </div>
+                      <div style="font-size: 0.76rem; color: var(--muted-foreground); margin-top: 2px;">
+                        {{ item.vendor_name|default:"Tanpa vendor" }} &middot; PJ: {{ item.get_payer_display }}{% if item.notes %} &middot; {{ item.notes|truncatechars:42 }}{% endif %}
+                      </div>
+                    </td>
+                    <td class="num tabular-nums" style="white-space: nowrap; font-weight: 600;">Rp {{ item.actual_cost|intcomma }}</td>
+                    <td class="num tabular-nums" style="white-space: nowrap; {% if item.paid_amount > 0 %}color: var(--primary); font-weight: 600;{% else %}color: var(--muted-foreground);{% endif %}">
+                      Rp {{ item.paid_amount|intcomma }}
+                    </td>
+                    <td class="num tabular-nums" style="white-space: nowrap; color: {% if item.remaining > 0 %}var(--foreground){% else %}var(--muted-foreground){% endif %};">
+                      Rp {{ item.remaining|intcomma }}
+                    </td>
+                    <td style="white-space: nowrap;">
+                      {% if item.payment_status == 'settled' %}
+                        <span class="bento-delta is-up">Lunas</span>
+                      {% elif item.is_overdue %}
+                        <span class="bento-delta is-down">Lewat Jadwal</span>
+                      {% elif item.payment_status == 'dp_paid' %}
+                        <span class="bento-delta is-neutral">DP Dibayar</span>
+                      {% elif item.payment_status == 'partial' %}
+                        <span class="bento-delta is-neutral">Sebagian</span>
+                      {% else %}
+                        <span class="bento-delta is-neutral">Belum Bayar</span>
+                      {% endif %}
+                    </td>
+                    <td style="padding-right: 20px; text-align: right; white-space: nowrap; font-size: 0.8rem; {% if item.is_overdue %}color: var(--destructive); font-weight: 600;{% else %}color: var(--muted-foreground);{% endif %}">
+                      {% if item.due_date %}{{ item.due_date|date:"d M Y" }}{% else %}-{% endif %}
+                    </td>
+                  </tr>
                   {% endfor %}
                 </tbody>
               </table>
               {% else %}
-              <div style="padding: 16px 20px; color: var(--wp-text-muted); font-size: 0.84rem;">
-                Belum ada item pengeluaran di kategori <strong>{{ cat.name }}</strong>.
+              <div style="padding: 20px; color: var(--muted-foreground); font-size: 0.84rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <span>Belum ada item pengeluaran di kategori <strong>{{ cat.name }}</strong>.</span>
+                <a href="{% url 'finances:payment_tracker' %}?cat={{ cat.pk }}&add=1" data-slot="button" data-variant="outline" data-size="sm">
+                  <i data-lucide="plus"></i>
+                  <span>Tambah Item di Tracker Pembayaran</span>
+                </a>
               </div>
               {% endif %}
 
-              {# ── Inline Add Item ── #}
-              <div x-data="{ showAddForm: false }" style="padding: 10px 20px 14px; background: var(--wp-surface-panel); border-top: 1px dashed var(--wp-hairline);">
-                <button class="btn btn-ghost btn-sm"
-                        @click.stop="showAddForm = !showAddForm; if (showAddForm) {
-                          $nextTick(() => {
-                            const formEl = $el.nextElementSibling;
-                            if (formEl) {
-                              formEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                              formEl.querySelector('input[name=\'name\']')?.focus();
-                            }
-                          });
-                        }"
-                        x-show="!showAddForm"
-                        style="font-size: 0.8rem;">
-                  <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Tambah Item ke {{ cat.name }}
-                </button>
-
-                <div x-show="showAddForm" x-transition x-cloak
-                     style="margin-top: 8px; padding: 14px; border-radius: var(--wp-radius-sm); border: 1px solid var(--wp-hairline); background: var(--wp-bg-surface-subtle);">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                    <span style="font-weight: 600; font-size: 0.8rem; color: var(--wp-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 6px;">
-                      <i data-lucide="plus-circle" style="width:14px;height:14px;"></i>
-                      Tambah Item Baru: {{ cat.name }}
-                    </span>
-                    <button type="button" class="btn btn-ghost btn-sm" @click.stop="showAddForm = false" style="padding: 2px 8px;">
-                      <i data-lucide="x" style="width: 14px; height: 14px;"></i>
-                    </button>
-                  </div>
-
-                  <form hx-post="{% url 'finances:add_item_to_category' cat.pk %}"
-                        hx-target=".main-content"
-                        hx-select=".main-content"
-                        hx-swap="outerHTML show:none">
-                    {% csrf_token %}
-                    <input type="hidden" name="category" value="{{ cat.pk }}">
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px;">
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Nama Item *</label>
-                        <input type="text" name="name" class="wp-input" placeholder="Nama item pengeluaran" required>
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Nama Vendor</label>
-                        <input type="text" name="vendor_name" class="wp-input" placeholder="Nama vendor (opsional)">
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Alokasi Target (Rp)</label>
-                        <input type="number" name="allocated_amount" class="wp-input tabular-nums" value="0" min="0">
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Biaya Kesepakatan (Rp)</label>
-                        <input type="number" name="actual_cost" class="wp-input tabular-nums" value="0" min="0">
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Sudah Dibayar (Rp)</label>
-                        <input type="number" name="paid_amount" class="wp-input tabular-nums" value="0" min="0">
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Penanggung Jawab</label>
-                        <select name="payer" class="wp-input">
-                          <option value="groom">Pengantin Pria</option>
-                          <option value="bride">Pengantin Wanita</option>
-                          <option value="joint" selected>Tabungan Bersama</option>
-                          <option value="groom_family">Keluarga Pria</option>
-                          <option value="bride_family">Keluarga Wanita</option>
-                        </select>
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Status Pembayaran</label>
-                        <select name="payment_status" class="wp-input">
-                          <option value="unpaid" selected>Belum Dibayar</option>
-                          <option value="dp_paid">DP Dibayar</option>
-                          <option value="partial">Sebagian Dibayar</option>
-                          <option value="settled">Lunas</option>
-                        </select>
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label>Jatuh Tempo</label>
-                        <input type="date" name="due_date" class="wp-input">
-                      </div>
-                      <div class="form-group" style="grid-column: 1 / -1; margin-bottom:0;">
-                        <label>Catatan</label>
-                        <textarea name="notes" class="wp-input" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
-                      </div>
-                    </div>
-
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
-                      <button type="button" data-slot="button" data-variant="ghost" data-size="sm" @click.stop="showAddForm = false">Batal</button>
-                      <button type="submit" data-slot="button" data-variant="default" data-size="sm">
-                        <i data-lucide="save"></i> Simpan Item
-                      </button>
-                    </div>
-                  </form>
-                </div>
+              {# ── Footer Link to Single Source of Truth (Tracker Pembayaran) ── #}
+              <div style="padding: 12px 20px; background: var(--wp-bg-surface-subtle); border-top: 1px solid var(--wp-hairline); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <span style="font-size: 0.78rem; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px;">
+                  <i data-lucide="refresh-cw" style="width: 13px; height: 13px; color: var(--primary); flex-shrink: 0;"></i>
+                  <span>Rincian item disinkronkan otomatis dari Tracker Pembayaran (read-only).</span>
+                </span>
+                <a href="{% url 'finances:payment_tracker' %}?cat={{ cat.pk }}"
+                   data-slot="button" data-variant="outline" data-size="sm">
+                  <i data-lucide="list-checks"></i>
+                  <span>Kelola Item {{ cat.name }} di Tracker &rarr;</span>
+                </a>
               </div>
             </div>
           </div>
@@ -1373,7 +1300,7 @@ window.sankeyStudio = function() {
               <td class="num tabular-nums" style="white-space: nowrap;">Rp {{ amounts.actual|intcomma }}</td>
               <td class="num tabular-nums" style="white-space: nowrap;">Rp {{ amounts.paid|intcomma }}</td>
               <td class="num tabular-nums" style="white-space: nowrap;">
-                <span class="bento-delta {% if amounts.actual > amounts.paid %}is-warn{% else %}is-up{% endif %}">
+                <span class="bento-delta {% if amounts.actual > amounts.paid %}is-brand{% else %}is-up{% endif %}">
                   Rp {{ amounts.remaining|intcomma }}
                 </span>
               </td>
@@ -1404,9 +1331,11 @@ window.sankeyStudio = function() {
       </div>
       <div class="bento-capsule-chart">
         {% for item in cash_out_data %}
-        <div class="bento-capsule-col" :class="{ 'is-peak': {{ item.amount }} >= maxVal && {{ item.amount }} > 0 }">
+        <div class="bento-capsule-col"
+             :class="{ 'is-peak': {{ item.amount }} >= maxVal && {{ item.amount }} > 0 }"
+             title="{{ item.label }}: Rp{{ item.amount|intcomma }}">
           <div class="bento-capsule-track">
-            <span class="bento-capsule-val">Rp {{ item.amount|intcomma }}</span>
+            <span class="bento-capsule-val">{{ item.short_amount }}</span>
             <div class="bento-capsule-bar" :style="{ height: getBarHeight({{ item.amount }}) + '%' }"></div>
           </div>
           <span class="bento-capsule-lbl">{{ item.label }}</span>
@@ -1427,7 +1356,7 @@ window.sankeyStudio = function() {
         this.maxVal = Math.max(...amounts, 1);
       },
       getBarHeight(amount) {
-        return Math.max((amount / this.maxVal) * 100, 2);
+        return Math.max(Math.round((amount / this.maxVal) * 76), 10);
       }
     }
   }
