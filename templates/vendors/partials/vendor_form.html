@@ -205,11 +205,11 @@
           {% endif %}
         </div>
 
-        <!-- Foto Pricelist / Brosur Vendor (Maks. 5 Gambar) -->
+        <!-- Foto Pricelist & Detail Vendor (Maks. 5 Gambar) -->
         <div class="vs-field">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
             <label class="vs-label" style="margin:0;">
-              Foto Pricelist / Brosur <span style="font-weight:400;color:var(--muted-foreground);">(maks. 5 gambar)</span>
+              Foto Pricelist &amp; Detail <span style="font-weight:400;color:var(--muted-foreground);">(maks. 5 gambar)</span>
             </label>
             <span style="font-size:0.78rem;color:var(--muted-foreground);" class="tabular-nums" x-text="remainingPricelistSlots + ' slot tersisa'"></span>
           </div>
@@ -249,7 +249,7 @@
                     :disabled="remainingPricelistSlots <= 0"
                     @click="$refs.pricelistInput.click()">
               <i data-lucide="images"></i>
-              <span x-text="pricelistPreviews.length ? ('Pilih Ulang (' + pricelistPreviews.length + ' file baru)') : 'Upload Gambar Pricelist (Maks. 5)'"></span>
+              <span x-text="pricelistPreviews.length ? ('Pilih Ulang (' + pricelistPreviews.length + ' file baru)') : 'Upload Pricelist & Detail (Maks. 5)'"></span>
             </button>
             <div style="font-size:0.78rem;color:var(--muted-foreground);margin-top:6px;">
               Bisa pilih beberapa gambar sekaligus. Pengantin bisa klik gambar untuk zoom &amp; slide penuh.
@@ -391,7 +391,7 @@
 
         <div class="vs-field">
           <label class="vs-label" for="{{ form.offer_link.id_for_label }}{% if is_edit %}_edit{% endif %}">
-            Link Proposal / Pricelist
+            Link Proposal / Pricelist &amp; Detail
           </label>
           <div class="vs-input-group{% if form.offer_link.errors %} is-invalid{% endif %}">
             <span class="vs-input-icon" aria-hidden="true">

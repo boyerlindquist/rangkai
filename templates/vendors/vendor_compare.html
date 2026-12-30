@@ -166,7 +166,7 @@
 
 <style>
   .vc-pl-strip {
-    margin-top: 8px;
+    margin-top: auto;
     padding-top: 8px;
     border-top: 1px dashed var(--border);
   }
@@ -597,19 +597,19 @@
   }
   .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
   .vc-a-status-badge.status-warning {
-    background: color-mix(in srgb, var(--primary) 26%, #1e293b) !important;
+    background: #6b7280 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.28) !important;
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.22) !important;
   }
   .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
   .vc-a-status-badge.status-danger {
-    background: #be123c !important;
+    background: #dc2626 !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px -2px rgba(190, 18, 60, 0.36) !important;
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.36) !important;
   }
   [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-warning,
   [data-theme="dark"] .vc-a-status-badge.status-warning {
-    background: color-mix(in srgb, var(--primary) 30%, #334155) !important;
+    background: #52525b !important;
     color: #ffffff !important;
   }
   [data-theme="dark"] .vc-a-status-wrap .wp-dropdown-trigger.wp-dropdown-pill.status-danger,
@@ -622,14 +622,15 @@
     opacity: 0.9;
   }
 
-  /* Middle Info Block (~25% of card) */
+  /* Middle Info Block — Uniform Height Across Cards With/Without Pricelist & Detail */
   .vc-a-info {
-    padding: 8px 15px 11px;
+    padding: 8px 15px 12px;
     display: flex;
     flex-direction: column;
     gap: 5px;
     flex: 1;
     min-width: 0;
+    min-height: 212px;
   }
   .vc-a-title {
     margin: 0;
@@ -671,13 +672,23 @@
   }
   .vc-a-note {
     margin: 2px 0 0;
-    font-size: 0.76rem;
-    line-height: 1.38;
+    font-size: 0.77rem;
+    line-height: 1.45;
     color: var(--muted-foreground);
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-height: 17px;
+    word-break: break-word;
+    white-space: normal;
+  }
+  .vc-a-note.has-pricelist {
+    -webkit-line-clamp: 2;
+    max-height: calc(1.45em * 2);
+  }
+  .vc-a-note.is-expanded {
+    -webkit-line-clamp: 6;
+    max-height: calc(1.45em * 6);
   }
   .vc-a-muted-dash {
     opacity: 0.42;
@@ -2354,7 +2365,7 @@
          zoomed: false,
          touchStartX: 0,
          openWith(detail) {
-           this.vendorName = detail.vendorName || 'Pricelist Vendor';
+           this.vendorName = detail.vendorName || 'Pricelist & Detail Vendor';
            this.images = detail.images || [];
            this.idx = Math.min(Math.max(0, Number(detail.index) || 0), Math.max(0, this.images.length - 1));
            this.zoomed = false;
@@ -2380,7 +2391,7 @@
        x-cloak
        role="dialog"
        aria-modal="true"
-       aria-label="Preview Pricelist Vendor">
+       aria-label="Preview Pricelist &amp; Detail Vendor">
     <div class="pl-lb-top">
       <div style="min-width:0;">
         <div style="font-weight:700;font-size:0.96rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" x-text="vendorName"></div>

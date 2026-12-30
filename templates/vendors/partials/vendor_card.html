@@ -117,7 +117,7 @@
       {% endif %}
     </div>
 
-    <p class="vc-a-note" {% if vendor.notes %}title="{{ vendor.notes }}"{% endif %}>
+    <p class="vc-a-note {% if vendor.pricelist_images.all %}has-pricelist{% else %}is-expanded{% endif %}" {% if vendor.notes %}title="{{ vendor.notes }}"{% endif %}>
       {% if vendor.notes %}
       {{ vendor.notes }}
       {% else %}
@@ -130,7 +130,7 @@
          data-vendor-name="{{ vendor.name }}"
          data-pl-urls='[{% for pl in vendor.pricelist_images.all %}"{{ pl.image_url|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]'>
       <div class="vc-pl-head">
-        <span class="vc-pl-label"><i data-lucide="file-image" style="width:12px;height:12px;"></i> Pricelist ({{ vendor.pricelist_images.all|length }})</span>
+        <span class="vc-pl-label"><i data-lucide="file-image" style="width:12px;height:12px;"></i> Pricelist &amp; Detail ({{ vendor.pricelist_images.all|length }})</span>
         <span class="vc-pl-hint">Klik untuk zoom</span>
       </div>
       <div class="vc-pl-thumbs">
@@ -138,8 +138,8 @@
         <button type="button"
                 class="vc-pl-thumb"
                 @click="const box = $el.closest('.vc-pl-strip'); $dispatch('open-pricelist-lightbox', { vendorName: box.dataset.vendorName, images: JSON.parse(box.dataset.plUrls), index: {{ forloop.counter0 }} })"
-                title="Lihat pricelist halaman {{ forloop.counter }}">
-          <img src="{{ pl.image_url }}" alt="Pricelist {{ vendor.name }} {{ forloop.counter }}" loading="lazy">
+                title="Lihat pricelist &amp; detail halaman {{ forloop.counter }}">
+          <img src="{{ pl.image_url }}" alt="Pricelist &amp; Detail {{ vendor.name }} {{ forloop.counter }}" loading="lazy">
         </button>
         {% endfor %}
       </div>
