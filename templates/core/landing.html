@@ -3896,22 +3896,22 @@
           <div class="lp-cflow-stage" @touchstart.passive="onShotTouchStart($event)" @touchend.passive="onShotTouchEnd($event)">
             <div class="lp-cflow-card" :class="slideClass(0)" data-sm-fitur-manual @click="shotIdx = 0">
               <div class="lp-cflow-inner">
-                <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=6" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
-                <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=6" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
+                <img class="lp-shot-light" src="{% static 'img/preview/ringkasan.png' %}?v=8" alt="Tampilan Dashboard Ringkasan Persiapan Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/ringkasan-dark.png' %}?v=8" alt="Tampilan Dashboard Ringkasan Persiapan Mode Gelap Rangkai.click" loading="lazy" />
                 <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[0]"></span></div>
               </div>
             </div>
             <div class="lp-cflow-card" :class="slideClass(1)" data-sm-fitur-manual @click="shotIdx = 1">
               <div class="lp-cflow-inner">
-                <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=4" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
-                <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=4" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
+                <img class="lp-shot-light" src="{% static 'img/preview/direktori.png' %}?v=8" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/direktori-dark.png' %}?v=8" alt="Tampilan Data {{ dir_showcase.total_vendors_display }}+ Vendor &amp; Peta Interaktif Mode Gelap Rangkai.click" loading="lazy" />
                 <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[1]"></span></div>
               </div>
             </div>
             <div class="lp-cflow-card" :class="slideClass(2)" data-sm-fitur-manual @click="shotIdx = 2">
               <div class="lp-cflow-inner">
-                <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=6" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
-                <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=6" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
+                <img class="lp-shot-light" src="{% static 'img/preview/anggaran.png' %}?v=8" alt="Tampilan Anggaran &amp; Diagram Sankey Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/anggaran-dark.png' %}?v=8" alt="Tampilan Anggaran &amp; Diagram Sankey Mode Gelap Rangkai.click" loading="lazy" />
                 <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[2]"></span></div>
               </div>
             </div>
@@ -3938,8 +3938,8 @@
             </div>
             <div class="lp-cflow-card" :class="slideClass(6)" data-sm-fitur-manual @click="shotIdx = 6">
               <div class="lp-cflow-inner">
-                <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=7" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
-                <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=7" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
+                <img class="lp-shot-light" src="{% static 'img/preview/vendor.png' %}?v=8" alt="Tampilan Evaluasi Vendor Rangkai.click" loading="lazy" />
+                <img class="lp-shot-dark" src="{% static 'img/preview/vendor-dark.png' %}?v=8" alt="Tampilan Evaluasi Vendor Mode Gelap Rangkai.click" loading="lazy" />
                 <div class="sm-cflow-callout" aria-hidden="true"><span x-text="shotCallouts[6]"></span></div>
               </div>
             </div>
@@ -4344,8 +4344,8 @@
           <h3>Pasangan Calon Pengantin</h3>
           <p>Kendali penuh atas seluruh rencana, anggaran, dan tabungan pribadi berdua dengan pasangan.</p>
           <ul class="lp-checklist">
-            <li><i data-lucide="check"></i><span>Akses penuh ke Anggaran &amp; Kas, Sankey, dan Tabungan Bersama yang terkunci privat.</span></li>
-            <li><i data-lucide="check"></i><span>Kendali izin privasi: putuskan sendiri apakah WO boleh membuka Anggaran &amp; Kas.</span></li>
+            <li><i data-lucide="check"></i><span>Akses penuh ke Anggaran &amp; Pagu (Sankey) dan Tabungan Bersama yang terkunci permanen privat.</span></li>
+            <li><i data-lucide="check"></i><span>Kendali izin privasi: atur akses WO ke Tracker Pembayaran dan tandai item tertentu sebagai Privat.</span></li>
             <li><i data-lucide="check"></i><span>Undang pasangan (Co-Owner) dan Crew lapangan tanpa biaya tambahan.</span></li>
           </ul>
         </div>
@@ -4355,9 +4355,9 @@
           <h3>Wedding Organizer</h3>
           <p>Kelola banyak project pernikahan klien dari satu Portal WO berlogo brand-mu sendiri sambil menjaga privasi tiap pasangan.</p>
           <ul class="lp-checklist">
-            <li><i data-lucide="check"></i><span><strong>Whitelabel Portal Klien:</strong> tampilkan logo, nama WO, 12 pilihan warna tema, dan cetak PDF Rundown berlogo WO-mu.</span></li>
-            <li><i data-lucide="check"></i><span>Portal WO Dashboard + Workspace Switcher untuk berpindah antar klien dalam 1 klik.</span></li>
-            <li><i data-lucide="check"></i><span>Buat project baru, arsipkan yang selesai, dan bagikan link atau kode undangan khusus pengantin &amp; crew.</span></li>
+            <li><i data-lucide="check"></i><span><strong>Whitelabel Portal &amp; Invoice WO:</strong> tampilkan logo, 12 warna tema, terbitkan <strong>Invoice Klien PDF</strong>, dan cetak <strong>Buku Panduan + Gantt Chart</strong> ber-kop WO-mu.</span></li>
+            <li><i data-lucide="check"></i><span>Portal WO Dashboard (Proyek Klien &amp; Semua Invoice) + pindah antar klien dalam 1 klik.</span></li>
+            <li><i data-lucide="check"></i><span>Upload foto <strong>Pricelist &amp; Detail</strong> vendor, arsipkan project selesai, dan bagikan kode undangan khusus pengantin &amp; crew.</span></li>
           </ul>
         </div>
 
@@ -4398,11 +4398,12 @@
           </div>
           <div class="lp-wl-tabs" role="tablist" aria-label="Pilih pratinjau whitelabel WO">
             <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'dashboard' }" @click="wlTab = 'dashboard'">Workspace Klien</button>
-            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'portal' }" @click="wlTab = 'portal'">Pengaturan Branding</button>
-            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'invite' }" @click="wlTab = 'invite'">Undangan Pengantin</button>
-            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'rundown' }" @click="wlTab = 'rundown'">PDF Rundown</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'portal' }" @click="wlTab = 'portal'">Portal WO</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'invoice' }" @click="wlTab = 'invoice'">Invoice PDF</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'rundown' }" @click="wlTab = 'rundown'">Rundown &amp; Gantt</button>
+            <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'invite' }" @click="wlTab = 'invite'">Undangan</button>
             <button type="button" role="tab" class="lp-wl-tab" :class="{ 'is-active': wlTab === 'video' }" @click="wlTab = 'video'">
-              <i data-lucide="play-circle" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"></i>Video Demo (3 Menit)
+              <i data-lucide="play-circle" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"></i>Video Demo
             </button>
           </div>
         </div>
@@ -4410,30 +4411,34 @@
         <div class="lp-wl-stage">
           <div class="lp-wl-browser">
             <div class="lp-wl-browser-bar">
-              <span class="lp-wl-url-pill" x-text="wlTab === 'dashboard' ? 'rangkai.click/dashboard/' : (wlTab === 'portal' ? 'rangkai.click/wo/' : (wlTab === 'invite' ? 'rangkai.click/join/?code=...' : (wlTab === 'rundown' ? 'rangkai.click/operations/rundown/print/' : 'youtu.be/JWFkEkHKxRI · 03:10 HD')))">rangkai.click/dashboard/</span>
+              <span class="lp-wl-url-pill" x-text="wlTab === 'dashboard' ? 'rangkai.click/dashboard/' : (wlTab === 'portal' ? 'rangkai.click/wo/' : (wlTab === 'invoice' ? 'rangkai.click/budgets/invoices/print/' : (wlTab === 'invite' ? 'rangkai.click/join/?code=...' : (wlTab === 'rundown' ? 'rangkai.click/operations/rundown/print/' : 'youtu.be/JWFkEkHKxRI · 03:10 HD'))))">rangkai.click/dashboard/</span>
               <span class="lp-wl-theme-chip">
-                <span class="lp-wl-swatch" aria-hidden="true"></span>
-                <span>Simulasi Brand: Seruni Wedding Organizer · Tema Dusty Rose</span>
+                <span class="lp-wl-swatch" style="background: var(--primary);" aria-hidden="true"></span>
+                <span>Simulasi Brand: Seruni Wedding Organizer · Whitelabel WO</span>
               </span>
             </div>
 
             <div x-show="wlTab === 'dashboard'">
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=4" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer tema Dusty Rose" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=4" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer mode gelap" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-dashboard.png' %}?v=5" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-dashboard-dark.png' %}?v=5" alt="Contoh tampilan Workspace Klien Whitelabel Seruni Wedding Organizer mode gelap" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'portal'" x-cloak>
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=4" alt="Pengaturan Branding WO dengan 12 pilihan warna tema dan upload logo di Portal WO" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=4" alt="Pengaturan Branding WO mode gelap di Portal WO" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-portal.png' %}?v=5" alt="Portal WO Multi-Project dan Semua Invoice di Rangkai" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-portal-dark.png' %}?v=5" alt="Portal WO mode gelap di Rangkai" loading="lazy" />
+            </div>
+
+            <div x-show="wlTab === 'invoice'" x-cloak>
+              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-invoice.png' %}?v=5" alt="Contoh cetak Invoice Klien Resmi PDF ber-kop Seruni Wedding Organizer" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'invite'" x-cloak>
-              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=4" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer" loading="lazy" />
-              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=4" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer mode gelap" loading="lazy" />
+              <img class="lp-wl-img lp-shot-light" src="{% static 'img/preview/wo-whitelabel-invite.png' %}?v=5" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img lp-shot-dark" src="{% static 'img/preview/wo-whitelabel-invite-dark.png' %}?v=5" alt="Halaman undangan pengantin berlogo Seruni Wedding Organizer mode gelap" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'rundown'" x-cloak>
-              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=4" alt="Dokumen cetak PDF Rundown Hari-H berlogo Seruni Wedding Organizer" loading="lazy" />
+              <img class="lp-wl-img" src="{% static 'img/preview/wo-whitelabel-rundown.png' %}?v=5" alt="Dokumen cetak PDF Rundown Hari-H dengan Grafik Gantt berlogo Seruni Wedding Organizer" loading="lazy" />
             </div>
 
             <div x-show="wlTab === 'video'" x-cloak class="lp-wl-video-box">
@@ -4461,10 +4466,11 @@
 
           <div class="lp-wl-foot">
             <div class="lp-wl-caption">
-              <span x-show="wlTab === 'dashboard'"><strong>Workspace Klien Berlogo WO:</strong> Pengantin dan crew melihat logo, nama, dan warna aksen WO-mu di sidebar serta seluruh antarmuka, sementara Anggaran &amp; Tabungan pribadi tetap terkunci aman.</span>
-              <span x-show="wlTab === 'portal'" x-cloak><strong>Atur Branding dalam 1 Menit:</strong> Upload logo PNG/JPG, pilih dari 12 palet warna tema elegan (Light &amp; Dark mode), dan lihat pratinjau langsung sebelum disimpan.</span>
+              <span x-show="wlTab === 'dashboard'"><strong>Workspace Klien Berlogo WO:</strong> Pengantin dan crew melihat logo, nama, dan warna aksen WO-mu di sidebar serta seluruh antarmuka, sementara Anggaran &amp; Pagu serta Tabungan pribadi tetap terkunci aman.</span>
+              <span x-show="wlTab === 'portal'" x-cloak><strong>Portal WO + Rekap Semua Invoice:</strong> Pantau semua klien aktif, sisa kredit, piutang seluruh project, dan atur logo + rekening + TTD WO dari satu tempat.</span>
+              <span x-show="wlTab === 'invoice'" x-cloak><strong>Invoice Klien Resmi Ber-kop WO:</strong> Susun item paket lengkap sub-poin (1.1, 1.1.1), multi-termin DP, tanda tangan 2 pihak, dan Preview PDF langsung siap kirim ke pengantin.</span>
               <span x-show="wlTab === 'invite'" x-cloak><strong>Kesan Pertama Eksklusif untuk Klien:</strong> Saat calon pengantin membuka link atau kode undanganmu, mereka langsung disambut portal persiapan nikah berlogo WO-mu dan bergabung gratis.</span>
-              <span x-show="wlTab === 'rundown'" x-cloak><strong>Cetak / Simpan PDF Rundown Siap Kirim:</strong> Dokumen A4 rapi berisi jadwal acara, lokasi, PIC teknis, dan daftar aset kritis lengkap dengan kop logo &amp; kontak WO-mu.</span>
+              <span x-show="wlTab === 'rundown'" x-cloak><strong>PDF Rundown, Grafik Gantt &amp; Buku Panduan:</strong> Dokumen A4 rapi berisi grafik timeline per sesi, susunan acara, PIC teknis, dan aset kritis lengkap dengan kop logo &amp; kontak WO-mu.</span>
               <span x-show="wlTab === 'video'" x-cloak><strong>Demo Portal WO (Langsung dari Setup Branding):</strong> Lihat pengaturan whitelabel 12 warna, kontrol privasi 3 peran (WO, Pengantin, Crew), seluruh fitur inti, hingga cetak PDF Rundown berlogo WO. Pembelian di web langsung aktif otomatis via QRIS.</span>
             </div>
             <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -4482,20 +4488,20 @@
 
           <div class="lp-wl-highlights">
             <div class="lp-wl-hl">
-              <h4 class="lp-wl-hl-title"><i data-lucide="image"></i> Logo &amp; Identitas WO</h4>
-              <p>Tampil otomatis di sidebar workspace klien, breadcrumb, halaman gabung, dan dokumen cetak.</p>
+              <h4 class="lp-wl-hl-title"><i data-lucide="file-text"></i> Invoice Klien PDF</h4>
+              <p>Generator invoice ber-kop WO lengkap sub-poin layanan, termin DP, TTD digital, dan rekap piutang.</p>
             </div>
             <div class="lp-wl-hl">
-              <h4 class="lp-wl-hl-title"><i data-lucide="palette"></i> 12 Pilihan Warna Tema</h4>
-              <p>Dari Dusty Rose, Midnight Navy, Wine Burgundy, hingga Champagne Gold yang rapi di Light &amp; Dark mode.</p>
+              <h4 class="lp-wl-hl-title"><i data-lucide="palette"></i> Logo &amp; 12 Warna Tema</h4>
+              <p>Identitas WO tampil di workspace klien, halaman gabung, invoice, dan Buku Panduan (Light &amp; Dark).</p>
             </div>
             <div class="lp-wl-hl">
-              <h4 class="lp-wl-hl-title"><i data-lucide="printer"></i> PDF Rundown Berlogo</h4>
-              <p>Cetak atau simpan PDF jadwal hari-H &amp; aset kritis langsung dengan kop logo dan kontak WO.</p>
+              <h4 class="lp-wl-hl-title"><i data-lucide="gantt-chart"></i> Buku Panduan &amp; Gantt</h4>
+              <p>Cetak Rundown multi-sesi lengkap grafik timeline/Gantt, jadwal MUA, foto look, dan aset kritis.</p>
             </div>
             <div class="lp-wl-hl">
-              <h4 class="lp-wl-hl-title"><i data-lucide="link-2"></i> Undang Pakai Link &amp; Kode</h4>
-              <p>Bagikan link atau kode undangan 8 karakter agar pengantin dan crew bisa langsung bergabung gratis.</p>
+              <h4 class="lp-wl-hl-title"><i data-lucide="images"></i> Pricelist &amp; Detail Vendor</h4>
+              <p>Upload hingga 5 brosur pricelist per kandidat vendor (zoom slide) plus range harga &amp; skor berbobot.</p>
             </div>
           </div>
         </div>
@@ -4599,7 +4605,7 @@
           <ul class="lp-checklist">
             <li><i data-lucide="check"></i><span><strong>10 Kredit Project Pernikahan:</strong> 1 kredit = 1 acara aktif sampai hari-H, <strong>kredit tidak hangus</strong> &amp; tanpa biaya bulanan</span></li>
             <li><i data-lucide="check"></i><span><strong>Akses penuh Data {{ dir_showcase.total_vendors_display }}+ Vendor ({{ dir_showcase.city_count }} kota)</strong> lengkap peta interaktif &amp; kontak WA 1-klik untuk riset klien lintas kota</span></li>
-            <li><i data-lucide="check"></i><span><strong>Whitelabel Branding WO:</strong> pasang logo, nama, kontak, <strong>12 warna tema</strong>, &amp; cetak <strong>PDF Rundown</strong> berlogo WO-mu</span></li>
+            <li><i data-lucide="check"></i><span><strong>Whitelabel Branding WO:</strong> pasang logo, rekening, TTD digital, <strong>12 warna tema</strong>, plus cetak <strong>Invoice Klien PDF</strong> &amp; <strong>Buku Panduan + Gantt</strong> ber-kop WO-mu</span></li>
             <li><i data-lucide="check"></i><span><strong>Top-Up Kredit Khusus WO Aktif:</strong> tambah +1 / +5 / +10 project kapan saja mulai <strong>Rp 29.900/project</strong> <em>(harga promo Early Bird)</em></span></li>
             <li><i data-lucide="check"></i><span>Generate <strong>link undangan khusus Pengantin</strong> berlogo WO (data Tabungan klien tetap 100% privat)</span></li>
             <li><i data-lucide="check"></i><span><strong>Portal WO Dashboard</strong>, arsip portofolio klien, &amp; kelola <strong>Crew Operasional</strong> lintas project</span></li>
@@ -4658,7 +4664,7 @@
             <i data-lucide="chevron-down"></i>
           </button>
           <div id="faq-panel-2" class="lp-faq-ans" x-show="openFaq === 2" x-cloak>
-            Tidak. Modul Tabungan Bersama terkunci permanen hanya untuk Owner &amp; Co-Owner (pasangan). Untuk modul Anggaran &amp; Kas, akses WO secara default juga terkunci dan hanya bisa dibuka jika pasangan mengaktifkannya di menu Pengaturan. Crew operasional tidak pernah memiliki akses ke data keuangan maupun vendor.
+            Tidak. Modul Tabungan Bersama dan Anggaran &amp; Pagu (plafon, sumber dana &amp; Sankey) terkunci permanen hanya untuk Owner &amp; Co-Owner (pasangan). Kolaborasi pembayaran dengan WO dilakukan melalui Tracker Pembayaran (yang tetap bisa dikunci dari Pengaturan, dan item pribadi dapat ditandai Privat agar tersembunyi dari WO). Crew operasional tidak pernah memiliki akses ke data keuangan maupun vendor.
           </div>
         </div>
 

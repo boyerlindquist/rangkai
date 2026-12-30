@@ -122,14 +122,14 @@
           route: '/budgets/savings/',
           title: 'Progres & Estimasi Tercapai Langsung Terhitung',
           desc: 'Dari target & setoran tadi, Rangkai langsung menghitung sisa dana, persentase terkumpul, estimasi bulan tercapai, dan grafik akumulasi.',
-          callout: 'Tabungan Bersama 100% privat — hanya bisa dilihat oleh Pengantin (Owner & Co-Owner).',
+          callout: 'Tabungan Bersama 100% privat, hanya bisa dilihat oleh Pengantin (Owner & Co-Owner).',
           selectors: ['#guide-savings-progress', '#guide-savings-chart']
         },
         {
           route: '/budgets/',
           title: 'Efek Domino: Otomatis Jadi Pagu Anggaran!',
-          desc: 'Target tabungan yang tadi diisi langsung masuk sebagai Total Budget di halaman Anggaran & Kas, sehingga alokasi tiap kategori otomatis terbagi.',
-          callout: 'Cukup atur sekali di Tabungan, alokasi Anggaran langsung siap dipakai.',
+          desc: 'Target tabungan yang tadi diisi langsung masuk sebagai Total Budget di halaman Anggaran & Pagu, sehingga alokasi tiap kategori otomatis terbagi.',
+          callout: 'Cukup atur sekali di Tabungan, alokasi Anggaran & Pagu langsung siap dipakai.',
           selectors: ['#guide-budget-summary']
         }
       ]
@@ -137,25 +137,25 @@
     {
       key: 'budget',
       requires: 'can_access_finance',
-      moduleLabel: 'Anggaran & Kas',
-      route: '/budgets/',
+      moduleLabel: 'Tracker Pembayaran',
+      route: '/budgets/tracker/',
       eventKey: 'budget_saved',
       actionTitle: 'Catat 1 Pengeluaran Pertama',
-      actionDesc: 'Tambahkan 1 item pengeluaran di salah satu kategori (misal DP Venue + tanggal jatuh tempo), atau klik "Pakai Data Contoh".',
-      actionSelectors: ['#guide-categories'],
+      actionDesc: 'Tambahkan 1 item pembayaran vendor (misal DP Venue + tanggal jatuh tempo) di Tracker Pembayaran, atau klik "Pakai Data Contoh".',
+      actionSelectors: ['#guide-categories', '.bento-card'],
       sampleLabel: 'Pakai Data Contoh (DP Venue)',
       impacts: [
         {
-          route: '/budgets/',
-          title: 'Sisa Anggaran & Split Bill Langsung Terupdate',
-          desc: 'Item yang baru dicatat otomatis memotong sisa anggaran, menghitung selisih (variance), dan membagi porsi bayar di Split Bill.',
-          callout: 'Tidak perlu rumus Excel — setiap DP atau cicilan otomatis menghitung sisa termin.',
-          selectors: ['#guide-budget-summary', '#guide-split-bill']
+          route: '/budgets/tracker/',
+          title: 'Realisasi DP & Sisa Tagihan Langsung Terupdate',
+          desc: 'Item yang baru dicatat otomatis menghitung sisa pembayaran, melacak termin DP, dan menyinkronkan angka ke Anggaran & Pagu Pengantin.',
+          callout: 'Tidak perlu rumus Excel, setiap DP atau pelunasan otomatis menghitung sisa termin.',
+          selectors: ['#guide-budget-summary', '.bento-kpi-grid']
         },
         {
           route: '/',
           title: 'Efek Domino: Muncul di Ringkasan & Pengingat!',
-          desc: 'Kartu "Sisa Ruang Anggaran" langsung bergerak, dan item yang jatuh temponya dekat otomatis muncul di "Jadwal Pembayaran Perlu Tindak Lanjut".',
+          desc: 'Kartu "Realisasi Pembayaran" langsung bergerak, dan item yang jatuh temponya dekat otomatis muncul di "Jadwal Pembayaran Perlu Tindak Lanjut".',
           callout: 'Dari Ringkasan, kamu bisa langsung klik "Tandai Lunas" dalam 1 klik.',
           selectors: ['#guide-budget-rem', '#guide-attention']
         }
@@ -164,19 +164,19 @@
     {
       key: 'vendors',
       requires: 'can_access_vendors',
-      moduleLabel: 'Direktori Vendor',
+      moduleLabel: 'Evaluasi Vendor',
       route: '/vendors/',
       eventKey: 'vendor_saved',
       actionTitle: 'Tambah 1 Kandidat Vendor',
-      actionDesc: 'Tambah 1 kandidat vendor beserta skor Harga, Kualitas, Fasilitas & Reputasi, atau klik "Pakai Data Contoh".',
+      actionDesc: 'Tambah 1 kandidat vendor beserta skor Harga, Kualitas, Fasilitas & Reputasi (plus foto Pricelist & Detail jika ada), atau klik "Pakai Data Contoh".',
       actionSelectors: ['#guide-vendor-cards'],
       sampleLabel: 'Pakai Data Contoh (Studio Foto)',
       impacts: [
         {
           route: '/vendors/',
           title: 'Weighted Score Otomatis Menentukan Rekomendasi',
-          desc: 'Rangkai menghitung skor objektif 0–100 sesuai bobot prioritasmu. Jika bobot Harga/Kualitas digeser, urutan rekomendasi vendor langsung menyesuaikan.',
-          callout: 'Memudahkan kamu membandingkan 3–5 vendor per kategori secara objektif.',
+          desc: 'Rangkai menghitung skor objektif 0 sampai 100 sesuai bobot prioritasmu. Jika bobot Harga/Kualitas digeser, urutan rekomendasi vendor langsung menyesuaikan.',
+          callout: 'Memudahkan kamu membandingkan 3 sampai 5 vendor per kategori secara objektif.',
           selectors: ['#guide-vendor-cards']
         }
       ]

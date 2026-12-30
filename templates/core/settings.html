@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Pengaturan — Rangkai{% endblock %}
+{% block title %}Pengaturan | Rangkai{% endblock %}
 {% block breadcrumb %}Pengaturan{% endblock %}
 
 {% block header_actions %}
@@ -83,20 +83,20 @@
               Privasi Data terhadap WO Manager
             </h3>
             {% if wedding.allow_wo_budget_access %}
-            <span data-slot="badge" data-variant="success">Budget Terbuka</span>
+            <span data-slot="badge" data-variant="success">Tracker Terbuka</span>
             {% else %}
-            <span data-slot="badge" data-variant="warning">Budget Privat</span>
+            <span data-slot="badge" data-variant="secondary">Tracker Privat</span>
             {% endif %}
           </div>
           <div class="cl-drawer-body" style="padding: 16px 20px 18px;">
             <p style="color: var(--muted-foreground); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.55;">
-              Ruang <strong style="color: var(--foreground);">Tabungan Pribadi</strong> selalu terkunci untuk Pengantin (Owner &amp; Co-Owner), sedangkan <strong style="color: var(--foreground);">Direktori Vendor</strong> tetap terbuka untuk WO Manager. Secara default, <strong style="color: var(--foreground);">Anggaran &amp; Kas</strong> terkunci dan dapat Anda buka di sini jika diperlukan:
+              Ruang <strong style="color: var(--foreground);">Anggaran &amp; Pagu</strong> (plafon, sumber dana &amp; Sankey) serta <strong style="color: var(--foreground);">Tabungan Bersama</strong> selalu terkunci permanen untuk Pengantin. Tombol di bawah mengatur akses WO Manager ke <strong style="color: var(--foreground);">Tracker Pembayaran</strong> (item yang ditandai Privat tetap tersembunyi dari WO):
             </p>
             <form method="post" action="{% url 'core:toggle_wo_privacy' %}" style="margin: 0;" hx-boost="false">
               {% csrf_token %}
               <button type="submit" data-slot="button" data-variant="{% if wedding.allow_wo_budget_access %}outline{% else %}default{% endif %}" data-size="sm">
                 <i data-lucide="{% if wedding.allow_wo_budget_access %}lock{% else %}unlock{% endif %}"></i>
-                <span>{% if wedding.allow_wo_budget_access %}Kunci Anggaran &amp; Kas dari WO{% else %}Izinkan WO Akses Anggaran &amp; Kas{% endif %}</span>
+                <span>{% if wedding.allow_wo_budget_access %}Kunci Tracker Pembayaran dari WO{% else %}Izinkan WO Akses Tracker Pembayaran{% endif %}</span>
               </button>
             </form>
           </div>
@@ -144,7 +144,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--muted);">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span class="font-mono" style="font-weight:700;letter-spacing:0.08em;font-size:0.88rem;color:var(--foreground);">{{ inv.code }}</span>
-                  <span data-slot="badge" data-variant="{% if inv.role == 'owner' or inv.role == 'co_owner' %}success{% elif inv.role == 'wo_manager' %}warning{% else %}secondary{% endif %}">
+                  <span data-slot="badge" data-variant="{% if inv.role == 'owner' or inv.role == 'co_owner' %}success{% elif inv.role == 'wo_manager' %}outline{% else %}secondary{% endif %}">
                     {{ inv.get_role_display }}
                   </span>
                   <span style="font-size:0.75rem;color:var(--muted-foreground);" class="font-mono tabular-nums">
@@ -203,7 +203,7 @@
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                  <span data-slot="badge" data-variant="{% if m.role == 'owner' %}success{% elif m.role == 'co_owner' or m.role == 'wo_manager' %}warning{% else %}secondary{% endif %}">
+                  <span data-slot="badge" data-variant="{% if m.role == 'owner' %}success{% elif m.role == 'co_owner' or m.role == 'wo_manager' %}outline{% else %}secondary{% endif %}">
                     {{ m.get_role_display }}
                   </span>
 
