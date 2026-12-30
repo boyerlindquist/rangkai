@@ -193,17 +193,6 @@
     background-position: center top, center, center, center;
   }
 
-  .lp-hero.is-fullscreen-hero.is-wo-hero {
-    background-color: #f7f3f4;
-    background-image:
-      radial-gradient(circle, rgba(24, 24, 27, 0.08) 1px, transparent 1px),
-      radial-gradient(ellipse 58% 54% at 72% 48%, rgba(255, 255, 255, 0.94) 0%, transparent 72%),
-      radial-gradient(ellipse 52% 46% at 14% 16%, rgba(255, 248, 246, 0.88) 0%, transparent 68%),
-      linear-gradient(155deg, #f4ecee 0%, #fbf9fa 48%, #f1eef0 100%);
-    background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
-    background-position: center top, center, center, center;
-  }
-
   [data-theme="dark"] .lp-hero.is-fullscreen-hero,
   [data-theme="dark"] .lp-hero.is-fullscreen-hero.is-wo-hero {
     background-color: var(--background);
@@ -268,7 +257,7 @@
     will-change: transform;
   }
 
-  /* Ambient glow: Cleanly disabled in Light Mode, rich emerald/rose glow in Dark Mode only */
+  /* Ambient glow: Cleanly disabled in Light Mode, subtle emerald glow in Dark Mode only */
   .lp-3d-glow {
     position: absolute;
     inset: 18px 6% 40px;
@@ -281,10 +270,6 @@
 
   [data-theme="dark"] .lp-3d-glow {
     opacity: 1;
-  }
-
-  [data-theme="dark"] .lp-3d-stage.is-wo .lp-3d-glow {
-    background: radial-gradient(ellipse 62% 58% at 52% 46%, rgba(196, 86, 116, 0.22), transparent 72%);
   }
 
   /* Shared 3D Perspective Rig: Compact Proportions + Thick Real-iPhone 3D Angle */
