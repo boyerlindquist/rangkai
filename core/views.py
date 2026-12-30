@@ -1292,6 +1292,15 @@ def login_view(request):
                 return redirect('core:onboarding')
             messages.success(request, f'Selamat datang kembali, {user.username}!')
             if profile.is_wo_account:
+                if user.username == 'seruni_demo':
+                    demo_wedding = (
+                        Wedding.objects.filter(managed_by=user, status='active')
+                        .order_by('-created_at')
+                        .first()
+                    )
+                    if demo_wedding:
+                        request.session['active_wedding_id'] = demo_wedding.pk
+                        return redirect('core:dashboard')
                 return redirect('core:wo_portal')
             if WeddingMembership.objects.filter(user=user).exists():
                 return redirect('core:dashboard')
