@@ -953,7 +953,7 @@
               <i data-lucide="image"></i>
               <span x-text="posterState === 'copied' ? 'Poster Outreach Tersalin! (Ctrl+V)' : (posterState === 'error' ? 'Gagal Salin - Buka Poster' : 'Salin Poster Outreach')"></span>
             </button>
-            <a href="{% static 'img/outreach/poster_wo_early_partner_wa.png' %}" download="poster_wo_rangkai.png" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Unduh poster outreach PNG">
+            <a href="{% static 'img/outreach/poster_wo_early_partner_wa.png' %}?v=2" download="poster_wo_rangkai_v2.png" data-slot="button" data-variant="ghost" data-size="icon-sm" title="Unduh poster outreach PNG">
               <i data-lucide="download"></i>
             </a>
             <button type="button" data-slot="button" data-variant="outline" data-size="sm" @click="copyGuidePosterToClipboard()" :disabled="guidePosterState === 'loading'">
@@ -1461,19 +1461,22 @@
     const DEFAULT_INITIAL = [
       'Halo kak, salam kenal ya. Aku Imam dari Rangkai.click.',
       '',
-      'Tadi sempat lihat profil [Nama WO] yang bantu persiapan nikah klien dari awal. Nah, di Rangkai.click kita bikin portal wedding planner digital yang bisa pakai logo sama warna brand [Nama WO] sendiri buat dikasih ke calon pengantin.',
+      'Tadi sempat lihat profil [Nama WO] yang bantu handle persiapan nikah klien. Kebetulan di Rangkai.click kita bikin sistem operasional & portal klien whitelabel khusus WO yang langsung pakai logo sama warna brand [Nama WO] sendiri.',
       '',
-      'Jadi semua checklist, vendor, daftar tamu, jadwal, sampai cetak PDF rundown hari-H kumpul di satu tempat berlogo [Nama WO]. Selain kerja tim lebih enak dibanding bolak-balik grup WA sama Excel, klien juga ngerasa persiapannya jauh lebih rapi dan eksklusif.',
+      'Biasanya tim WO paling kerasa terbantu di 3 hal ini kak:',
+      '1. Bikin Invoice PDF resmi ber-kop [Nama WO] (lengkap sub-poin layanan, multi-termin DP, & 2 tanda tangan) plus pantau total piutang semua klien di 1 dashboard.',
+      '2. Susun Rundown Hari-H lengkap grafik timeline Gantt & Buku Panduan Acara, langsung cetak A4 rapi buat seluruh kru.',
+      '3. Kasih portal persiapan berlogo [Nama WO] ke pengantin (evaluasi pricelist vendor, tracker pembayaran, daftar tamu & tugas) biar kerja tim gak tercecer di Excel dan grup WA lagi.',
       '',
-      'Kebetulan sekarang kita lagi buka akses GRATIS 2 project klien (tanpa biaya bulanan dan tanpa biaya tersembunyi) khusus buat beberapa WO pilihan. Syaratnya simpel banget kak, cukup bantu kasih feedback selama pemakaian sama ikut support IG/TikTok kita di @rangkai.click.',
+      'Kebetulan sekarang kita lagi buka akses GRATIS 2 project klien penuh (tanpa biaya bulanan dan tanpa biaya tersembunyi) khusus buat beberapa WO pilihan, syaratnya cukup bantu kasih feedback singkat selama pemakaian.',
       '',
-      'Contoh tampilannya kayak poster di atas ya kak. Kalau tim [Nama WO] mau langsung coba buat klien yang lagi jalan, kabarin aja ya, nanti langsung aku aktifin aksesnya. Makasih banyak kak!'
+      'Contoh tampilannya kayak poster di atas ya kak. Kalau tim [Nama WO] mau intip akun demo atau langsung coba buat 1 klien yang lagi jalan, kabarin aja ya kak. Makasih banyak!'
     ].join('\n');
 
     const DEFAULT_FOLLOWUP = [
       'Halo kak tim [Nama WO], izin follow up singkat ya. Kemungkinan kemarin masih padat handle acara.',
       '',
-      'Kalau suatu saat tim [Nama WO] mau coba kasih portal persiapan nikah berlogo brand sendiri buat klien (biar lebih rapi dan eksklusif daripada Excel), akses gratis 2 project tanpa biaya bulanan dari Rangkai.click masih kebuka buat [Nama WO] ya kak. Kabarin aja kapan pun mau coba. Sukses terus acaranya kak!'
+      'Kalau suatu saat tim [Nama WO] pengen lebih praktis bikin Invoice PDF ber-kop WO, pantau sisa DP semua klien, sama cetak Rundown Gantt tanpa bolak-balik Excel/Canva, akses gratis 2 project tanpa biaya bulanan dari Rangkai.click masih kebuka buat [Nama WO] ya kak. Kabarin aja kapan pun mau coba. Sukses terus acaranya kak!'
     ].join('\n');
 
     let initialLeads = [];
@@ -1497,8 +1500,8 @@
       guidePosterState: 'idle',
       copiedId: '',
       savedId: null,
-      tplInitial: localStorage.getItem('rk_outreach_tpl_initial') || DEFAULT_INITIAL,
-      tplFollowup: localStorage.getItem('rk_outreach_tpl_followup') || DEFAULT_FOLLOWUP,
+      tplInitial: localStorage.getItem('rk_outreach_tpl_initial_v2') || DEFAULT_INITIAL,
+      tplFollowup: localStorage.getItem('rk_outreach_tpl_followup_v2') || DEFAULT_FOLLOWUP,
 
       get stats() {
         const list = this.leads;
@@ -1563,8 +1566,8 @@
       },
 
       saveTemplates() {
-        localStorage.setItem('rk_outreach_tpl_initial', this.tplInitial);
-        localStorage.setItem('rk_outreach_tpl_followup', this.tplFollowup);
+        localStorage.setItem('rk_outreach_tpl_initial_v2', this.tplInitial);
+        localStorage.setItem('rk_outreach_tpl_followup_v2', this.tplFollowup);
       },
 
       resetTemplates() {
@@ -1575,7 +1578,7 @@
 
       copyPosterToClipboard() {
         window.copyRangkaiImageToClipboard(
-          "{% static 'img/outreach/poster_wo_early_partner_wa.png' %}",
+          "{% static 'img/outreach/poster_wo_early_partner_wa.png' %}?v=2",
           (st) => { this.posterState = st; }
         );
       },
@@ -1592,7 +1595,7 @@
           pricelist: [
             'Halo kak, makasih responnya! Ini rincian harga promo Early Bird kita ya kak:',
             '',
-            'Skema di Rangkai.click pakai sistem kredit per acara (gak ada biaya langganan bulanan), jadi akun Portal WO + Whitelabel (logo, 12 warna tema, link undangan pengantin, & cetak PDF rundown berlogo WO) aktif terus selamanya.',
+            'Skema di Rangkai.click pakai sistem kredit per acara (gak ada biaya langganan bulanan), jadi akun Portal WO + Whitelabel (logo, 12 warna tema, Invoice PDF resmi, rekap piutang semua klien, link undangan pengantin, & cetak PDF Rundown + Gantt berlogo WO) aktif terus selamanya.',
             '',
             'Paket WO Manager (Promo Early Bird):',
             '- 10 Kredit Project: Rp 299.000 (harga normal Rp 499.000)',
@@ -1603,15 +1606,15 @@
             '- +5 Kredit Project: Rp 149.000 (normal Rp 249.000)',
             '- +10 Kredit Project: Rp 299.000 (normal Rp 499.000)',
             '',
-            'Tapi buat awal kakak belum perlu bayar dulu ya! Aku kasih akses GRATIS 2 kredit project dulu biar tim kakak bisa langsung coba upload logo dan pakai bareng klien yang lagi jalan. Mau langsung aku bikinin kode aktivasi gratis 2 project-nya sekarang kak?'
+            'Tapi buat awal kakak belum perlu bayar dulu ya! Aku kasih akses GRATIS 2 kredit project dulu biar tim kakak bisa langsung coba upload logo, bikin Invoice PDF, dan pakai bareng klien yang lagi jalan. Mau langsung aku bikinin kode aktivasi gratis 2 project-nya sekarang kak?'
           ].join('\n'),
           whatis: [
-            'Halo kak! Singkatnya, Rangkai.click itu aplikasi web persiapan nikah buat bantu kerja WO sama calon pengantin, biar gak ribet pakai Excel dan grup WA terpisah.',
+            'Halo kak! Singkatnya, Rangkai.click itu sistem operasional & portal klien berbasis web khusus buat WO, biar gak ribet bikin invoice di Canva/Excel dan koordinasi terpisah di grup WA.',
             '',
-            'Nanti tim kakak punya portal sendiri yang pakai logo & warna brand WO kakak:',
-            '- Checklist tugas, daftar vendor, tamu, katering, sampai jadwal acara kumpul rapi di 1 tempat.',
-            '- Pengantin dikasih link akses gratis buat pantau progres bareng tim WO (tabungan pribadi pengantin tetap aman terkunci privat).',
-            '- Cetak PDF rundown hari-H otomatis keluar pakai logo & kontak WO kakak.',
+            'Nanti tim kakak punya portal sendiri yang pakai logo, rekening, tanda tangan, & warna brand WO kakak:',
+            '- Invoice PDF resmi (sub-poin bertingkat 1.1/1.1.1, multi-termin DP, 2 TTD) + dashboard rekap piutang semua klien.',
+            '- Rundown Hari-H lengkap grafik timeline Gantt & Buku Panduan Acara, langsung cetak A4 rapi buat seluruh kru.',
+            '- Evaluasi vendor (upload pricelist & zoom), tracker pembayaran, daftar tamu, dan checklist 55+ tugas yang bisa diakses bareng pengantin (tabungan pribadi pengantin tetap 100% privat).',
             '',
             'Kebetulan sekarang aku lagi kasih akses GRATIS buat 2 project klien (tanpa biaya bulanan) buat dicoba langsung. Mau aku kirimin akun demo dulu biar kakak bisa intip tampilannya, atau langsung aku bikinin kode gratisnya kak?'
           ].join('\n'),
@@ -1622,9 +1625,15 @@
             '- Username: seruni_demo',
             '- Password: SeruniDemo2026!',
             '',
-            'Di dalamnya udah ada contoh portal berlogo WO, 4 project klien, sampai cetak PDF rundown. Nanti kalau udah sempat lihat dan mau aku aktifin yang gratis 2 project pakai logo WO kakak, kabarin aja ya kak!'
+            'Begitu login langsung kebuka contoh project lengkap (Raka & Nadya). Bagian yang paling enak dicoba dulu:',
+            '- Keuangan -> Invoice Klien (coba klik Preview PDF)',
+            '- Portal WO (kiri atas) -> tab Semua Invoice untuk lihat rekap piutang semua klien',
+            '- Acara & Hari-H -> Rundown & Hari-H (lihat grafik Gantt & klik Cetak PDF)',
+            '- Vendor -> Evaluasi Vendor (klik foto Pricelist & Detail)',
+            '',
+            'Nanti kalau udah sempat lihat dan mau aku aktifin yang gratis 2 project pakai logo WO kakak, kabarin aja ya kak!'
           ].join('\n'),
-          bot: 'Halo kak, izin info singkat ya ini bukan calon pengantin, tapi mau nawarin akses gratis tools wedding planner buat tim kakak seperti di atas. Makasih ya kak!'
+          bot: 'Halo kak, izin info singkat ya ini bukan calon pengantin, tapi mau nawarin akses gratis tools operasional & invoice wedding organizer buat tim kakak seperti di atas. Makasih ya kak!'
         };
         const text = REPLIES[kind] || '';
         if (!text) return;
@@ -1655,8 +1664,8 @@
           'Langkah aktivasi (bisa lihat panduan di gambar):',
           '1. Buka link di atas, klik Daftar Akun Baru & Klaim Kode (atau Masuk jika sudah punya akun)',
           '2. Pastikan kode aktivasi sudah terisi, isi Nama WO / Brand, lalu klik Aktifkan Akun Sekarang',
-          '3. Di Portal WO, klik Branding WO untuk upload logo & pilih 12 warna tema brand',
-          '4. Klik + Buat Project Klien, lalu klik Kirim ke WA Pengantin agar klien gabung ke portal berlogo WO',
+          '3. Di Portal WO, klik Branding WO untuk upload logo, isi rekening bank + tanda tangan digital, & pilih 12 warna tema brand',
+          '4. Klik + Buat Project Klien, coba buat Invoice PDF resmi, lalu klik Kirim ke WA Pengantin agar klien gabung ke portal berlogo WO',
           '',
           'Kalau ada kendala pas aktivasi atau mau dibantu setup awal, langsung kabari aja ya Kak!'
         ].join('\n');
